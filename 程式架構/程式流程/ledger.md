@@ -98,24 +98,34 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    Start([新玩家連線]) --> Announce[取得已驗 checkpoint announcement]
-    Announce --> DL[依 announcement 下載 Checkpoint]
-    DL --> Verify{驗證簽章}
-    Verify -->|失敗| Fallback[fallback 從完整 log frontier sync]
-    Verify -->|成功| LoadState[載入 derived_state]
-    LoadState --> SyncEvents[從 log_head_cids frontier 開始 sync 後續事件]
-    SyncEvents --> Ready([Ready 進入遊戲])
-
-    Fallback --> SyncFull[從零開始 sync 全鏈]
-    SyncFull --> Ready
+    Start([本機沒有檢查點的節點連線]) --> Query[向多個來源查詢最新檢查點]
+    Query --> Result{查詢結果}
+    Result -->|找不到來源| Retry[間隔後重新查詢]
+    Retry -->|時限內| Query
+    Retry -->|沒有進展的時限或總時限到| Fail([不開庫，可重試])
+    Result -->|兩條有效鏈互斥| Stop([不開庫並回報互斥])
+    Result -->|來源回報尚無檢查點，這次啟動中沒有來源回報過檢查點| Genesis[以創世開庫]
+    Result -->|來源回報尚無檢查點，但這次啟動中曾有來源回報過檢查點| Retry
+    Result -->|驗過的簽章鏈| State[取最新一代的狀態塊並檢查]
+    State --> Boundary[向持有最新一代的來源取邊界條目]
+    Boundary --> Persist[落盤：各代本體與憑證、簽署者集合、邊界條目、同步中標記、latest]
+    Persist --> Open[以最新一代的 heads 為邊界開庫]
+    Open --> Pull[分頁補檢查點之後的條目]
+    Pull --> Ready([進入遊戲，標示同步中])
+    Genesis --> Ready
+    Ready --> Adopt[第一次以全量重算採納或定稿成功]
+    Adopt --> Clear([解除同步中標記])
 
     classDef local fill:#e8f3ec,stroke:#3f8f5f,stroke-width:1.4px,color:#173525;
     classDef consensus fill:#fdf3df,stroke:#c08a2d,stroke-width:1.4px,color:#3d2c0d;
     classDef chain fill:#e7eefb,stroke:#3f6bb0,stroke-width:1.4px,color:#152848;
-    class Ready local
-    class Fallback consensus
-    class Verify chain
+    class Ready,Clear local
+    class Stop,Fail consensus
+    class Result chain
 ```
+
+查詢、驗證、落盤順序與失敗代碼見 [../ledger-checkpoint.md §4.2](../ledger-checkpoint.md#42-檢查點同步協定與以簽章鏈啟動)
+（〔LEDGER-R-111〕 至 〔LEDGER-R-116〕）；已有檢查點而落後的節點見 〔LEDGER-R-118〕。
 
 ## DAG 合併與衝突失效
 

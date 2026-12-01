@@ -112,7 +112,7 @@ Pod Security 的 baseline 與 restricted 都禁止 hostPath；叢集或此 names
 
 ### 4.2 管理指令
 
-`clear-halt`、`release-lock`、`config-export`、`config-update` 與常駐的 `run` 共用資料目錄與實例鎖，執行前必須先停
+`clear-halt`、`release-lock`、`config-export`、`config-update`、`resync` 與常駐的 `run` 共用資料目錄與實例鎖，執行前必須先停
 常駐實例（`kubectl scale … --replicas=0` 並等 pod 結束），否則退出碼 5。`check` 不取實例鎖、不修改資料目錄，常駐實例運作中
 也可以執行。k8s 以 `admin-job.yaml` 範本在同一節點與資料卷執行（`backoffLimit: 0`、健康端點停用，與常駐 pod 同受拒絕入站的
 NetworkPolicy 涵蓋）；Job 不是 TTY，需要確認字串的指令先以 `--dry-run` 取得確認字串，再以
@@ -127,7 +127,7 @@ NetworkPolicy 涵蓋）；Job 不是 TTY，需要確認字串的指令先以 `--
 - 設定檔 `/etc/open4wd-signer/signer.env`（範本不含金鑰與 `SIGNER_LISTEN`）；資料目錄 `/var/lib/open4wd-signer`
   （`StateDirectory`，0700）；金鑰檔權限 0400、擁有者為服務帳號。
 - `RestartPreventExitStatus=2 3 5`：用法、設定與前置條件錯誤不自動重啟；`ProtectSystem=strict` 等加固；不設監聽 socket。
-- 先 `check` 再啟動；需要實例鎖的管理指令（`clear-halt`、`release-lock`、`config-export`、`config-update`）須先 `systemctl stop`。
+- 先 `check` 再啟動；需要實例鎖的管理指令（`clear-halt`、`release-lock`、`config-export`、`config-update`、`resync`）須先 `systemctl stop`。
 
 ## 6. 營運程序
 
@@ -137,6 +137,7 @@ NetworkPolicy 涵蓋）；Job 不是 TTY，需要確認字串的指令先以 `--
   private-playtest 或 public。
 - 部署值的 `governanceSigners` 必須是正式治理金鑰的 PeerId；公開開發金鑰在非 development 一律被拒
   （[程式架構/governance-signer.md](../程式架構/governance-signer.md) 〔GSIGN-R-008〕）。
+- 全網第一個簽署工具（網路上還沒有任何節點回答檢查點查詢）的第一次啟動依第 6.8 節進行。
 
 ### 6.2 金鑰
 
@@ -166,6 +167,8 @@ halt 不會自行解除。依 `/status` 的 `haltReason` 或記錄排除原因�
 | `lock-store-unavailable` | 投票鎖定紀錄不可用：先修復資料目錄的 `checkpoint-control` 儲存                                  |
 | `rule-epoch-unknown`     | 帳本的規則版本不在本版工具的 rulebook：升級工具                                                |
 | `instance-lock-lost`     | 實例鎖被別的實例接手或刪除：確認只剩一個實例在運作                                             |
+| `checkpoint-chain-conflict` | 對等節點有與本機已採納的鏈互斥、驗得過的檢查點鏈：本機帳本沒有隔離，但兩條有效鏈互斥代表有簽署者重複簽署，處置比照 `conflict` 的步驟 2、3（見表後說明） |
+| `checkpoint-chain-ahead` | 本節點是唯一的簽署者，而對等節點有本機最新檢查點之後的有效檢查點（只能由本金鑰簽出）：先確認只剩一個實例、金鑰沒有外洩；本機資料目錄是較舊的副本時，停掉實例後以 `resync` 清空本機帳本資料（第 6.7 節），再 `clear-halt` 並啟動 |
 | `halt-record-corrupt`    | `halt.json` 無法解析，原本的原因已無從得知：從記錄的 `halted` 事件查出原因並處理後，以 `clear-halt corrupt` 解除 |
 | `halt-record-unreadable` | `halt.json` 存在但無法讀取（權限不足、不是一般檔案）：修正檔案權限或型別後再執行 `clear-halt`；此時 `clear-halt` 不刪除該檔，回退出碼 4 |
 
@@ -177,12 +180,15 @@ halt 紀錄，不解除帳本的隔離，不得用它讓工具在原鏈上繼續
 2. 由衝突證據確認共同 previous、兩個候選檢查點與各自的簽署者，查明是否有同一把金鑰簽了兩份；這樣的金鑰不得進入新鏈的治理名單。
 3. 依 [資料系統.md §19](../資料系統.md) 鏈重生，切點取衝突證據中的共同 previous，或更早的良好檢查點；舊鏈封存。
 
-非 halt 的兩個狀態欄位也需要監看（[程式架構/governance-signer.md](../程式架構/governance-signer.md) 第 15 節）：
+非 halt 的狀態欄位也需要監看（[程式架構/governance-signer.md](../程式架構/governance-signer.md) 第 15 節）：
 
 - `recovery` 長時間停在 `ingest-recovery`：最新檢查點的狀態塊取不到，確認工具至少連上一個持有該塊的節點（例如 pinning 節點）；
   不需要重啟，取到後自行恢復。
 - `pendingAnnouncement` 長時間不為 null 或 `count` 持續增加：定稿公告送不出去。`lastErrorCode` 為 `cut-full` 表示本機切面仍在業務上限
   之上，待之後的檢查點使切面縮小後由帳本重送；`certificate-unavailable` 不會自行恢復（issue 001567）；`count` 到 24 後新的定稿會被拒。
+- `sync.behindGenerations` 大於 0：對等節點有本機之後的有效檢查點，同步閘不通過（`checkpoint-sync-behind`）。工具先由一般的條目同步
+  與採納追上；`behindReason` 出現（寬限時間過後仍未追上）而 `rebaseAdvised` 為 true 時，工具不會自動處理，由操作者依第 6.7 節以
+  `resync` 重新同步。`sync.conflict` 為 true 時同步閘不通過（`checkpoint-sync-conflict`），牽涉本機的鏈時 halt。
 
 ### 6.5 卡死時的人工釋放
 
@@ -223,6 +229,44 @@ halt 紀錄，不解除帳本的隔離，不得用它讓工具在原鏈上繼續
 
 新名單負責的檢查點需要三位在線並完成覆核才能定稿；候補者未就緒就寫入 config-update 時，檢查點會停止產生，而再調整名單同樣需要
 新名單的門檻（且受 issue 001539 限制）。所以新成員的部署與同步排在 config-update 寫入之前，上線確認不可省略。
+
+### 6.7 全新資料目錄與重新同步
+
+- 資料目錄沒有這條鏈的檢查點、也沒有「已以創世為起點」紀錄時（全新部署、資料目錄遺失、`resync` 之後），`run` 在開庫前向連上的
+  節點查詢最新檢查點並以簽章鏈載入（[程式架構/governance-signer.md](../程式架構/governance-signer.md) 第 8 節）。非 development 的
+  profile 找不到任何回答查詢的節點時啟動失敗（退出碼 4）；只有 `SIGNER_MIN_SYNC_PEERS` 為 0（只有 development 可設）時，或全網
+  第一個簽署工具第一次啟動時帶了 `--allow-genesis-start`（第 6.8 節），改以創世開庫。啟動失敗的記錄 `runtime-start-failed` 帶
+  `clockSuspected: true` 時，表示有節點的檢查點鏈通過了簽章驗證、但代數超過依本機時鐘推得的上限：先校正主機時鐘再重啟。鏈很長時
+  啟動會跨好幾個來源的請求額度窗口（每個窗口 60 秒），只要持續有進展就不會因時限失敗，上限為 15 分鐘。記錄帶
+  `code: ledger-checkpoint-bootstrap-chain-too-long` 時，表示檢查點鏈比工具跨查詢保留的長度長，其後的部分連同邊界條目
+  排不進單一節點的一個額度窗口，連續兩個窗口都只重取到同一段：只連得到同一個節點時，重啟預期得到同樣的結果，要讓
+  `SIGNER_BOOTSTRAP` 連得到更多持有這條鏈的節點後再啟動（每個節點各有自己的額度）。
+- 以簽章鏈載入要有節點回答查詢：這類啟動前，`SIGNER_BOOTSTRAP` 連得到的節點中必須至少有一個已持有這條鏈；每個執行中的
+  節點（瀏覽器、pinning 同步後、其他簽署工具實例）都會回答。
+- 本機帳本資料無法開庫，或 `/status` 顯示落後而追不上時：停掉常駐實例 → `resync`（非 TTY 先執行一次取得確認字串
+  `resync <chainId>`，再以 `--confirm` 重跑）→ 啟動 `run`。`resync` 不碰金鑰、`libp2p.key`、`halt.json`、固定 Orbit id 與投票鎖定，
+  清空前會印出待送出的定稿公告筆數；清空後這些公告不再由本實例送出。中途失敗（退出碼 4）時重跑 `resync` 即可。
+- 以簽章鏈載入的節點在第一次自己重算驗過檢查點（採納或定稿）之前，`/status` 的 `sync.trustedBase` 為起點那一代；這只是標示，
+  不影響同步閘。
+
+### 6.8 全網第一個簽署工具
+
+正式網路上還沒有任何節點回答檢查點查詢時，第一個簽署工具以全新資料目錄啟動會因找不到來源而失敗。第一次建鏈時由操作者
+手動帶上一次性參數（[程式架構/governance-signer.md](../程式架構/governance-signer.md) 第 8 節、
+[程式架構/ledger-checkpoint.md](../程式架構/ledger-checkpoint.md) 〔LEDGER-R-120〕）：
+
+1. 依 6.1、6.2 完成前置與金鑰，先 `check`。
+2. 第一次啟動時在 `run` 的命令列加上 `--allow-genesis-start`（k8s 為容器 args，systemd 為 `ExecStart`）。參數沒有環境變數，
+   不寫進 `signer.env` 或任何部署變數。
+3. 確認記錄有 `genesis-start` 警告、`/status` 的 `ledgerStart` 為 `{kind: 'genesis', unconfirmed: true}`。
+4. 起來之後立即移除參數，改回一般的 `run` 並重啟；之後的重啟、`resync` 與資料目錄遺失後的恢復都依第 6.7 節由對等節點同步。
+
+參數留著時，下一次重啟會因本機帳本已有起點而拒絕啟動（退出碼 3、記錄 `allow-genesis-start-already-initialized`）；systemd 不自動
+重啟退出碼 3。參數只改變「找不到來源」這一種結果：網路上已有節點回答查詢時照常以簽章鏈載入或依來源的回答以創世開庫；啟動過程中
+只要有來源回報過檢查點，就不以創世開庫。本機留有先前落盤中斷的殘留時同樣不以創世開庫。工具在開庫前於本機算出帳本的 OrbitDB
+manifest，與部署值的帳本位址相同才寫入（[程式架構/ledger.md](../程式架構/ledger.md) 〔LEDGER-R-121〕）。第一次啟動若在開庫時失敗
+（退出碼 4），本機不算已有起點，排除原因後帶同一個參數重跑即可。部署值帶來源檢查點證明（鏈重生）時不適用這個參數：帶了會以
+退出碼 3 拒絕啟動（記錄 `allow-genesis-start-chain-regenerated`）。
 
 ## 7. 耦合點
 

@@ -104,6 +104,7 @@ tools/governance-signer/
 | `SIGNER_HEALTH_PORT`            | `--health-port`            | 預設 9475；0 表示不啟動健康端點                                                                |
 | `SIGNER_LOG_LEVEL`              | `--log-level`              | `debug`／`info`（預設）／`warn`／`error`                                                       |
 | `SIGNER_DEPLOYMENT_VALUES_FILE` | `--deployment-values-file` | 只在 development 接受                                                                          |
+| （無）                          | `--allow-genesis-start`    | 只有 `run` 接受，只能由命令列帶入；全網第一次建鏈時的一次性參數（第 8 節）                     |
 
 ## 6. 資料目錄與單一實例
 
@@ -121,7 +122,7 @@ Orbit identity 的固定 id 與瀏覽器相同，由 `createLedgerStack` 存在�
 接手同一份過期鎖的多個行程只有一個成功，其餘拒絕；接手途中被強制終止會留下權杖檔，之後對同一份舊鎖的接手都拒絕，需確認沒有實例在
 運作後人工刪除。
 心跳更新時發現鎖檔已被換掉或刪除，常駐實例 halt（`instance-lock-lost`）。`clear-halt`、`release-lock`、
-`config-export` 與 `config-update` 都要先取得同一把鎖，取不到回退出碼 5，因此管理指令必須在常駐實例停止後執行。
+`config-export`、`config-update` 與 `resync` 都要先取得同一把鎖，取不到回退出碼 5，因此管理指令必須在常駐實例停止後執行。
 `check` 不取實例鎖、不修改資料目錄，常駐實例運作中也可以執行。
 
 同主機的判斷（pid 存活檢查與 pid 重用例外）都假設主機名稱相同即共用同一 PID 命名空間：共用同一資料目錄的實例不得
@@ -136,7 +137,7 @@ ReadWriteOnce 資料卷與主迴圈的 foreign-instance 偵測（第 9 節）。
 
 | 指令                                                                               | 作用                                                                     |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `run`                                                                              | 常駐執行；記錄以 JSON lines 寫到 stdout；SIGTERM／SIGINT 後依序關閉，以 0 結束 |
+| `run [--allow-genesis-start]`                                                      | 常駐執行；記錄以 JSON lines 寫到 stdout；SIGTERM／SIGINT 後依序關閉，以 0 結束 |
 | `check [--storage-self-test]`                                                      | 啟動前離線檢查：設定、部署值、金鑰、簽署者集合與治理 PeerId、libp2p 身分、Level 儲存 |
 | `peer-id`                                                                          | 只印出治理 PeerId                                                        |
 | `keygen [--out <path>]`                                                            | 產生 24 詞助記詞                                                         |
@@ -145,9 +146,11 @@ ReadWriteOnce 資料卷與主迴圈的 foreign-instance 偵測（第 9 節）。
 | `release-lock [--dry-run] [--confirm <字串>] [--acknowledge-hidden-quorum-risk]`    | 卡死時人工釋放投票鎖定並改投（第 11 節）                                  |
 | `config-export [--out <path>]`                                                     | 輸出下一代治理設定範本（第 12 節）                                       |
 | `config-update --file <path> --rationale <文字> [--dry-run] [--confirm <字串>]`     | 簽署並寫入治理設定更新，限簽署者一位（第 12 節）                           |
+| `resync [--confirm <字串>]`                                                         | 清空本機帳本資料，下一次 `run` 由對等節點以簽章鏈重新同步（第 8.1 節）       |
 | `--version`                                                                        | 以一行 JSON 印出 `{version, commit, builtAt, ruleEpochs}`                |
 
-退出碼：0 成功、2 用法錯誤、3 設定錯誤（設定或部署值不合法、金鑰無法載入、`governanceSigners` 為空）、4 執行錯誤
+退出碼：0 成功、2 用法錯誤、3 設定錯誤（設定或部署值不合法、金鑰無法載入、`governanceSigners` 為空、帶 `--allow-genesis-start`
+而本機帳本已有起點或信任根是鏈重生）、4 執行錯誤
 （執行期啟動或關閉失敗、健康端點無法綁定或連不上、儲存自我測試失敗）、5 前置條件不符（設定合法但環境狀態不允許）。
 `run` 以外的子命令把診斷記錄寫到 stderr，stdout 只放結果。需要確認字串的指令在 TTY 下逐字輸入，非 TTY 必須以
 `--confirm` 帶入，缺少或不符都回 5。`--dry-run` 在前置檢查（`release-lock`）或設定檔驗證（`config-update`）通過後，只印出
@@ -157,19 +160,75 @@ ReadWriteOnce 資料卷與主迴圈的 foreign-instance 偵測（第 9 節）。
 ## 8. 同步閘
 
 **〔GSIGN-R-003〕** 主迴圈、`release-lock`、`config-export` 與 `config-update` 在同步閘通過前不對帳本做任何寫入或定稿。
-通過條件依序為：ledger topic 的訂閱者數 ≥ `SIGNER_MIN_SYNC_PEERS`；帳本自動復原為 idle；待定稿索引可讀（啟動對帳
-完成、未隔離、沒有 ingest failure）；之後連續 `SIGNER_SYNC_QUIET_MS` 毫秒 heads、最新檢查點、待定稿索引（本體與票）
-都不變，期間也沒有事件或投票通知。沒有逾時放行。通過後，訂閱者數低於下限、或曾有訂閱者而歸零時，閘重新關上，
-必須再走一次完整條件。
+通過條件依序為：ledger topic 的訂閱者數 ≥ `SIGNER_MIN_SYNC_PEERS`；帳本自動復原為 idle；帳本回報的同步狀態
+（[ledger.md §11](ledger.md#11-ledgerapi) 的 `sync`）沒有落後、也沒有互斥的鏈；待定稿索引可讀（啟動對帳完成、未隔離、沒有
+ingest failure）；之後連續 `SIGNER_SYNC_QUIET_MS` 毫秒 heads、最新檢查點、待定稿索引（本體與票）都不變，期間也沒有事件或
+投票通知；靜默期滿時向對等節點比對一次最新檢查點（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-118〕），沒有來源回報
+比本機新的一代、或本機與來源都尚無檢查點才通過——沒有任何訂閱者、也沒有可詢問的來源時不要求比對結果。比對沒通過時靜默期
+不重來，下一次評估只再比對一次。沒有逾時放行。通過後，訂閱者數低於下限、曾有訂閱者而歸零，或帳本回報落後或互斥時，
+閘重新關上，必須再走一次完整條件。同步中標記（`sync.trustedBase` 非 null，〔LEDGER-R-115〕）不使閘關上。
 
 未通過的原因以 `notReadyReason` 呈現：`sync-peers-below-minimum`、`sync-quiet-pending`、`ledger-not-ready[:<code>]`（帳本回報
 協定錯誤碼時才帶 `:<code>`）、
-`ledger-recovery-<phase>`。靜默只代表這段時間沒有新內容，不代表已取得網路上全部條目；這是同步閘目前的已知限制。
+`ledger-recovery-<phase>`、`checkpoint-sync-behind`（落後）、`checkpoint-sync-conflict`（互斥）、`checkpoint-sync-pending`（還沒有
+比對出可以通過的結果）。靜默與比對只代表這段時間沒有新內容、來源的最新檢查點不比本機新，不代表已取得網路上全部條目。
+
+**以簽章鏈啟動**：信任根不是鏈重生時，資料目錄沒有檢查點、也沒有「已以創世為起點」紀錄的 `run`（全新資料目錄，或 `resync` 之後）
+在開庫前向對等節點查詢並以簽章鏈載入最新檢查點（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-114〕）；啟動時傳入
+工具內建 rulebook 的世代清單，取得的狀態所記的規則世代不在其中時不落盤、啟動失敗（〔LEDGER-R-119〕）。啟動的時限以進展計：
+連續一段時間沒有進展才失敗，來源的請求額度用完時等額度窗口過去再續取，另有總時限（〔LEDGER-R-114〕）。找不到來源時啟動失敗
+（退出碼 4、記錄 `runtime-start-failed`）；其中有來源的檢查點鏈通過簽章驗證、但代數超過依本機時鐘推得的上限時，記錄另帶
+`clockSuspected: true` 與檢查本機時鐘的說明，校正時鐘後重啟即可。檢查點鏈超過工具跨查詢保留的長度、其後的部分連同邊界條目排不進來源的一個額度
+窗口時，啟動不等到總時限：連續兩次查詢都重取同一段而被限流之後，以 `ledger-checkpoint-bootstrap-chain-too-long` 失敗
+（同為退出碼 4、`runtime-start-failed`），記錄另帶 `code` 與說明；連上更多持有這條鏈的來源後再啟動（〔LEDGER-R-114〕）。找不到來源時，
+只有 `SIGNER_MIN_SYNC_PEERS` 為 0 時（只有 development 可設），或操作者帶了 `--allow-genesis-start` 時，改以創世開庫
+（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-120〕）；因此非 development 的工具以全新資料目錄啟動時，網路上必須已有
+節點回答查詢，全網第一個簽署工具除外。同一次啟動中只要有來源回報過檢查點（含被時限打斷的那次查詢中已經回報的），之後即使
+其餘來源回報尚無檢查點，也不以創世開庫：啟動以找不到來源失敗，重啟後重新查詢（〔LEDGER-R-114〕）。
+
+**一次性首次起步（`--allow-genesis-start`）**：給正式網路上第一個簽署工具，由操作者在第一次建鏈時手動帶上，起來之後移除。
+只能由命令列帶入、沒有環境變數，也只有 `run` 接受（其他子命令帶它是用法錯誤）。它只改變「時限內找不到任何來源」這一種
+結果：改以創世開庫，條件是至少一次查詢完整跑完、而且啟動過程中沒有任何來源回報過檢查點。查到鏈照常落盤、來源回報尚無
+檢查點照常以創世開庫、兩條互斥的鏈照常失敗、曾有來源回報過檢查點（含這次無法判定的）時仍啟動失敗。拒絕啟動的情形：
+
+- 信任根是鏈重生（部署值帶來源檢查點證明）：這種帳本不經簽章鏈啟動，參數不適用；啟動執行期之前即拒絕，以退出碼 3 結束，
+  記錄 `allow-genesis-start-chain-regenerated`。
+
+- 本機帳本已有起點（已有檢查點、已有「已以創世為起點」紀錄，或留有「重新啟動進行中」紀錄）：帳本開 log 之前、寫入任何帳本資料之前即拒絕，以退出碼 3 結束，
+  記錄 `allow-genesis-start-already-initialized`（說明本機帳本已有起點，請移除此參數）。參數若被留在部署設定裡，下一次重啟就會被拒，
+  不會等到日後資料目錄遺失時才以創世開庫。
+- 本機留有先前以檢查點落盤到一半的殘留（同步中標記，或條目儲存已有條目）：找不到來源時不以創世開庫，啟動失敗（退出碼 4，
+  `ledger-checkpoint-bootstrap-interrupted`）；development 以同步對象下限為 0 起步時也一樣。連上回答查詢的來源後重啟，或以 `resync` 清空本機帳本資料。
+
+以創世、未經其他來源確認起步時（不論是這個參數或 development 的同步對象下限為 0），記錄 `genesis-start` 警告，`/status` 的
+`ledgerStart` 為 `{kind: 'genesis', unconfirmed: true}`。開庫前工具在本機算出帳本的 OrbitDB manifest，與部署值的帳本位址
+逐字相同才寫入（[ledger.md](ledger.md) 〔LEDGER-R-121〕）。「已以創世為起點」紀錄在開庫成功之後才寫入，
+開庫失敗時帶同一個參數重跑不會被當成已有起點。工具執行中不會自動重新同步：落後只使同步閘不通過（第 9 節的兩種情形會 halt），重新同步由
+操作者以 `resync` 進行。
 
 帳本開啟成功但最新檢查點的狀態塊暫時取不到時（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-048〕），工具照常啟動：
 同步閘在帳本恢復前不通過（`ledger-recovery-ingest-recovery`），工具不提案、不投票、不定稿、不 halt，`/status` 的 `recovery` 為
 `ingest-recovery`；狀態塊補回後帳本自行恢復，工具以帳本的「業務狀態可讀」通知重讀狀態（[ledger.md](ledger.md) 〔LEDGER-R-078〕）。
 經同步閘的管理指令（〔GSIGN-R-003〕）在恢復前同樣不通過。定稿公告待送出不影響同步閘。
+
+### 8.1 清空本機帳本資料（`resync`）
+
+`resync [--confirm <字串>]` 清空資料目錄內的本機帳本資料，下一次 `run` 由對等節點以簽章鏈重新同步；用在本機帳本資料無法開庫
+（儲存被標為不可信、檢查點與條目對不上、先前的清空沒有完成等，[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-117〕）
+或要放棄本機資料重新跟上網路時。
+
+- 前置：需要 profile 與資料目錄；部署值不合法回 3；部署值沒有帳本位址（鏈尚未建立）回 5；先取得實例鎖，取不到（常駐實例仍在
+  運作）回 5。不連網、不載入治理金鑰。
+- 執行前印出帳本位址、目前的最新檢查點與待送出的定稿公告筆數（檢查點庫讀不到時說明清空後由對等節點重新取得），以及清除與保留的
+  範圍，之後要求逐字確認 `resync <chainId>`；非 TTY 時以 `--confirm` 帶入，缺少或不符回 5、不動任何資料。
+- 清除：條目區塊、`orbitdb/entry-integrity`，以及該鏈 checkpoint control storage 內的 control（含公告待送出清單）、各代本體與憑證、
+  衝突證據、同步中標記、「已以創世為起點」與「重新啟動進行中」紀錄，順序與中斷後的收斂見 〔LEDGER-R-117〕。
+- 不碰：治理金鑰、`libp2p.key`、`halt.json`、固定 Orbit id、投票鎖定紀錄、`orbitdb/keystore`、內容區塊與待送出紀錄。投票鎖定留著，
+  避免重新同步之後對同一個 previous 再投另一個本體。
+- 完成回 0 並印出清掉的條目數、檢查點庫鍵數與保留的鍵數。清空途中失敗回 4：資料目錄留有「清空進行中」紀錄，`run` 拒絕開庫
+  （`ledger-local-reset-incomplete`），排除原因後重跑 `resync` 即可完成。
+- 清空後，待送出的定稿公告不再由本實例送出；已提交而
+  尚未被檢查點涵蓋的本機條目一併清除（〔LEDGER-R-117〕）。
 
 ## 9. 主迴圈
 
@@ -177,7 +236,20 @@ ReadWriteOnce 資料卷與主迴圈的 foreign-instance 偵測（第 9 節）。
 抖動；退避期間通知不提前觸發。每次 tick 依序：
 
 1. 已 halt → 不做任何帳本動作。
-2. 同步閘（第 8 節）。
+2. 同步閘（第 8 節）。評估之後（過閘時的比對結果因此在同一個 tick 生效）判定帳本回報的同步狀態：對等節點有與本機已採納的鏈
+   互斥的有效鏈 → halt `checkpoint-chain-conflict`（不論簽署者人數）；本節點是「本機最新檢查點之下一代」唯一的簽署者，而對等
+   節點有本機之後的有效檢查點 → halt `checkpoint-chain-ahead`（那些檢查點只能出自本節點的金鑰，本機卻沒有）。這兩種 halt 只能
+   人工解除，寫入之前重新比對一次：有同步比對時再向對等節點比對一次（比對會重讀本機已採納的鏈），沒有時重讀帳本回報的狀態，
+   以比對後的狀態為準；落後而本機最新檢查點已是來源的最新一代時不算。重新比對後條件不再成立，或這一次比對沒有結論
+   （查詢失敗、沒有可用的結果、讀不到本機已採納的鏈、來源給出本機之後的各代而重讀本機沒有成功，
+   [ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-118〕；記錄 `sync-halt-recheck-failed`）時，這個 tick 不 halt，
+   條件屬實的話之後的 tick 再確認。沒有結論的重新比對之後，距那一次開始未滿 `SIGNER_TICK_MS` 的 tick 不再向對等節點比對
+   （也不記錄、不 halt）：帳本事件觸發的 tick 最密每 2 秒一次，而每一次比對都向至多 `CHECKPOINT_SYNC_QUERY_PEERS` 個來源各送
+   至少一個請求、計入來源的請求額度；有結論的比對不起算這個間隔。條件屬實而比對剛好沒有結論時，halt 因此延後：
+   要到距那一次比對滿 `SIGNER_TICK_MS` 之後的下一個 tick 才再確認，最長接近兩個 `SIGNER_TICK_MS`，另加 tick 本身的執行時間。其餘的落後只讓同步閘不通過，不 halt，
+   也不自動重新同步；三位以上簽署者時的自動重新同步尚未設計。同步閘評估途中同步狀態才換成落後或互斥（定期比對剛好跑完
+   一輪）時，這一次評估的結果仍是通過：判定之後再讀一次同步狀態，仍有落後或互斥（重新比對沒有結論，或有結論而不到 halt 的
+   條件）就把同步閘關上，這個 tick 不提案、不投票、不定稿，之後要重新走完同步閘的通過條件。同步閘未通過就等待。
 3. 讀待定稿索引與輪次資訊。
 4. 規則紀元：帳本狀態的 `deriveRuleEpoch` 不在工具內建 rulebook（`composeGlobalRulebook()` 的 era id）→ halt
    `rule-epoch-unknown`。工具不以比賽紀錄中參賽者自報的版本判定任何暫停。
@@ -213,8 +285,8 @@ ReadWriteOnce 資料卷與主迴圈的 foreign-instance 偵測（第 9 節）。
 
 ## 10. halt
 
-**〔GSIGN-R-004〕** 偵測到 `self-equivocation`、`foreign-instance`、`conflict`、`lock-store-unavailable`、`rule-epoch-unknown`
-或 `instance-lock-lost` 時，主迴圈停止所有自動帳本動作並把 `{version, reason, detail, at}` 寫入資料目錄的 `halt.json`；
+**〔GSIGN-R-004〕** 偵測到 `self-equivocation`、`foreign-instance`、`conflict`、`lock-store-unavailable`、`rule-epoch-unknown`、
+`instance-lock-lost`、`checkpoint-chain-ahead` 或 `checkpoint-chain-conflict`（第 9 節第 2 步）時，主迴圈停止所有自動帳本動作並把 `{version, reason, detail, at}` 寫入資料目錄的 `halt.json`；
 已有紀錄時保留第一筆。halt 不隨重啟解除：`run` 啟動時讀到紀錄即維持 halted。`halt.json` 無法解析時同樣視為 halted，
 原本的原因已無從得知，以專屬原因碼 `halt-record-corrupt` 回報（`/status` 的 `haltReason`、`/readyz` 的
 `halted:halt-record-corrupt`、`clear-halt` 的顯示），以 `clear-halt corrupt` 確認解除。`halt.json` 存在但無法讀取（權限不足、
@@ -291,9 +363,16 @@ heads 交換傳出。
 - `/healthz`：行程存活即 200。
 - `/readyz`：phase 為 ready 時 200，否則 503 並附原因碼。
 - `/status`：JSON 狀態，欄位固定為 `phase`、`haltReason`、`notReadyReason`、`governancePeerId`、`profile`、`ledgerAddress`、
-  `deploymentValuesSha256`、`connections`、`latestCheckpointCid`、`round`、`pending`、`recovery`、`pendingAnnouncement`、
-  `lastErrorCode`、`buildInfo`。`pendingAnnouncement` 為 null 或 `{count, oldestCheckpointCid, attempts, lastErrorCode}`
+  `deploymentValuesSha256`、`connections`、`latestCheckpointCid`、`round`、`pending`、`recovery`、`pendingAnnouncement`、`sync`、
+  `ledgerStart`、`lastErrorCode`、`buildInfo`。`pendingAnnouncement` 為 null 或 `{count, oldestCheckpointCid, attempts, lastErrorCode}`
   （定稿公告待送出的筆數、最舊一筆、連續失敗輪數與最近一次錯誤代碼，不輸出錯誤訊息；代碼見 [ledger.md §11](ledger.md#11-ledgerapi)）。
+  `ledgerStart` 為 null（尚未啟動，或沒有經過以簽章鏈啟動的程序：動態 genesis、鏈重生）或 `{kind, unconfirmed}`：這次啟動帳本的
+  起點，`kind` 為 `local`（照本機現況開庫）、`genesis`（以創世開庫）或 `checkpoint`（以簽章鏈取得的最新檢查點為起點），`unconfirmed`
+  只在以創世開庫而沒有任何來源確認鏈上尚無檢查點時為 true（第 8 節）。
+  `sync` 為 null（帳本沒有提供同步狀態）或 `{trustedBase, singleSource, stale, unresolved, behindGenerations, remoteLatestCid,
+  behindReason, rebaseAdvised, conflict, lastQueryOutcome, lastQueryAt}`：同步中的起點、來源旗標、落後的代數與來源最新一代
+  （沒有落後時為 0 與 null）、寬限後仍未追上的原因代碼、是否建議重新同步（工具不自動執行）、是否取得了互斥的鏈、最近一次比對的
+  結果代碼與時間（毫秒）；欄位語意見 [ledger.md §11](ledger.md#11-ledgerapi) 的 `LedgerSyncStatus`。
   輸出逐欄投影，provider 誤帶的其他屬性不會出現。`phase` 為 `starting`、`syncing`、`ready`、`idle`、`halted`、`stopping`
   之一；`buildInfo` 為 `{version, commit, builtAt, ruleEpochs}`。
 
@@ -304,7 +383,8 @@ heads 交換傳出。
 `checkpoint-proposed`、`checkpoint-voted`、`checkpoint-vote-restored`、`checkpoint-finalized`、`checkpoint-skipped`、
 `loop-backoff`、`heads-rebroadcast`、`heads-rebroadcast-failed`、`announcement-pending`、`announcement-delivered`、`halted`、`halted-on-start`、`halt-record-corrupt`、
 `halt-record-unreadable`、`instance-lock-taken-over`、`instance-lock-lost`、
-`governance-peer-not-in-signers`、`shutdown-requested`、`stopped`。
+`governance-peer-not-in-signers`、`genesis-start`、`allow-genesis-start-already-initialized`、
+`allow-genesis-start-chain-regenerated`、`runtime-start-failed`、`sync-halt-recheck-failed`、`shutdown-requested`、`stopped`。
 
 ## 16. 打包與映像
 
@@ -325,7 +405,11 @@ digest，不打 latest。映像與部署細節見 [部署資訊/open-4wd-signer.
 
 ## 17. 已知限制
 
-- 同步閘以靜默判斷追上網路，尚未與對等節點比對最新檢查點（第 8 節）。
+- 同步閘的靜默與比對只確認來源的最新檢查點不比本機新，不代表已取得網路上全部條目（第 8 節）。
+- 非 development 的工具以全新資料目錄（或 `resync` 之後）啟動時，網路上必須已有節點回答檢查點同步查詢，否則啟動失敗；例外只有
+  全網第一個簽署工具以 `--allow-genesis-start` 一次性起步（第 8 節）。
+- 工具執行中不自動重新同步：落後追不上時由操作者停掉實例後執行 `resync`；唯一簽署者發現網路上有本機沒有、只能由本金鑰簽出的
+  檢查點時 halt（第 9 節），不丟棄本機資料。
 - 內容區塊沒有 GC，資料目錄隨帳本成長（issue 001548）。
 - 同步層對遺失的 heads 更新沒有保證時效的補送；工具只對自己有票的本體以 heads 重送緩解（issue 001549）。
 - 提案者寫入鎖定後、寫出提案前中斷時，下一次 `proposeCheckpoint()` 由內容塊取回同一本體重送；本體塊取不到時主迴圈維持等待並記錄

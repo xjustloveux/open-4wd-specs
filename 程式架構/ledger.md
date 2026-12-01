@@ -221,8 +221,10 @@ const LRU_HEADS_LIMIT = 64;
 - remote join 只沿 `next` 因果 parent traversal；`refs` 是 skip-list 查詢捷徑，不決定完整性，故不跟隨，但仍驗 canonical CID、禁止 self/duplicate，且上限 `next=64`、`refs=128`。checkpoint boundary 每次使用前 canonicalize，遇到 boundary 即停止往前抓取。
 - remote join 先完成 canonical Admission proof、shape、access-controller、Orbit identity signature、CID/encode 與 traversal 驗證，再 staged commit entry/index/heads；本機只接受 `commitPrepared(finalEntryBytes, cid)`，同樣在 transaction view 完成後才 commit 三層，禁止 direct `Log.append`／`db.add` 旁路。任一步驟失敗回滾，回滾本身失敗即寫 durable poison、當前與重啟 runtime 都 fail-closed。本機 prepare 以檢查點切面 S 的極大元素為 `next`、時鐘為其最大值加 1，`refs` 固定為空陣列，不分有無 checkpoint boundary；遠端 join 與本機提交都依 [ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-045〕、〔LEDGER-R-107〕 判定條目有效性，heads 交換只送出 S 的極大元素。本機提交被切面拒絕時由寫入器以同一事件重新建立條目（[ledger-admission.md](ledger-admission.md) 〔LEDGER-R-109〕）。切面容量判定（業務上限、硬上限與保留批次，[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-045〕、〔LEDGER-R-110〕）排在上述驗證與切面判定之後；遠端 join 以容量為第一個不通過的檢查時整批不落盤，其中的定稿公告交給採納流程（〔LEDGER-R-046〕）。
 - **〔LEDGER-R-076〕** finalized checkpoint 完整驗簽後，定稿與採納都先 prepare boundary（唯讀驗證：新 boundary 必須是舊 boundary 在本地已驗 next 鏈上的單調後繼），失敗時不留下任何持久變更。通過後依序：content-addressed artifacts、本體與憑證存檔 → 邊界推進紀錄（定稿另在同一次 control CAS 把本體加入公告待送出清單）→ latest pointer → commit boundary → 完成推進紀錄 →（定稿）寫宣告 → 重建；順序與 [ledger-checkpoint.md](ledger-checkpoint.md) 的 `finalizeCheckpoint` 條及 〔LEDGER-R-041〕 相同。latest 寫入之前不 commit boundary；commit 之後完成推進紀錄失敗時同步 rollback boundary，推進紀錄留著，之後補做：待送出清單非空時，宣告送出的每一輪在送出前補做（推進紀錄所指的本體已是 latest 而紀錄尚未完成，定稿或採納留下的都算）；另外，定稿端再次定稿時、採納端由同一則宣告再次處理時也補做。清單為空時送出的那一輪不補做：採納端由同一則宣告再次處理或背景重掃收斂，限制是那則宣告未落盤時要等對方再送或重啟。宣告在 boundary 推進之後才寫，寫入失敗不改變定稿結果，本體留在待送出清單由帳本依退避重送。送出前在本機保留範圍（boundary 到目前 heads）找同一 checkpoint CID、且憑證有效的既有宣告（判定見 [ledger-checkpoint.md](ledger-checkpoint.md)「定稿公告的寫入與重送」），有就只清除待送出紀錄，不讀更早的 entry。既有宣告的驗證結果以 entry 為單位記住、記住期間同一 entry 不重驗，每一輪新驗的量有上限（以宣告所帶的簽章份數計），還沒驗到的不算有效、該輪照常寫出宣告；宣告寫入成功而清除紀錄失敗時，在紀錄清除之前，同一執行期之後各輪只重試清除、不再寫出同一 checkpoint 的宣告（上限、清除時機與限制見同一段）。保留範圍因目前 heads 含有不經過 boundary 的分支而以連續性錯誤拒絕時，這一段無法界定，視為沒有既有宣告並照常寫出宣告；既有宣告若存在就會多出一則，重複的宣告在採納時冪等。這項處理只適用連續性錯誤：讀取因其他原因失敗時（例如走訪經過的 entry 不可得）不視為沒有宣告，該輪送出記為失敗、宣告留在待送出清單，定稿結果不變。驗證、prepare 或 latest 失敗皆不留下錯誤 eviction boundary；宣告失敗時 boundary 已正確推進。
-- LRU miss 只查專屬本機 entry IDB；remote ancestor 只能向送出該 head 的 authenticated peer 走有界 entry-fetch protocol，禁止回退到 Helia/Bitswap 任意 provider。peer 離線或 frame/CID 不符即整次 join fail-closed；derived state／cold CID 等一般內容塊才可走 Bitswap/pinning。
+- LRU miss 只查專屬本機 entry IDB；remote ancestor 只能向送出該 head 的 authenticated peer 走有界 entry-fetch protocol，禁止回退到 Helia/Bitswap 任意 provider。peer 離線或 frame/CID 不符即整次 join fail-closed；derived state／cold CID 等一般內容塊才可走 Bitswap/pinning。祖先補不齊（向來源取祖先失敗、或單次 remote traversal 到達上限）而整批不落盤時，改由檢查點同步協定由切面往前分頁補齊（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-046〕、〔LEDGER-R-116〕）。
+- **同步與啟動**：帳本同步有三個協定——heads 交換、entry fetch，以及檢查點同步協定 `/open4wd/ledger-checkpoint-sync/1/<orbit-address>`（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-112〕；每次連線都在 log 開啟後註冊回應端）。本機沒有檢查點、也沒有「已以創世為起點」紀錄的節點，開 log 之前向多個來源查詢並以簽章鏈驗證最新檢查點（〔LEDGER-R-111〕、〔LEDGER-R-113〕），只取最新一代的狀態塊與邊界條目落到本機後開庫（〔LEDGER-R-114〕、〔LEDGER-R-115〕），之後的條目分頁補齊（〔LEDGER-R-116〕）；連線後定期與對等節點比對最新檢查點，落後時先由一般同步追上，追不上時可重新啟動到較新一代（〔LEDGER-R-118〕）；本機資料不能再當起點時清空後重新同步（〔LEDGER-R-117〕）。查詢與拉取的結果都不直接送進採納佇列（〔LEDGER-R-041〕）。這條路徑不需要任何節點保留完整歷史：檢查點庫保存整條鏈的本體與憑證（〔LEDGER-R-075〕），條目只需要最新檢查點的切面。
 - **〔LEDGER-R-075〕** **Checkpoint + 簽章永遠保留**（獨立 `LevelStorage`、不走 LRU），否則新玩家無法驗 derived state。
+- **〔LEDGER-R-121〕** **帳本 manifest 本機自算**：以 exact address 開 log 之前，節點在本機算出帳本的 OrbitDB manifest 塊（access manifest 與 database manifest）。算出的位址與要求的 exact address 逐字相同時，才把這兩個塊寫入本機內容儲存並 pin（給了 access-controller 專用儲存時，access manifest 另寫一份）；不同時不寫，manifest 照舊由對等節點取得。寫入失敗時開 log 失敗、原樣拋出。位址相符時，本機資料全新的節點不必先由對等節點取得這兩個塊。自算寫入不放寬既有檢查：開庫時 access manifest 照常逐欄比對，開出的資料庫照常比對 address、name、type 與 access-controller。瀏覽器與治理簽署工具走同一個開 log 程序。
 - **〔LEDGER-R-074〕** persistence admission 使用 `open4wd-ledger` custom access-controller：manifest `write:['*']` 只代表 permissionless author，不代表任意 payload。落盤前強制 Orbit identity、operation exact shape、event `64 KiB / depth 16 / 2,048 entries`、**封閉 23 種已實作 event allowlist**、逐型別 exact deep schema／CID／PeerId／ 整數 ／ 容器上限與 stateless intrinsic authorization；unknown 與未啟用 `asset-version-upgrade` 拒絕。match-result／desync／config／arbitration 等簽章容器須實際驗章，不只驗 64-byte 外形。AC reject 時 entry/index/heads 零寫入。live 時效與 state-dependent 業務共識仍由收件/fold 層負責。
 
 ### 10.1 Anti-spam 完成邊界與殘餘風險
@@ -276,6 +278,30 @@ interface LedgerRecoveryStatus {
   attempts: number; // 該階段已失敗並排定下一次重試的重建（啟動掃描為掃描）次數；第一次立即 recovery 的失敗也計入
   lastError: string | null; // 錯誤名稱與訊息的截短摘要，不含事件內容
   pendingAnnouncement?: LedgerPendingAnnouncementStatus; // 有定稿公告待送出時才存在；與 phase 互不遮蓋
+  resyncRequired?: string; // 目前的失敗屬於「清空本機帳本資料後重新同步才能恢復」時的固定代碼（ledger-checkpoint.md 〔LEDGER-R-117〕）
+  sync?: LedgerSyncStatus; // 相對於對等節點的同步狀態；組裝層沒有提供時沒有這個欄位；與 phase 互不遮蓋
+}
+interface LedgerSyncStatus {
+  trustedBase: CID | null; // 同步中：以簽章鏈信任為起點、尚未以全量重算驗過任何一代時為起點那一代（〔LEDGER-R-115〕）
+  singleSource: boolean; // 為本機所在的鏈作證的來源少於兩個（依啟動或最近一次有結果的比對）
+  stale: boolean; // 已知最新的一代距本機時鐘超過 ROOM_PINNED_CHECKPOINT_MAX_AGE_HOURS
+  unresolved: boolean; // 有來源回報了不在已知鏈上的檢查點，而無法取得它的鏈來判定（含鏈通過簽章驗證而超過由本機時鐘推得的代數上界）
+  behind: {
+    generations: number; // 來源最新一代與本機最新一代之間的代數
+    remoteLatest: CID;
+    since: Timestamp; // 第一次發現落後的時間
+    authority: ReadonlyArray<PeerId>; // 簽署「本機最新一代的下一代」的簽署者集合（字串升冪）
+    reason: "cut-full" | "entries-unavailable" | "state-unavailable" | null; // 寬限時間過後仍未追上的原因；寬限內為 null
+    rebaseAdvised: boolean; // 建議以本機最新一代為起點重新啟動到來源的最新一代；是否執行由上層決定
+  } | null;
+  conflict: { previous: CID | null; candidates: readonly [CID, CID]; localInvolved: boolean } | null; // 取得兩條驗得過而互斥的鏈
+  lastQuery: {
+    at: Timestamp;
+    outcome: "current" | "newer" | "no-checkpoint" | "no-source" | "conflicting-chains" | "base-unavailable" | "failed";
+    asked: number;
+    unreachable: number; // 沒有回應或暫時無法回答的來源數
+    rejected: number; // 這次不採用的來源數
+  } | null;
 }
 interface LedgerPendingAnnouncementStatus {
   count: number; // 待送出筆數（上限 24）
@@ -288,9 +314,11 @@ interface LedgerPendingAnnouncementStatus {
 
 `pendingAnnouncement` 的資料來源是記憶體中的清單快照（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-040〕）。`lastErrorCode` 是最近一次的錯誤：`cut-full` 為公告因切面容量被拒，`announcement-backlog-full` 為清單已滿而新的定稿被拒，`certificate-unavailable` 為該本體的憑證在本機取不到，`send-failed` 為其他寫入或儲存失敗；清單已滿時前兩者可能交替出現，是否已滿以 `count` 判斷。清單非空而尚無任何一輪失敗時為 null；衝突隔離期間清單保留、欄位照常存在，沒有專屬代碼。
 
+`sync` 由持有檢查點同步請求端的組裝層（`createLedgerStack` 的同步監看，[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-118〕）提供，帳本原樣放進復原狀態、不依它改變任何行為；沒有設定以簽章鏈啟動的節點沒有這個欄位。`trustedBase` 非 null 表示節點以簽章鏈信任某一代為起點、還沒有以全量重算驗過任何一代（〔LEDGER-R-115〕），只供標示，不擋業務讀寫。`lastQuery.outcome` 的 `newer` 表示來源有本機鏈之後的有效各代，`base-unavailable` 表示本機讀不到比對所需的資料（本機的鏈，或最新一代之後生效的簽署者集合），`failed` 表示查詢本身失敗。`resyncRequired` 的代碼見 〔LEDGER-R-117〕；重試不會使這類失敗恢復。
+
 檢查點協定方法的型別與錯誤碼見 [interfaces.md §5](interfaces.md#5-ledger)；協定層的拒絕以帶 `code` 的 `CheckpointProtocolError` 回報；儲存與 log 的失敗原樣回傳，其中公告待送出清單已滿時是 `CheckpointAnnouncementBacklogError`（`code` 為 `announcement-backlog-full`）。規則見 [ledger-checkpoint.md §3](ledger-checkpoint.md)。`getCheckpointCertificate(cid)`（本機保存的憑證）與 `onCheckpointVotingChange(handler)`（待定稿索引改變通知）只在具體類 `Open4wdLedger` 上提供。
 
-**〔LEDGER-R-078〕** `getDerivedState`、`getMatchRecord`、`getMatchFromPartition`、`getRecentMatchesForPlayer` 共用同一 business-read readiness gate：呼叫前與 state queue drain 後都檢查。startup checkpoint reconciliation 未達 stable watermark 時以 `checkpoint startup reconciliation 尚未完成` 拒絕；durable sibling conflict 時以 `checkpoint sibling conflict：帳本已隔離` 拒絕；ingest recovery 尚未完成時原樣拋出其 ingest error。不得在這三種狀態下回傳 stale／fallback business view；gate 清除後恢復正常讀取。`open` 回成功不代表 business view 已可讀：啟動掃描超過前景等待上限時 reconciliation 仍在進行；最新 checkpoint 的狀態塊取不到時 runtime 處於 ingest recovery（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-048〕，此時拋出的 ingest error 帶 code `checkpoint-state-unavailable`）。呼叫端須以 `getRecoveryStatus` 或讀取結果判斷，不得以 `open` 的結果代替。具體類 `Open4wdLedger` 另提供 `onBusinessReady(handler)`：startup reconciliation 達成 stable 時、以及 ingest failure 由成功的重建解除時通知（當下仍被其他條件擋下時不通知，可能重複，訂閱者拋錯不影響帳本）；開庫就在 recovery 的 runtime 恢復時既有 entry 併入 notified baseline、沒有 `onEvent`，持有狀態快照的呼叫端以此重讀。定稿公告待送出與採納的背景重掃不屬 business readiness gate，不影響業務讀寫；前者由 `getRecoveryStatus` 的 `pendingAnnouncement` 回報，後者不反映在 `getRecoveryStatus`。`readEvents`、head、`getRecoveryStatus` 與 sync/checkpoint 診斷面不屬 business view，仍可用於同步與修復；其中沒有讀全部事件的入口（§10）。`readEvents` 讀指定 checkpoint 的 `log_head_cids` 到目前 heads：這組 heads 就是 log 的 boundary 時（一般是最新已採納的 checkpoint），讀到的是本機保留範圍；指定較舊的 checkpoint 時，這一段含 boundary 之前的 entry，本機仍留著就一併回傳，已被淘汰則拋錯、不回傳部分結果。
+**〔LEDGER-R-078〕** `getDerivedState`、`getMatchRecord`、`getMatchFromPartition`、`getRecentMatchesForPlayer` 共用同一 business-read readiness gate：呼叫前與 state queue drain 後都檢查。startup checkpoint reconciliation 未達 stable watermark 時以 `checkpoint startup reconciliation 尚未完成` 拒絕；durable sibling conflict 時以 `checkpoint sibling conflict：帳本已隔離` 拒絕；ingest recovery 尚未完成時原樣拋出其 ingest error。不得在這三種狀態下回傳 stale／fallback business view；gate 清除後恢復正常讀取。`open` 回成功不代表 business view 已可讀：啟動掃描超過前景等待上限時 reconciliation 仍在進行；最新 checkpoint 的狀態塊取不到時 runtime 處於 ingest recovery（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-048〕，此時拋出的 ingest error 帶 code `checkpoint-state-unavailable`）。呼叫端須以 `getRecoveryStatus` 或讀取結果判斷，不得以 `open` 的結果代替。`open` 回成功也不代表已追上網路：以簽章鏈啟動的節點開庫時只有起點那一代的狀態與邊界條目，之後的條目由分頁拉取補上（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-114〕、〔LEDGER-R-116〕），相對於對等節點的情形見 `getRecoveryStatus` 的 `sync`。具體類 `Open4wdLedger` 另提供 `onBusinessReady(handler)`：startup reconciliation 達成 stable 時、以及 ingest failure 由成功的重建解除時通知（當下仍被其他條件擋下時不通知，可能重複，訂閱者拋錯不影響帳本）；開庫就在 recovery 的 runtime 恢復時既有 entry 併入 notified baseline、沒有 `onEvent`，持有狀態快照的呼叫端以此重讀。定稿公告待送出與採納的背景重掃不屬 business readiness gate，不影響業務讀寫；前者由 `getRecoveryStatus` 的 `pendingAnnouncement` 回報，後者不反映在 `getRecoveryStatus`。`readEvents`、head、`getRecoveryStatus` 與 sync/checkpoint 診斷面不屬 business view，仍可用於同步與修復；其中沒有讀全部事件的入口（§10）。`readEvents` 讀指定 checkpoint 的 `log_head_cids` 到目前 heads：這組 heads 就是 log 的 boundary 時（一般是最新已採納的 checkpoint），讀到的是本機保留範圍；指定較舊的 checkpoint 時，這一段含 boundary 之前的 entry，本機仍留著就一併回傳，已被淘汰則拋錯、不回傳部分結果。
 
 `deriveStateAt` **純函數**（不改本機 cache、每次產生新 DerivedState object），依目標 `logHeadCids` 分三種情形：
 

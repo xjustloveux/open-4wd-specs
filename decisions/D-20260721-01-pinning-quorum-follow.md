@@ -14,6 +14,9 @@ deprecates: []
 
 # D-20260721-01｜pinning 檢查點採納模式：quorum-follow 輕跟隨
 
+> **2026-11-24 關聯追補**：以簽章鏈從最新檢查點起算的做法已由 [D-20261124-05](D-20261124-05-以簽章鏈從最新檢查點啟動.md)
+> 擴及瀏覽器與治理簽署工具的啟動點；`quorum-follow` 節點以同一程序啟動，不寫同步中標記。
+
 ## 背景與驅動力
 
 pinning 公版實作 e2e 揭露兩個獨立缺口。其一治理 trust root 缺失：`startLedgerNode` 未供給 signer set、genesis `governanceSigners` 為空集，檢查點提案與遠端採納同閘被擋——已以 `getSignerSet` seam＋ 部署 config `GOVERNANCE_SIGNERS` 注入修復（預設空 ＝fail-closed）。其二採納第二道閘：vendored 採納路徑實為「全窗重摺、逐位比對 canonical derived state」的驗證者語意，需要全域 registry appliers，pinning 僅有 core appliers——含領域事件的真實窗必被拒；原 spec「derived state 解碼白拿」描述與實碼不符。
