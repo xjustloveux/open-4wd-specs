@@ -1265,6 +1265,83 @@
       "testContracts": { "service": "ledger-r-110-service" }
     },
     {
+      "id": "LEDGER-R-111",
+      "kind": "reject",
+      "requiredLayers": ["service"],
+      "implementationRepos": ["open-4wd"],
+      "testContracts": { "service": "ledger-r-111-service" }
+    },
+    {
+      "id": "LEDGER-R-112",
+      "kind": "behavior",
+      "requiredLayers": ["service"],
+      "implementationRepos": ["open-4wd"],
+      "testContracts": { "service": "ledger-r-112-service" }
+    },
+    {
+      "id": "LEDGER-R-113",
+      "kind": "behavior",
+      "requiredLayers": ["service"],
+      "implementationRepos": ["open-4wd"],
+      "testContracts": { "service": "ledger-r-113-service" }
+    },
+    {
+      "id": "LEDGER-R-114",
+      "kind": "behavior",
+      "requiredLayers": ["service"],
+      "implementationRepos": ["open-4wd"],
+      "testContracts": { "service": "ledger-r-114-service" }
+    },
+    {
+      "id": "LEDGER-R-115",
+      "kind": "invariant",
+      "requiredLayers": ["service"],
+      "implementationRepos": ["open-4wd"],
+      "testContracts": { "service": "ledger-r-115-service" }
+    },
+    {
+      "id": "LEDGER-R-116",
+      "kind": "behavior",
+      "requiredLayers": ["service"],
+      "implementationRepos": ["open-4wd"],
+      "testContracts": { "service": "ledger-r-116-service" }
+    },
+    {
+      "id": "LEDGER-R-117",
+      "kind": "behavior",
+      "requiredLayers": ["service"],
+      "implementationRepos": ["open-4wd"],
+      "testContracts": { "service": "ledger-r-117-service" }
+    },
+    {
+      "id": "LEDGER-R-118",
+      "kind": "behavior",
+      "requiredLayers": ["service"],
+      "implementationRepos": ["open-4wd"],
+      "testContracts": { "service": "ledger-r-118-service" }
+    },
+    {
+      "id": "LEDGER-R-119",
+      "kind": "reject",
+      "requiredLayers": ["service"],
+      "implementationRepos": ["open-4wd"],
+      "testContracts": { "service": "ledger-r-119-service" }
+    },
+    {
+      "id": "LEDGER-R-120",
+      "kind": "reject",
+      "requiredLayers": ["service"],
+      "implementationRepos": ["open-4wd"],
+      "testContracts": { "service": "ledger-r-120-service" }
+    },
+    {
+      "id": "LEDGER-R-121",
+      "kind": "behavior",
+      "requiredLayers": ["service"],
+      "implementationRepos": ["open-4wd"],
+      "testContracts": { "service": "ledger-r-121-service" }
+    },
+    {
       "id": "MOD-R-001",
       "kind": "invariant",
       "requiredLayers": ["fold"],

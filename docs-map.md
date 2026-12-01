@@ -26,7 +26,7 @@ slug: null
 | [版本部署](#版本部署19-檔) | 14 | 5 | 1 | 2 | 3 | 13 | 6 | — | 10 | 6 | 3 | 8 |
 | [資安](#資安6-檔) | 11 | 1 | 5 | 1 | 4 | 9 | 4 | 5 | — | 1 | 2 | 1 |
 | [前端主題](#前端主題43-檔) | 3 | 2 | 12 | 2 | 23 | 9 | 0 | 17 | 3 | — | 0 | 15 |
-| [治理營運](#治理營運5-檔) | 8 | 2 | 1 | 1 | 2 | 0 | 0 | 5 | 1 | 0 | — | 0 |
+| [治理營運](#治理營運5-檔) | 9 | 2 | 1 | 1 | 2 | 0 | 0 | 5 | 1 | 0 | — | 0 |
 | [跨域](#跨域16-檔) | 18 | 6 | 24 | 2 | 16 | 42 | 12 | 31 | 13 | 31 | 1 | — |
 
 ## 共識帳本（11 檔）
@@ -45,7 +45,7 @@ slug: null
 | [程式架構/程式流程/ledger.md](程式架構/程式流程/ledger.md) | impl-flow | 程式級流程圖：Checkpoint／Partition／Sync |
 | [資料系統.md](資料系統.md) | canon | ledger／IPFS／canonical 序列化／治理事件 |
 
-決策檔 59 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 63 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ```mermaid
 flowchart TB
@@ -1017,7 +1017,7 @@ flowchart TB
 | [程式架構/governance-signer.md](程式架構/governance-signer.md) | impl | 常駐治理簽署工具：信任根、金鑰、單一實例、同步閘、主迴圈、halt、人工釋放、config-update 與打包 |
 | [部署資訊/open-4wd-signer.md](部署資訊/open-4wd-signer.md) | deploy | 治理簽署工具部署 repo 規格（映像引用、k8s／systemd、部署 workflow 與營運程序） |
 
-決策檔 55 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 58 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ```mermaid
 flowchart TB

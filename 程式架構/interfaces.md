@@ -486,7 +486,44 @@ export interface LedgerRecoveryStatus {
   attempts: number; // 該階段已失敗並排定下一次重試的重建（啟動掃描為掃描）次數；第一次立即 recovery 的失敗也計入
   lastError: string | null; // 錯誤名稱與訊息的截短摘要，不含事件內容
   pendingAnnouncement?: LedgerPendingAnnouncementStatus; // 有定稿公告待送出時才存在；與 phase 互不遮蓋（ledger.md §11）
+  resyncRequired?: string; // 目前的失敗要清空本機帳本資料後重新同步才能恢復時的固定代碼（ledger-checkpoint.md 〔LEDGER-R-117〕）
+  sync?: LedgerSyncStatus; // 相對於對等節點的同步狀態；組裝層沒有提供時沒有這個欄位；與 phase 互不遮蓋
 }
+export type LedgerSyncBehindReason = "cut-full" | "entries-unavailable" | "state-unavailable";
+export type LedgerSyncQueryOutcome =
+  | "current"
+  | "newer"
+  | "no-checkpoint"
+  | "no-source"
+  | "conflicting-chains"
+  | "base-unavailable"
+  | "failed";
+export interface LedgerSyncStatus {
+  readonly trustedBase: CID | null; // 同步中的起點那一代；已以全量重算驗過時為 null（ledger-checkpoint.md 〔LEDGER-R-115〕）
+  readonly singleSource: boolean;
+  readonly stale: boolean;
+  readonly unresolved: boolean;
+  readonly behind: {
+    readonly generations: number;
+    readonly remoteLatest: CID;
+    readonly since: Timestamp;
+    readonly authority: readonly PeerId[];
+    readonly reason: LedgerSyncBehindReason | null;
+    readonly rebaseAdvised: boolean;
+  } | null;
+  readonly conflict: {
+    readonly previous: CID | null;
+    readonly candidates: readonly [CID, CID];
+    readonly localInvolved: boolean;
+  } | null;
+  readonly lastQuery: {
+    readonly at: Timestamp;
+    readonly outcome: LedgerSyncQueryOutcome;
+    readonly asked: number;
+    readonly unreachable: number;
+    readonly rejected: number;
+  } | null;
+} // 各欄語意見 ledger.md §11、ledger-checkpoint.md 〔LEDGER-R-118〕
 export type LedgerPendingAnnouncementErrorCode =
   | "cut-full"
   | "announcement-backlog-full"
