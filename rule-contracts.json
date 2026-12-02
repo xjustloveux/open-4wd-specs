@@ -1342,6 +1342,13 @@
       "testContracts": { "service": "ledger-r-121-service" }
     },
     {
+      "id": "LEDGER-R-122",
+      "kind": "behavior",
+      "requiredLayers": ["service"],
+      "implementationRepos": ["open-4wd"],
+      "testContracts": { "service": "ledger-r-122-service" }
+    },
+    {
       "id": "MOD-R-001",
       "kind": "invariant",
       "requiredLayers": ["fold"],

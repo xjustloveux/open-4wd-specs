@@ -1,7 +1,7 @@
 {
   "generatedBy": "rules:generate",
   "counts": {
-    "LEDGER": 121,
+    "LEDGER": 122,
     "ECON": 53,
     "MOD": 57,
     "PHYS": 1,
@@ -1087,7 +1087,7 @@
       },
       "anchor": {
         "file": "程式架構/governance-signer.md",
-        "line": 355,
+        "line": 357,
         "excerpt": "瀏覽器 client 不提案、不投票、不釋放鎖定：主 repo `src/` 中帳本核心（`src/ledger/`）與測試輔助（`src/testing/`）"
       },
       "refs": [
@@ -1136,7 +1136,7 @@
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 212
+          "line": 214
         }
       ]
     },
@@ -1154,7 +1154,7 @@
       },
       "anchor": {
         "file": "程式架構/governance-signer.md",
-        "line": 288,
+        "line": 290,
         "excerpt": "偵測到 `self-equivocation`、`foreign-instance`、`conflict`、`lock-store-unavailable`、`"
       },
       "refs": [
@@ -1178,7 +1178,7 @@
       },
       "anchor": {
         "file": "程式架構/governance-signer.md",
-        "line": 273,
+        "line": 275,
         "excerpt": "檢查點協定錯誤碼的處置是封閉對照表，新增錯誤碼時必須同時決定處置：`reconciliation-pending`、"
       },
       "refs": []
@@ -1197,7 +1197,7 @@
       },
       "anchor": {
         "file": "程式架構/governance-signer.md",
-        "line": 304,
+        "line": 306,
         "excerpt": "`release-lock` 只在下列前置全部成立時才釋放並改投，任一不符回退出碼 5：取得實例鎖（常駐實例已停止）；"
       },
       "refs": []
@@ -1216,7 +1216,7 @@
       },
       "anchor": {
         "file": "程式架構/governance-signer.md",
-        "line": 324,
+        "line": 326,
         "excerpt": "`config-update` 只在目前簽署者恰為一位、且就是本節點時寫入：簽署者不是恰好一位回退出碼 5 並說明多人收簽由"
       },
       "refs": [
@@ -1240,7 +1240,7 @@
       },
       "anchor": {
         "file": "程式架構/governance-signer.md",
-        "line": 344,
+        "line": 346,
         "excerpt": "公開開發金鑰只允許出現在 development：部署值的 `stage` 不是 `development` 而 `governanceSigners` 含此 "
       },
       "refs": [
@@ -1250,7 +1250,7 @@
         },
         {
           "file": "部署資訊/部署實際值與初始拓撲.md",
-          "line": 77
+          "line": 88
         }
       ]
     },
@@ -1271,7 +1271,12 @@
         "line": 26,
         "excerpt": "- **位址錨**：官方 ledger 的 OrbitDB 位址（`LEDGER_DB_ADDRESS`，build 注入，[protocol.md §5](程"
       },
-      "refs": []
+      "refs": [
+        {
+          "file": "程式架構/ledger.md",
+          "line": 228
+        }
+      ]
     },
     {
       "id": "LEDGER-R-002",
@@ -2115,7 +2120,7 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 315
+          "line": 321
         }
       ]
     },
@@ -2139,7 +2144,7 @@
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 421
+          "line": 423
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -2310,7 +2315,7 @@
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 425
+          "line": 427
         },
         {
           "file": "程式架構/ledger-admission.md",
@@ -2442,7 +2447,7 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 234
+          "line": 240
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -2494,7 +2499,7 @@
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 209
+          "line": 211
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -2526,7 +2531,7 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 321
+          "line": 327
         }
       ]
     },
@@ -2566,7 +2571,7 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 273
+          "line": 279
         }
       ]
     },
@@ -3047,7 +3052,7 @@
       "refs": [
         {
           "file": "程式架構/ledger.md",
-          "line": 327
+          "line": 333
         }
       ]
     },
@@ -3065,7 +3070,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger.md",
-        "line": 228,
+        "line": 234,
         "excerpt": "- persistence admission 使用 `open4wd-ledger` custom access-controller：manifest `w"
       },
       "refs": [
@@ -3136,7 +3141,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger.md",
-        "line": 234,
+        "line": 240,
         "excerpt": "這是**成本與損害上限**，不是絕對阻擋大型攻擊者：有足夠 CPU／ 裝置的攻擊者仍可為大量不同 entry 逐筆付費；本機 quota 滿載會 fail-cl"
       },
       "refs": []
@@ -3155,13 +3160,13 @@
       },
       "anchor": {
         "file": "程式架構/ledger.md",
-        "line": 321,
+        "line": 327,
         "excerpt": "`getDerivedState`、`getMatchRecord`、`getMatchFromPartition`、`getRecentMatchesForP"
       },
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 211
+          "line": 213
         }
       ]
     },
@@ -3558,7 +3563,7 @@
       "anchor": {
         "file": "資料系統.md",
         "line": 356,
-        "excerpt": "3. 建新 OrbitDB log（**新位址**）；ordinary genesis 與 rebirth genesis 互斥，rebirth 缺任一 pro"
+        "excerpt": "3. 建新 OrbitDB log（**新位址**：由新鏈的目標簽署者、網路標籤與加 1 的世代算出，步驟見本節末「新位址的產生」）；ordinary gene"
       },
       "refs": [
         {
@@ -3763,7 +3768,7 @@
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 308
+          "line": 310
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -3873,7 +3878,7 @@
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 425
+          "line": 427
         },
         {
           "file": "程式架構/ledger-admission.md",
@@ -3917,7 +3922,7 @@
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 425
+          "line": 427
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -3957,7 +3962,7 @@
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 259
+          "line": 261
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -4005,7 +4010,7 @@
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 418
+          "line": 420
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -4037,11 +4042,11 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 234
+          "line": 240
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
-          "line": 209
+          "line": 211
         }
       ]
     },
@@ -4289,7 +4294,7 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 321
+          "line": 327
         }
       ]
     },
@@ -4349,11 +4354,11 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 285
+          "line": 291
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 317
+          "line": 323
         }
       ]
     },
@@ -4445,7 +4450,7 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 321
+          "line": 327
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -4473,15 +4478,15 @@
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 217
+          "line": 219
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 225
+          "line": 227
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 231
+          "line": 233
         },
         {
           "file": "程式架構/interfaces.md",
@@ -4509,11 +4514,11 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 281
+          "line": 287
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 317
+          "line": 323
         }
       ]
     },
@@ -4553,7 +4558,7 @@
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 245
+          "line": 247
         },
         {
           "file": "程式架構/interfaces.md",
@@ -4601,7 +4606,7 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 317
+          "line": 323
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -4677,7 +4682,7 @@
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
-          "line": 256
+          "line": 258
         }
       ]
     },
@@ -4696,7 +4701,7 @@
       "anchor": {
         "file": "程式架構/ledger.md",
         "line": 227,
-        "excerpt": "- **帳本 manifest 本機自算**：以 exact address 開 log 之前，節點在本機算出帳本的 OrbitDB manifest 塊（ac"
+        "excerpt": "- **帳本 manifest 本機自算**：以 exact address 開 log 時，節點在本機由部署的信任根算出帳本的 OrbitDB manifes"
       },
       "refs": [
         {
@@ -4704,8 +4709,84 @@
           "line": 205
         },
         {
+          "file": "程式架構/ledger.md",
+          "line": 231
+        },
+        {
+          "file": "資料系統.md",
+          "line": 364
+        },
+        {
           "file": "部署資訊/open-4wd-signer.md",
-          "line": 267
+          "line": 270
+        }
+      ]
+    },
+    {
+      "id": "LEDGER-R-122",
+      "kind": "behavior",
+      "requiredLayers": [
+        "service"
+      ],
+      "implementationRepos": [
+        "open-4wd"
+      ],
+      "testContracts": {
+        "service": "ledger-r-122-service"
+      },
+      "anchor": {
+        "file": "程式架構/ledger.md",
+        "line": 228,
+        "excerpt": "- **帳本位址由信任根決定**：帳本的 database manifest 帶 `meta`，內容由部署的信任根（創世治理簽署者、網路標籤、世代）決定；位址是"
+      },
+      "refs": [
+        {
+          "file": "程式參數/protocol.md",
+          "line": 160
+        },
+        {
+          "file": "程式架構/governance-signer.md",
+          "line": 205
+        },
+        {
+          "file": "程式架構/governance-signer.md",
+          "line": 207
+        },
+        {
+          "file": "程式架構/ledger-admission.md",
+          "line": 18
+        },
+        {
+          "file": "程式架構/ledger.md",
+          "line": 227
+        },
+        {
+          "file": "程式架構/ledger.md",
+          "line": 227
+        },
+        {
+          "file": "資料系統.md",
+          "line": 26
+        },
+        {
+          "file": "資料系統.md",
+          "line": 359
+        },
+        {
+          "file": "資料系統.md",
+          "line": 362
+        },
+        {
+          "file": "部署資訊/open-4wd-signer.md",
+          "line": 270
+        },
+        {
+          "file": "部署資訊/部署實際值與初始拓撲.md",
+          "line": 63
+        },
+        {
+          "file": "部署資訊/部署實際值與初始拓撲.md",
+          "line": 71
         }
       ]
     },
