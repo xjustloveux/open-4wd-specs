@@ -3648,6 +3648,14 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261202-02-未落盤的公告在採納佇列另計名額.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -9371,6 +9379,10 @@
     },
     {
       "from": "decisions/D-20261126-01-定稿先於公告與採納流程補強.md",
+      "to": "decisions/D-20261202-02-未落盤的公告在採納佇列另計名額.md"
+    },
+    {
+      "from": "decisions/D-20261126-01-定稿先於公告與採納流程補強.md",
       "to": "程式架構/governance-signer.md"
     },
     {
@@ -9540,6 +9552,18 @@
     {
       "from": "decisions/D-20261202-01-帳本位址由部署的信任根決定.md",
       "to": "部署資訊/部署實際值與初始拓撲.md"
+    },
+    {
+      "from": "decisions/D-20261202-02-未落盤的公告在採納佇列另計名額.md",
+      "to": "decisions/D-20261126-01-定稿先於公告與採納流程補強.md"
+    },
+    {
+      "from": "decisions/D-20261202-02-未落盤的公告在採納佇列另計名額.md",
+      "to": "程式參數/protocol.md"
+    },
+    {
+      "from": "decisions/D-20261202-02-未落盤的公告在採納佇列另計名額.md",
+      "to": "程式架構/ledger-checkpoint.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -11256,6 +11280,10 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261202-01-帳本位址由部署的信任根決定.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261202-02-未落盤的公告在採納佇列另計名額.md"
     },
     {
       "from": "decisions/INDEX.md",
