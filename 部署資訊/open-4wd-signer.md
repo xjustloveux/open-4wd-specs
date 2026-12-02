@@ -178,7 +178,9 @@ halt 紀錄，不解除帳本的隔離，不得用它讓工具在原鏈上繼續
 
 1. 保留資料目錄，不要刪除或覆寫。
 2. 由衝突證據確認共同 previous、兩個候選檢查點與各自的簽署者，查明是否有同一把金鑰簽了兩份；這樣的金鑰不得進入新鏈的治理名單。
-3. 依 [資料系統.md §19](../資料系統.md) 鏈重生，切點取衝突證據中的共同 previous，或更早的良好檢查點；舊鏈封存。
+3. 依 [資料系統.md §19](../資料系統.md) 鏈重生，切點取衝突證據中的共同 previous，或更早的良好檢查點；舊鏈封存。新部署值的
+   `chainGeneration` 加 1、`governanceSigners` 填新鏈的治理名單、`networkLabel` 沿用，帳本位址由這三者重新算出（主 repo 的
+   `print:ledger-address -- --profile <name>` 印出算出的位址）。
 
 非 halt 的狀態欄位也需要監看（[程式架構/governance-signer.md](../程式架構/governance-signer.md) 第 15 節）：
 
@@ -263,8 +265,15 @@ halt 紀錄，不解除帳本的隔離，不得用它讓工具在原鏈上繼續
 
 參數留著時，下一次重啟會因本機帳本已有起點而拒絕啟動（退出碼 3、記錄 `allow-genesis-start-already-initialized`）；systemd 不自動
 重啟退出碼 3。參數只改變「找不到來源」這一種結果：網路上已有節點回答查詢時照常以簽章鏈載入或依來源的回答以創世開庫；啟動過程中
-只要有來源回報過檢查點，就不以創世開庫。本機留有先前落盤中斷的殘留時同樣不以創世開庫。工具在開庫前於本機算出帳本的 OrbitDB
-manifest，與部署值的帳本位址相同才寫入（[程式架構/ledger.md](../程式架構/ledger.md) 〔LEDGER-R-121〕）。第一次啟動若在開庫時失敗
+只要有來源回報過檢查點，就不以創世開庫。本機留有先前落盤中斷的殘留時同樣不以創世開庫。工具在開庫前於本機由部署值的簽署者、
+網路標籤與世代算出帳本的 OrbitDB manifest 與位址；部署值的帳本位址必須等於算出的位址，相同時把 manifest 寫入本機
+（[程式架構/ledger.md](../程式架構/ledger.md) 〔LEDGER-R-121〕、〔LEDGER-R-122〕）。非 development 的部署值，帳本位址不是由這三個值
+算出的位址時，`check` 與 `run` 以設定錯誤拒絕（退出碼 3，回報部署值驗證的代碼，例如 `ledger-address-trust-root-mismatch`）。development 的
+部署值，位址是字串而有問題時只記為警告，由 `run` 開帳本時擋下，其他啟動檢查都通過時退出碼是 4：位址形狀合法且信任根算得出位址而兩者
+不同時，開帳本的比對以 `ledger-trust-root-mismatch` 失敗；位址形狀合法而信任根算不出位址，或位址是字串而不是形狀合法的位址（空字串是
+留空，不在此列）時，開帳本以 `TypeError` 失敗。部署值的欄位型別不對時（`stage`、`basePath`、`ledgerAddress`、`networkLabel` 不是字串，
+`governanceSigners` 不是陣列或含有不是字串的元素，`chainGeneration`、`genesisTimestamp` 不是數字；缺少欄位也算）不記為警告：`check` 與
+`run` 以 `deployment-values-shape-invalid` 拒絕（退出碼 3），development 也一樣。第一次啟動若在開庫時失敗
 （退出碼 4），本機不算已有起點，排除原因後帶同一個參數重跑即可。部署值帶來源檢查點證明（鏈重生）時不適用這個參數：帶了會以
 退出碼 3 拒絕啟動（記錄 `allow-genesis-start-chain-regenerated`）。
 

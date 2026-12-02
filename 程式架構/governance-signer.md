@@ -57,7 +57,7 @@ tools/governance-signer/
 
 ## 3. 信任根與部署值
 
-信任根（帳本位址、genesis 時戳、`governanceSigners`，鏈重生時另有 `initialCheckpointProof`）不可由執行期設定：
+信任根（帳本位址、genesis 時戳、`governanceSigners`、網路標籤 `networkLabel`、世代 `chainGeneration`，鏈重生時另有 `initialCheckpointProof`）不可由執行期設定：
 打包時把三份部署值（`src/deployment/deployment-values.{development,private-playtest,public}.json`）內嵌進產物，
 執行期以 `OPEN4WD_PROFILE` 選用一份，並以與瀏覽器相同的 `validateDeployment` 驗證。部署值格式不符或 `stage` 與 profile
 不一致時一律拒絕啟動（退出碼 3）；`validateDeployment` 回報的錯誤在非 development 拒絕啟動（退出碼 3），在 development 降為
@@ -201,8 +201,10 @@ ingest failure）；之後連續 `SIGNER_SYNC_QUIET_MS` 毫秒 heads、最新檢
   `ledger-checkpoint-bootstrap-interrupted`）；development 以同步對象下限為 0 起步時也一樣。連上回答查詢的來源後重啟，或以 `resync` 清空本機帳本資料。
 
 以創世、未經其他來源確認起步時（不論是這個參數或 development 的同步對象下限為 0），記錄 `genesis-start` 警告，`/status` 的
-`ledgerStart` 為 `{kind: 'genesis', unconfirmed: true}`。開庫前工具在本機算出帳本的 OrbitDB manifest，與部署值的帳本位址
-逐字相同才寫入（[ledger.md](ledger.md) 〔LEDGER-R-121〕）。「已以創世為起點」紀錄在開庫成功之後才寫入，
+`ledgerStart` 為 `{kind: 'genesis', unconfirmed: true}`。開庫前工具在本機由部署值的簽署者、網路標籤與世代算出帳本的 OrbitDB manifest，
+部署值的帳本位址必須與算出的位址逐字相同，相同時把算出的 manifest 寫入本機（[ledger.md](ledger.md) 〔LEDGER-R-121〕、〔LEDGER-R-122〕）；以創世起步建出的帳本就在這個位址。
+非 development 的部署值驗證有任何錯誤即拒絕（退出碼 3），帳本位址不是由信任根算出的位址也在其中（例如 `ledger-address-trust-root-mismatch`）。development 的驗證錯誤只降為警告，
+位址的問題由 `run` 開帳本時擋下，分三種情形（以簽署者名單不是空的、金鑰載入成功等其他啟動檢查都通過為前提）。位址形狀合法、信任根算得出位址而兩者不同：驗證回報的 `ledger-address-trust-root-mismatch` 降為警告，`run` 啟動失敗（退出碼 4、記錄 `runtime-start-failed`，記錄的 `error.code` 為 `ledger-trust-root-mismatch`），不向對等節點查詢帳本資料，資料目錄的條目儲存與內容儲存不寫入任何塊。位址形狀合法而信任根算不出位址：驗證回報的 `ledger-address-uncomputable` 降為警告。位址是字串而不是形狀合法的位址（空字串是留空，不在此列；只有空白字元的字串算在內）：驗證回報的 `ledger-address-invalid` 降為警告。後兩種情形 `run` 都在開帳本時失敗（退出碼 4、記錄 `runtime-start-failed`）：帳本的組裝層（`createLedgerStack`）在建立它的任何資源之前以 `TypeError` 拒絕（[ledger.md](ledger.md) 〔LEDGER-R-122〕「開帳本時的比對」）。部署值讀得進來、是物件而欄位型別不對時不走降為警告：`stage` 不是字串、`basePath` 不是字串、`ledgerAddress` 不是字串、`governanceSigners` 不是陣列或含有不是字串的元素、`networkLabel` 不是字串、`chainGeneration` 不是數字、`genesisTimestamp` 不是數字（缺少欄位也算型別不對），工具以 `deployment-values-shape-invalid` 拒絕載入部署值，`check` 與 `run` 以退出碼 3 結束，development 也一樣。「已以創世為起點」紀錄在開庫成功之後才寫入，
 開庫失敗時帶同一個參數重跑不會被當成已有起點。工具執行中不會自動重新同步：落後只使同步閘不通過（第 9 節的兩種情形會 halt），重新同步由
 操作者以 `resync` 進行。
 
