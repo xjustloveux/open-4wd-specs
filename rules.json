@@ -2165,6 +2165,10 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
+          "line": 227
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
           "line": 228
         },
         {
@@ -2234,6 +2238,10 @@
         {
           "file": "程式架構/ledger-checkpoint.md",
           "line": 228
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 231
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -2324,7 +2332,7 @@
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 250
+          "line": 251
         },
         {
           "file": "程式架構/governance-signer.md",
@@ -4035,7 +4043,7 @@
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 250
+          "line": 251
         },
         {
           "file": "程式架構/governance-signer.md",
@@ -4147,11 +4155,11 @@
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 195
+          "line": 196
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 198
+          "line": 199
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -4191,15 +4199,15 @@
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 202
+          "line": 203
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 209
+          "line": 210
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 214
+          "line": 215
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -4251,15 +4259,15 @@
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 207
-        },
-        {
-          "file": "程式參數/protocol.md",
-          "line": 214
+          "line": 208
         },
         {
           "file": "程式參數/protocol.md",
           "line": 215
+        },
+        {
+          "file": "程式參數/protocol.md",
+          "line": 216
         },
         {
           "file": "程式架構/governance-signer.md",
@@ -4443,23 +4451,23 @@
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 193
-        },
-        {
-          "file": "程式參數/protocol.md",
           "line": 194
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 202
+          "line": 195
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 211
+          "line": 203
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 216
+          "line": 212
+        },
+        {
+          "file": "程式參數/protocol.md",
+          "line": 217
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -4607,15 +4615,15 @@
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 204
-        },
-        {
-          "file": "程式參數/protocol.md",
-          "line": 217
+          "line": 205
         },
         {
           "file": "程式參數/protocol.md",
           "line": 218
+        },
+        {
+          "file": "程式參數/protocol.md",
+          "line": 219
         },
         {
           "file": "程式架構/governance-signer.md",

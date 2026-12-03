@@ -3676,6 +3676,14 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261203-02-採納公告的本體在提交序列之外取得.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -9595,6 +9603,10 @@
     },
     {
       "from": "decisions/D-20261202-02-未落盤的公告在採納佇列另計名額.md",
+      "to": "decisions/D-20261203-02-採納公告的本體在提交序列之外取得.md"
+    },
+    {
+      "from": "decisions/D-20261202-02-未落盤的公告在採納佇列另計名額.md",
       "to": "程式參數/protocol.md"
     },
     {
@@ -9688,6 +9700,18 @@
     {
       "from": "decisions/D-20261203-01-pinning服務不在鏈重生後的帳本上啟動.md",
       "to": "部署資訊/部署實際值與初始拓撲.md"
+    },
+    {
+      "from": "decisions/D-20261203-02-採納公告的本體在提交序列之外取得.md",
+      "to": "decisions/D-20261202-02-未落盤的公告在採納佇列另計名額.md"
+    },
+    {
+      "from": "decisions/D-20261203-02-採納公告的本體在提交序列之外取得.md",
+      "to": "程式參數/protocol.md"
+    },
+    {
+      "from": "decisions/D-20261203-02-採納公告的本體在提交序列之外取得.md",
+      "to": "程式架構/ledger-checkpoint.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -11416,6 +11440,10 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261203-01-pinning服務不在鏈重生後的帳本上啟動.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261203-02-採納公告的本體在提交序列之外取得.md"
     },
     {
       "from": "decisions/INDEX.md",
