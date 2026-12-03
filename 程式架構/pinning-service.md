@@ -174,7 +174,12 @@ physical 用量則以「目前所有 Cluster roots 引用的唯一 Kubo blocks�
 
 Cluster pin 列表不可讀、任一 root 在 Kubo 的 DAG 不完整或量測失敗時，服務仍啟動但配額帳標成
 不可用：新 pin／auto pin／restore reservation 一律 fail-closed，`accepting_pins=false`；unpin 與
-DMCA takedown 保持可用。修復依賴後必須重啟並完整重建，不得以空帳本繼續收件。
+DMCA takedown 保持可用。配額帳只由完整重建恢復可用，不得以空帳本繼續收件。重建由 Cluster 與
+Kubo 完整重做一次，時機有三個：服務啟動時一次；啟動時那一次重建失敗、配額帳不可用期間，服務依 2 秒起
+每次加倍、上限 60 秒的間隔自行重試重建，沒有次數上限，配額帳恢復可用即停，這項重試與檢查點無關，
+本機尚無檢查點的服務同樣進行；檢查點 reconcile 的每次嘗試開始前配額帳仍不可用時也先重建一次
+（[§7](#7-訂閱帳本檢查點自動-pin)）。兩處的重建重疊時只進行一次。重建成功即恢復可用，
+管理 API 的 pin 與 restore 不需要其他動作就跟著恢復；重建失敗時維持不可用。
 
 超 `per_signer_max_pins`、per-signer logical 或 provider-global unique referenced block bytes 即拒。
 HTTP rate limit 由兩個 token bucket 並行：讀 body 前先依 TCP remote IP 限制；驗章後再依
@@ -198,6 +203,12 @@ AbortSignal 於來源讀取、CID 驗證、Kubo 查詢／寫入等非同步步�
 
 **機制**：定稿公告 `ledger-checkpoint-certificate`（`LedgerCheckpointCertificateEvent`）沒有獨立廣播頻道——它與其他永久事件一樣走**帳本自身的 OrbitDB 複寫**（gossipsub topic＝ 帳本 address、自訂 heads／entry-fetch 協定、Admission 准入）。app 節點以 vendored 帳本棧作為真 OrbitDB peer 同步事件鏈，定稿公告（薄指標：本體 CID `checkpointCid`＋ 附 signer 的憑證簽章 `{ signer, sig }[]`，至少 quorum 份，[ledger-checkpoint.md §3](ledger-checkpoint.md)〔LEDGER-R-106〕）經採納路徑驗證後，觸發 reconcile，pin 三類資料：
 
+1. **檢查點本體** — `checkpointCid`、`checkpoint.derived_state_cid`、`checkpoint.signer_set_cid`
+2. **Cold match partitions** — 從 `DerivedState.coldMatchPartitions` 解出每個 quarter 的 partition CID 全 pin
+3. 掃描 Cluster 現有 pin，只對 `source:'auto'` 且 `category:'cold-partition'` 的服務自動 pin
+   比對目前 `coldMatchPartitions`；unpin 已不再被引用的舊 CID（正常只在 partition 併入更大
+   區間或 P5 退役才消失）。API pin、其他 auto 類別與缺少完整 metadata 的記錄一律不碰。
+
 **採納模式**：帳本檢查點採納分兩級——`full-refold`（驗證者語意：驗多簽後以全域
 applier registry 重摺整窗、逐位比對 derived state；主 repo 客戶端預設）與
 `quorum-follow`（跟隨者語意：驗多簽 quorum→ 解碼 checkpoint 內 derived state→ 自採納
@@ -205,26 +216,65 @@ state 讀取下一 epoch `governanceSigners` 鏈式推進信任根；epoch 單�
 鏈接連續性防回滾）。**pinning app 已明確接用 `quorum-follow`**；主 repo 客戶端仍以
 `full-refold` 為預設。領域事件窗 E2E 必須讓產生端具備 replica 未載入的 reducer，並證明
 replica 採納 canonical state 與觸發 auto-pin，避免退回「兩端剛好同 registry」的假通過。
-信任根 bootstrap 由部署 config `GOVERNANCE_SIGNERS` 提供，啟動時固定排序並寫入 ledger
-genesis；它不是可在 ledger options 旁路注入的 signer callback。空值就是 genesis 的空集合，
-遠端 checkpoint 採納與自動 pin 均 fail-closed。
-pinning 的定位不變：只採納與 pin，不提案、不投票、不定稿，`ledger-checkpoint-proposal` 與
+信任根由部署 config 的 `GOVERNANCE_SIGNERS`、`LEDGER_NETWORK_LABEL`、`LEDGER_CHAIN_GENERATION` 提供，三項與
+`LEDGER_DB_ADDRESS` 都是必填；`LEDGER_DB_ADDRESS` 必須等於由信任根算出的位址（[ledger.md](ledger.md) 〔LEDGER-R-122〕），
+服務在開任何儲存、建任何連線之前核對。治理簽署者在啟動時去重、固定排序並寫入 ledger genesis，作為檢查點採納的起始
+signer set；它不是可在 ledger options 旁路注入的 signer callback。
+pinning 的定位：只採納與 pin，不提案、不投票、不定稿，`ledger-checkpoint-proposal` 與
 `ledger-checkpoint-signature` 只隨帳本複寫保存。兩種採納模式都驗本體的 `next_signer_set_cid` 與採納後狀態的
-`governanceSigners` 相符，`quorum-follow` 因此可由本體推進下一代信任根。pinning 的 vendored 帳本棧與本節
-所述本體、憑證與事件格式的程式同步屬 issue 001488。
+`governanceSigners` 相符，`quorum-follow` 因此可由本體推進下一代信任根。pinning 逐字 vendored 主 repo 的帳本與組裝層
+（`createLedgerStack`）：帳本接受檢查點控制事件，套用檢查點切面與時鐘規則（[ledger-checkpoint.md](ledger-checkpoint.md)
+〔LEDGER-R-045〕、〔LEDGER-R-107〕、〔LEDGER-R-108〕）與未落盤公告的名額（〔LEDGER-R-041〕）。
 
-1. **檢查點本體** — `checkpointCid`、`checkpoint.derived_state_cid`、`checkpoint.signer_set_cid`
-2. **Cold match partitions** — 從 `DerivedState.coldMatchPartitions` 解出每個 quarter 的 partition CID 全 pin
-3. 掃描 Cluster 現有 pin，只對 `source:'auto'` 且 `category:'cold-partition'` 的服務自動 pin
-   比對目前 `coldMatchPartitions`；unpin 已不再被引用的舊 CID（正常只在 partition 併入更大
-   區間或 P5 退役才消失）。API pin、其他 auto 類別與缺少完整 metadata 的記錄一律不碰。
+**啟動與同步**：服務以 vendored 組裝層開帳本，設定以簽章鏈啟動，採納模式為 `quorum-follow`
+（各條規則見 [ledger-checkpoint.md](ledger-checkpoint.md)）：
+
+- **以簽章鏈啟動**：資料目錄尚未決定起點（沒有檢查點，也沒有「已以創世為起點」的紀錄）時，服務在開帳本之前向已連線的節點查詢
+  檢查點並驗證簽章鏈（〔LEDGER-R-114〕）。來源有檢查點時由最新檢查點啟動，再分頁補齊其後的條目（〔LEDGER-R-115〕、
+  〔LEDGER-R-116〕）；查詢結果為尚無檢查點、而且這一次啟動中沒有任何來源回報過檢查點時，以創世為起點開庫。已有起點時照本機現況
+  開庫，不需要來源。服務沒有創世例外，指找不到任何來源時不改以創世開庫：時限內沒有來源回答時不開帳本，啟動失敗，來源在線後
+  重新啟動即可。要連的節點由 `BOOTSTRAP` 設定。
+- **資料目錄屬於另一條帳本**：服務在建立任何儲存、查詢任何來源之前判定資料目錄是否留有另一條帳本的條目：條目儲存裡有一筆
+  條目，它記載的帳本位址是合法位址而且不是設定的 `LEDGER_DB_ADDRESS` 時，回報 `ledger-data-other-chain` 並以結束碼 3 結束，
+  這次啟動不寫入也不清除任何資料，不論有沒有來源在線結果相同；內容解不出來或位址不合法的條目不算，沒有條目的資料目錄不會被判定。
+  這一步以檢查點庫的目錄（每條帳本各占 `checkpoints/<chainId>`）決定要不要檢視條目：資料目錄還沒有設定的這條帳本的檢查點庫，
+  或留有其他帳本的檢查點庫時，逐筆檢視全部條目；檢查點庫只有設定的這條帳本時不檢視，這種情形在啟動時帳本開啟失敗而失敗沒有
+  固定分類時才檢視，找到時同樣以 `ledger-data-other-chain`、結束碼 3 結束、不清除任何資料，但那時資料目錄的儲存已經開啟過。
+  檢視本身做不完（條目儲存開不起來或列舉失敗）時：開帳本之前的這一次，服務回報 `ledger-data-undetermined`，在建立任何資料
+  之前以一般失敗（結束碼 1）結束、不改動資料目錄；開啟失敗之後的那一次，照帳本開啟的失敗回報。
+- **回應端**：帳本開啟後，服務回答其他節點的檢查點同步查詢（〔LEDGER-R-112〕）。
+- **同步監看與重新啟動到較新一代**：連線後同步監看定期與對等節點比對最新檢查點（〔LEDGER-R-118〕）。服務每 60 秒讀一次監看的
+  狀態；狀態帶 `rebaseAdvised` 時服務自動提出重新啟動到較新一代的要求：關閉目前的世代，以本機最新一代為起點重新開啟。兩次之間
+  至少相隔 `CHECKPOINT_SYNC_REBASE_MIN_INTERVAL_MS`，不論上一次的結果。重新啟動後帳本開不起來時服務停止。
+- **必須重新同步**：帳本回報本機資料必須清空後重新同步（〔LEDGER-R-117〕 的固定代碼）時——啟動時、每 60 秒的檢查中，或重新啟動到
+  較新一代失敗時——服務停止並以結束碼 4 結束，不清除任何資料。清空由操作者以明確確認的指令執行
+  （[open-4wd-pinning §3.5](../部署資訊/open-4wd-pinning.md#35-帳本信任根上線順序重新同步與結束碼)）。
+
+**自動 pin 的觸發**：帳本開啟後，本機最新檢查點每變動一次觸發一次 reconcile：
+
+- **來源**：遠端定稿公告的採納、以簽章鏈啟動時落盤的最新一代、重新啟動到較新一代取得的最新一代。以簽章鏈啟動或重新啟動到較新
+  一代一次跨過多代時，只有取得的最新一代觸發，中間各代不個別觸發、也不個別 pin。
+- **世代開啟期間**：帳本世代開啟期間取得的檢查點先保留，開啟成功後依取得的順序交付；開啟失敗時不交付。開啟期間在服務啟動時
+  由開帳本之前起算，在重新啟動到較新一代時由關閉上一個世代之前起算。
+- **開啟成功後的補觸發**：世代開啟成功、交付保留的檢查點之後，再以帳本當時的最新檢查點觸發一次；它已在保留的檢查點之內、
+  本機尚無檢查點或讀不出來時略過。本機已有檢查點的服務因此在每次行程啟動後對最新一代 reconcile 一次（最新檢查點不在保留之內
+  而又讀不出來時除外）。reconcile 以 Cluster 的持久現況為準：對一個已經 reconcile 完成的檢查點再執行一次，在 Cluster 現況與
+  帳本狀態都沒有變動時不改變配額的 pin 數與位元組數，也不 unpin 任何內容。
+- **去重**：同一個行程內，檢查點與最近一次已交付的相同時略過。
+- **訂閱註冊**：reconcile 的訂閱註冊時已有交付過的檢查點，即收到最近一次已交付的那一代，之後收到其後的每一次交付。
+- **未完成時重試**：一次 reconcile 沒有完成時，服務對同一代重試，直到完成或有更新的一代取代它。讀不出帳本狀態、reconcile
+  途中丟出例外，或回報裡有任何一筆 pin、unpin 失敗（含配額拒絕），都算沒有完成；全部成功才記為這一代已處理。重試間隔由 2 秒起
+  每次加倍、上限 60 秒，沒有次數上限；每次沒有完成的嘗試都留下一行摘要，沒有完成的原因只在與同一代上一次嘗試不同時輸出。
+  同一時間只執行一次 reconcile，重試再執行的是整個 reconcile，已成功的項目不重複計入配額。配額帳不可用時
+  （[§6](#6-配額與-rate-limit)），每次嘗試開始前先重建配額帳；重建失敗時這次 reconcile 仍執行：這次嘗試的每一筆 pin 被
+  配額檢查拒絕、記為警告，unpin 照常進行；重建失敗的這次嘗試不論有沒有 pin 被拒都算沒有完成、照常重試。
 
 **資料流**：app 的 helia 自遊戲 mesh 抓全 DAG → 依每塊 CID 自帶 codec 驗證並 block put 尚缺的
 block 進 kubo（CID 不變；raw 是 opaque leaf、dag-cbor 才解析 links，未知 codec fail-closed）→
 套用 §6 的 byte／block／depth／fan-out／IPLD nesting 硬界 → 共用 provider-global quota
 admission → cluster pin（metadata
-`source:'auto'`＋雙計量）→ 成功後即時記帳。單筆搬運、配額或 cluster 失敗只 log 警告、
-不中斷其餘。冷分區清理以 Cluster 持久 pin 現況對目前 state 做全量差集，不依賴相鄰 checkpoint
+`source:'auto'`＋雙計量）→ 成功後即時記帳。單筆搬運、配額或 cluster 失敗只記為警告、不中斷同一次
+reconcile 的其餘項目；有警告的一代不算完成，依上方「未完成時重試」再執行。冷分區清理以 Cluster 持久 pin 現況對目前 state 做全量差集，不依賴相鄰 checkpoint
 diff；所以 unpin 失敗的 orphan 仍留在下一輪候選，會持續重試。unpin 只在 Cluster 成功後釋放帳面用量。
 
 ```ts
@@ -298,7 +348,7 @@ filesystem 仍由 node exporter 等部署層資料源負責。公版部署範例
 
 | 模組                                                          | 對接                                                                                                                                               |
 | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [ledger.md](ledger.md)                                        | app＝帳本 OrbitDB peer；檢查點採納 / DerivedState（coldMatchPartitions / ugcRecords）/ 退役 derive                                                 |
+| [ledger.md](ledger.md)                                        | app＝帳本 OrbitDB peer（以簽章鏈啟動、檢查點同步回應端、同步監看）；檢查點採納 / DerivedState（coldMatchPartitions / ugcRecords）/ 退役 derive                                                 |
 | [peer-discovery.md](peer-discovery.md)                        | app 可選兼任 libp2p bootstrap 門口（`/wss`＋自訂 DHT、選配 circuit relay）；公開 multiaddr 可分別登錄 community registry，listing 不自動授權 relay |
 | [moderation.md](moderation.md)                                | 退役執行邊界；黑名單 ≠ 退役；黑名單 CID unpin（[§9](#9-下架與拒服務黑名單--dmca政策權威-dmcamd-5--moderationmd)）                                  |
 | [dmca.md](dmca.md)                                            | Provider-scoped DMCA unpin + Repeat Infringer 拒服務 + notice API（[§9](#9-下架與拒服務黑名單--dmca政策權威-dmcamd-5--moderationmd)）             |

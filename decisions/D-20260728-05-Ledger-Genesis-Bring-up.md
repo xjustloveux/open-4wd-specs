@@ -14,6 +14,9 @@ deprecates: []
 
 # D-20260728-05｜Ledger genesis 與 replica bring-up
 
+> **2026-12-02 關聯追補**：啟動順序為 one-shot genesis → 治理簽署工具以創世起步 → pinning 服務以簽章鏈啟動；genesis 節點輸出
+> receipt 後即可關閉，receipt 另記錄網路標籤與世代，見 [D-20261202-03](D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md)。
+
 ## 背景與驅動力
 
 既有裁決已釘死正式鏈身分來自 `open4wd-ledger` 首次建立後的 exact OrbitDB address，卻未指定誰執行、如何留存、何時啟動 replica，以及失敗時是否可以重建。正常 pinning service 又必須先取得 `LEDGER_DB_ADDRESS`，因此需要把「一次性建立」與「日常複寫」分成兩條明確入口。

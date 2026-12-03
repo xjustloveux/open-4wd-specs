@@ -1689,7 +1689,12 @@
         "line": 18,
         "excerpt": "**部署身分**：`open4wd-ledger` 是只供明確 genesis 建立時使用的 database name，`LEDGER_DB_ADDRESS`"
       },
-      "refs": []
+      "refs": [
+        {
+          "file": "部署資訊/部署實際值與初始拓撲.md",
+          "line": 108
+        }
+      ]
     },
     {
       "id": "LEDGER-R-023",
@@ -2195,6 +2200,10 @@
           "line": 225
         },
         {
+          "file": "程式架構/pinning-service.md",
+          "line": 227
+        },
+        {
           "file": "程式架構/程式流程/ledger.md",
           "line": 95
         }
@@ -2368,6 +2377,10 @@
         {
           "file": "程式架構/ledger.md",
           "line": 222
+        },
+        {
+          "file": "程式架構/pinning-service.md",
+          "line": 227
         },
         {
           "file": "資料系統.md",
@@ -3856,7 +3869,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 199
+          "line": 204
         }
       ]
     },
@@ -3905,6 +3918,10 @@
           "line": 222
         },
         {
+          "file": "程式架構/pinning-service.md",
+          "line": 227
+        },
+        {
           "file": "資料系統.md",
           "line": 311
         }
@@ -3943,6 +3960,10 @@
         {
           "file": "程式架構/ledger-checkpoint.md",
           "line": 292
+        },
+        {
+          "file": "程式架構/pinning-service.md",
+          "line": 227
         }
       ]
     },
@@ -4143,6 +4164,10 @@
         {
           "file": "程式架構/ledger.md",
           "line": 225
+        },
+        {
+          "file": "程式架構/pinning-service.md",
+          "line": 245
         }
       ]
     },
@@ -4253,6 +4278,10 @@
           "line": 187
         },
         {
+          "file": "程式架構/ledger-admission.md",
+          "line": 20
+        },
+        {
           "file": "程式架構/ledger-checkpoint.md",
           "line": 231
         },
@@ -4303,6 +4332,18 @@
         {
           "file": "程式架構/ledger.md",
           "line": 327
+        },
+        {
+          "file": "程式架構/pinning-service.md",
+          "line": 233
+        },
+        {
+          "file": "部署資訊/open-4wd-pinning.md",
+          "line": 219
+        },
+        {
+          "file": "部署資訊/部署實際值與初始拓撲.md",
+          "line": 101
         }
       ]
     },
@@ -4367,6 +4408,10 @@
         {
           "file": "程式架構/ledger.md",
           "line": 323
+        },
+        {
+          "file": "程式架構/pinning-service.md",
+          "line": 233
         }
       ]
     },
@@ -4461,6 +4506,10 @@
           "line": 327
         },
         {
+          "file": "程式架構/pinning-service.md",
+          "line": 234
+        },
+        {
           "file": "程式架構/程式流程/ledger.md",
           "line": 128
         }
@@ -4527,6 +4576,14 @@
         {
           "file": "程式架構/ledger.md",
           "line": 323
+        },
+        {
+          "file": "程式架構/pinning-service.md",
+          "line": 249
+        },
+        {
+          "file": "部署資訊/open-4wd-pinning.md",
+          "line": 226
         }
       ]
     },
@@ -4615,6 +4672,10 @@
         {
           "file": "程式架構/ledger.md",
           "line": 323
+        },
+        {
+          "file": "程式架構/pinning-service.md",
+          "line": 246
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -4717,6 +4778,10 @@
           "line": 205
         },
         {
+          "file": "程式架構/ledger-admission.md",
+          "line": 20
+        },
+        {
           "file": "程式架構/ledger.md",
           "line": 231
         },
@@ -4765,12 +4830,20 @@
           "line": 18
         },
         {
+          "file": "程式架構/ledger-admission.md",
+          "line": 20
+        },
+        {
           "file": "程式架構/ledger.md",
           "line": 227
         },
         {
           "file": "程式架構/ledger.md",
           "line": 227
+        },
+        {
+          "file": "程式架構/pinning-service.md",
+          "line": 220
         },
         {
           "file": "資料系統.md",
@@ -4783,6 +4856,10 @@
         {
           "file": "資料系統.md",
           "line": 362
+        },
+        {
+          "file": "部署資訊/open-4wd-pinning.md",
+          "line": 186
         },
         {
           "file": "部署資訊/open-4wd-signer.md",

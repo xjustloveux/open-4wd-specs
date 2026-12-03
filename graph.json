@@ -3656,6 +3656,16 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本",
+        "版本部署",
+        "治理營運"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -6802,6 +6812,10 @@
       "to": "部署資訊/open-4wd-pinning.md"
     },
     {
+      "from": "decisions/D-20260728-05-Ledger-Genesis-Bring-up.md",
+      "to": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md"
+    },
+    {
       "from": "decisions/D-20260729-01-跨repo規則追溯ownership.md",
       "to": "decisions/D-20260725-06-規則到測試追溯制度.md"
     },
@@ -6988,6 +7002,10 @@
     {
       "from": "decisions/D-20260811-15-StyleAPI-v1-Emitter雙向完整性.md",
       "to": "decisions/D-20260723-01-主題StyleAPI-v1.md"
+    },
+    {
+      "from": "decisions/D-20260811-17-專案生命週期與首次公開發布鏈.md",
+      "to": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md"
     },
     {
       "from": "decisions/D-20260811-17-專案生命週期與首次公開發布鏈.md",
@@ -9331,6 +9349,10 @@
     },
     {
       "from": "decisions/D-20261124-05-以簽章鏈從最新檢查點啟動.md",
+      "to": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md"
+    },
+    {
+      "from": "decisions/D-20261124-05-以簽章鏈從最新檢查點啟動.md",
       "to": "程式參數/protocol.md"
     },
     {
@@ -9519,6 +9541,10 @@
     },
     {
       "from": "decisions/D-20261202-01-帳本位址由部署的信任根決定.md",
+      "to": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md"
+    },
+    {
+      "from": "decisions/D-20261202-01-帳本位址由部署的信任根決定.md",
       "to": "流程/升版.md"
     },
     {
@@ -9564,6 +9590,66 @@
     {
       "from": "decisions/D-20261202-02-未落盤的公告在採納佇列另計名額.md",
       "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "decisions/D-20260728-05-Ledger-Genesis-Bring-up.md"
+    },
+    {
+      "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "decisions/D-20260811-17-專案生命週期與首次公開發布鏈.md"
+    },
+    {
+      "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "decisions/D-20261124-05-以簽章鏈從最新檢查點啟動.md"
+    },
+    {
+      "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "decisions/D-20261129-01-第一個簽署工具以明示參數起步.md"
+    },
+    {
+      "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "decisions/D-20261129-02-帳本manifest本機自算與創世紀錄後寫.md"
+    },
+    {
+      "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "decisions/D-20261202-01-帳本位址由部署的信任根決定.md"
+    },
+    {
+      "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "專案生命週期.md"
+    },
+    {
+      "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "程式參數/protocol.md"
+    },
+    {
+      "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "程式架構/governance-signer.md"
+    },
+    {
+      "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "程式架構/ledger-admission.md"
+    },
+    {
+      "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "部署資訊/open-4wd-pinning.md"
+    },
+    {
+      "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "部署資訊/open-4wd-signer.md"
+    },
+    {
+      "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "部署資訊/部署實際值與初始拓撲.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -11287,6 +11373,10 @@
     },
     {
       "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
       "to": "decisions/README.md"
     },
     {
@@ -11528,6 +11618,10 @@
     {
       "from": "專案生命週期.md",
       "to": "程式架構/governance-signer.md"
+    },
+    {
+      "from": "專案生命週期.md",
+      "to": "部署資訊/部署實際值與初始拓撲.md"
     },
     {
       "from": "建模參數.md",
@@ -13943,6 +14037,10 @@
     },
     {
       "from": "程式架構/governance-signer.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "程式架構/governance-signer.md",
       "to": "程式架構/toolchain.md"
     },
     {
@@ -14111,6 +14209,10 @@
     },
     {
       "from": "程式架構/ledger-admission.md",
+      "to": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md"
+    },
+    {
+      "from": "程式架構/ledger-admission.md",
       "to": "程式參數/protocol.md"
     },
     {
@@ -14152,6 +14254,10 @@
     {
       "from": "程式架構/ledger-checkpoint.md",
       "to": "程式架構/moderation.md"
+    },
+    {
+      "from": "程式架構/ledger-checkpoint.md",
+      "to": "程式架構/pinning-service.md"
     },
     {
       "from": "程式架構/ledger-checkpoint.md",
@@ -17435,11 +17541,19 @@
     },
     {
       "from": "部署資訊/open-4wd-pinning.md",
+      "to": "程式架構/governance-signer.md"
+    },
+    {
+      "from": "部署資訊/open-4wd-pinning.md",
       "to": "程式架構/interfaces.md"
     },
     {
       "from": "部署資訊/open-4wd-pinning.md",
       "to": "程式架構/key-manager.md"
+    },
+    {
+      "from": "部署資訊/open-4wd-pinning.md",
+      "to": "程式架構/ledger-checkpoint.md"
     },
     {
       "from": "部署資訊/open-4wd-pinning.md",
@@ -17456,6 +17570,10 @@
     {
       "from": "部署資訊/open-4wd-pinning.md",
       "to": "部署資訊.md"
+    },
+    {
+      "from": "部署資訊/open-4wd-pinning.md",
+      "to": "部署資訊/open-4wd-signer.md"
     },
     {
       "from": "部署資訊/open-4wd-pinning.md",
@@ -17511,6 +17629,10 @@
     },
     {
       "from": "部署資訊/open-4wd-signer.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "部署資訊/open-4wd-signer.md",
       "to": "資安規範.md"
     },
     {
@@ -17543,6 +17665,10 @@
     },
     {
       "from": "部署資訊/部署實際值與初始拓撲.md",
+      "to": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md"
+    },
+    {
+      "from": "部署資訊/部署實際值與初始拓撲.md",
       "to": "專案生命週期.md"
     },
     {
@@ -17551,11 +17677,27 @@
     },
     {
       "from": "部署資訊/部署實際值與初始拓撲.md",
+      "to": "程式架構/ledger-admission.md"
+    },
+    {
+      "from": "部署資訊/部署實際值與初始拓撲.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "部署資訊/部署實際值與初始拓撲.md",
       "to": "程式架構/ledger.md"
     },
     {
       "from": "部署資訊/部署實際值與初始拓撲.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "部署資訊/部署實際值與初始拓撲.md",
       "to": "資料系統.md"
+    },
+    {
+      "from": "部署資訊/部署實際值與初始拓撲.md",
+      "to": "部署資訊/open-4wd-signer.md"
     },
     {
       "from": "零件與場景.md",

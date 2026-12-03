@@ -423,8 +423,9 @@ digest，不打 latest。映像與部署細節見 [部署資訊/open-4wd-signer.
 - 帳本的採納背景重掃不反映在 `/status`（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-041〕）。
 - 只有一個瀏覽器加簽署工具的拓撲下，開房的房間公告因 rooms topic 沒有其他訂閱者而失敗；工具只訂閱帳本 topic，不改變這個
   限制（issue 001550）。
-- 正式部署前，pinning 節點 vendored 的帳本必須接受檢查點控制事件，否則會拒收工具寫出的事件；也必須套用檢查點切面與時鐘規則
-  （[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-045〕、〔LEDGER-R-107〕、〔LEDGER-R-108〕），否則會保留並交換孤兒 heads（issue 001488）。
+- 部署到 private-playtest 或 public 的 pinning 節點必須執行 vendored 帳本接受檢查點控制事件、並套用檢查點切面與時鐘規則
+  （[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-045〕、〔LEDGER-R-107〕、〔LEDGER-R-108〕）的版本
+  （[pinning-service.md](pinning-service.md) 第 7 節）；不符合這項條件的 pinning 節點會拒收工具寫出的事件，並保留、交換孤兒 heads。
 - 以空位址（動態 genesis）啟動時，暫時開庫會在內容區塊與 keystore 多留一個不簽任何條目的 Orbit identity；數量隨空位址啟動次數增加
   （併 issue 001548 觀察）。
 - 簽署者多於一位時無法 `config-update`，直到多人收簽落地（issue 001539）。
