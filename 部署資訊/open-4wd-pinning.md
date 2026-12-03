@@ -45,9 +45,8 @@ apply Kubernetes Secret 與 kustomization，等待 rollout，再對 `https://DOM
 ```text
 open-4wd-pinning/
 ├── core/
-│   └── vendor/                   # 主 repo 逐字 vendored：ledger / peer-discovery / key-manager ＋傳遞依賴（MANIFEST.json 記 sha256）
-├── app/
-│   └── main.ts                   # service 組合根：設定、依賴與 listener 啟動
+│   └── vendor/                   # 主 repo 逐字 vendored：ledger / bootstrap（組裝層）/ peer-discovery / key-manager ＋傳遞依賴（MANIFEST.json 記 sha256）
+├── app/                          # main.ts（service 組合根）＋啟動與停機決策、採納通知到 reconcile 的接線
 ├── node/                         # Node 端 ports、libp2p runtime（ws listener / 自訂 DHT / 選配 relay）、identity 與帳本節點
 ├── subscriber/                   # 帳本檢查點採納 → reconcile：pin / 退役 unpin / 黑名單 / repeat-infringer（pinning-service.md §7–§9）
 ├── pinning/                      # kubo（block put）／cluster（pin / unpin / list）客戶端＋metadata 記帳與配額彙算
@@ -59,7 +58,7 @@ open-4wd-pinning/
 ├── config/
 │   ├── config.example.yaml       # auth（authorized_signers / reputation_threshold）/ quotas / rate limit
 │   └── service.json              # IPFS Cluster 組態模板（ipfs-cluster 標準檔名；pinning-service.md §4）
-├── scripts/                      # vendor-* / ledger-genesis* / dmca-export* / smoke* / workflow.spec.ts 等維運與契約門檻
+├── scripts/                      # vendor-* / ledger-genesis* / print-ledger-address / ledger-resync / dmca-export* / smoke* / workflow.spec.ts 等維運與契約門檻
 ├── e2e/                          # ledger auto-pin 跨程序 E2E 與 compose 測試拓撲
 ├── integration/                  # genesis replica 與 pin-flow 整合測試
 ├── deploy/
@@ -92,12 +91,14 @@ GHCR package 的寫入權是逐 repository 授權，而不是只看 workflow 宣
 | `IMAGE_OWNER`                                                      | GitHub variable               | **必填**；公版 GHCR image owner，須符合 GitHub owner 字元規則；workflow 轉小寫後渲染 `ghcr.io/<owner>/open-4wd-pinning-app`                                                                   |
 | `IMAGE_TAG`                                                        | GitHub variable               | **必填**；已通過公版 CI／provenance gate 的明確 image tag；不得依賴未審核的隱含預設值                                                                                                       |
 | `CONFIG_PATH`                                                      | service env                   | 選填 YAML 路徑；未設時讀 `config/config.yaml`。env 仍覆寫 YAML，YAML 再覆寫內建預設                                                                                                           |
-| `PORT` / `DATA_DIR` / `LISTEN_WS` / `BOOTSTRAP`                    | config / env                  | 管理 API port、持久資料根、libp2p WebSocket listen multiaddr 與 bootstrap multiaddr 清單；`LISTEN_WS`／`BOOTSTRAP` 多值以逗號分隔                                                             |
+| `PORT` / `DATA_DIR` / `LISTEN_WS` / `BOOTSTRAP`                    | config / env                  | 管理 API port（設為 0 時由系統配發一個空埠，實際的埠見啟動記錄 `api 就緒` 一行的 `port=`）、持久資料根、libp2p WebSocket listen multiaddr 與 bootstrap multiaddr 清單；`LISTEN_WS`／`BOOTSTRAP` 多值以逗號分隔。`BOOTSTRAP` 填啟動時要連的已在線節點（治理簽署工具或其他已同步的節點）：資料目錄尚未決定起點的服務由它們取得檢查點查詢的來源（[§3.5](#35-帳本信任根上線順序重新同步與結束碼)） |
 | `AUTHORIZED_SIGNERS`                                               | config.yaml（CI 注入）        | 授權 pin/unpin 的 peer_id 白名單（或信譽閾值模式，[pinning-service.md §3](../程式架構/pinning-service.md)）——填**公開 PeerId**、非機密（產生見 [§3.3](#33-金鑰token-產生runbook)）                    |
 | `REPUTATION_THRESHOLD`                                             | config / env                  | 選填正整數；未設即停用信譽授權，只認 `AUTHORIZED_SIGNERS` 白名單                                                                                                                               |
-| `GOVERNANCE_SIGNERS`                                               | config / env                  | checkpoint 多簽的初始公開 trust root，須與主網 signer set 一致；空值＝checkpoint 自動 pin fail-closed，授權 `/pin`／`/unpin` 不受影響                                                                 |
+| `GOVERNANCE_SIGNERS`                                               | config / env                  | **必填**；帳本信任根的創世治理簽署者（公開 PeerId，逗號分隔），與 receipt 的 `governanceSigners` 一致：它與網路標籤、世代一起決定帳本位址，也是 checkpoint 多簽採納的起始 signer set；清單是空的即拒絕啟動                                |
+| `LEDGER_NETWORK_LABEL`                                             | config / env                  | **必填**；帳本信任根的網路標籤，格式 `^[a-z0-9][a-z0-9-]{0,31}$`，逐字取自 receipt 的 `networkLabel`                                                                                                  |
+| `LEDGER_CHAIN_GENERATION`                                          | config / env                  | **必填**正整數；帳本信任根的世代（創世為 1，每次鏈重生加 1），逐字取自 receipt 的 `chainGeneration`                                                                                                   |
 | `CLUSTER_SECRET`                                                   | secret → cluster-service.json | IPFS Cluster 叢集共享密鑰（每叢集自產、不可沿用他人；[§3.3](#33-金鑰token-產生runbook)）                                                                                                              |
-| `CLUSTER_API_URL` / `KUBO_API_URL`                                 | config / env                  | app 連往 Cluster／Kubo 管理 API 的內部 URL；預設為 `http://127.0.0.1:9094`／`http://127.0.0.1:5001`，不得公開成玩家 gateway                                                                     |
+| `CLUSTER_API_URL` / `KUBO_API_URL`                                 | config / env                  | app 連往 Cluster／Kubo 管理 API 的內部 URL；預設為 `http://127.0.0.1:9094`／`http://127.0.0.1:5001`，不得公開成玩家 gateway；必須是 http 或 https 網址，而且不得帶帳號或密碼（只帶帳號也算），不符合即以設定錯誤結束（[§3.5](#35-帳本信任根上線順序重新同步與結束碼)）                                                                     |
 | `DOMAIN` / TLS                                                     | ingress                       | policy-aware API 端點域名——**與主站 origin 解耦**（[部署資訊.md §8.4](../部署資訊.md) CI 不變式）；不公開 Kubo gateway                                                                                   |
 | `CORS_ALLOWED_ORIGINS`                                             | config / env                  | 可呼叫管理 API 的瀏覽器 origin 逗號清單；維運者只填明確允許的完整 origin（scheme＋host＋選填 port）。空值＝不開放跨來源；拒絕 `*`、credentials、path、query、fragment                                 |
 | `QUOTA_*`／`KUBO_STORAGE_MAX`／PVC 大小                             | config / manifests            | 三者依實際資源一起調整，固定維持 app global quota < Kubo StorageMax < volume/filesystem capacity 並留 GC headroom（範本 64GiB < 80GB < 100Gi）；公版 Deployment 固定 `replicas: 1`，不能直接調高 replicas |
@@ -105,7 +106,7 @@ GHCR package 的寫入權是逐 repository 授權，而不是只看 workflow 宣
 | `RATE_LIMIT_*` / `SIGNER_RATE_LIMIT_*`                             | config / env                  | 管理 API 的 per-IP 預驗章桶與 per-signer 驗章後桶；兩者同時生效且各自設定 capacity／refill，避免單靠換 IP 繞過身分限流                                                                                |
 | `BOOTSTRAP_PEER_PRIVKEY`                                           | secret                        | **app 容器**的固定 libp2p identity（僅在營運者選擇兼任 bootstrap 時需要；公開 multiaddr 可提交 community `bootstrap.json`，listing 不授權 relay）；選擇性（產生見 [§3.3](#33-金鑰token-產生runbook)） |
 | `BOOTSTRAP_PEER_ID` / `KUBO_PEERING_APP_MULTIADDR`                 | deploy env                    | 固定 app identity 的公開 PeerId 與 Kubo 撥向 app 的內部 multiaddr；兩者都存在才寫入 Kubo `Peering.Peers`，任一缺席即略過                                                                       |
-| `LEDGER_DB_ADDRESS`                                                | config                        | 帳本 OrbitDB address——app 作為帳本 peer 同步事件鏈的目標（與主專案部署值一致）                                                                                                                        |
+| `LEDGER_DB_ADDRESS`                                                | config / env                  | **必填**；帳本 OrbitDB address（`/orbitdb/<CIDv1-base58btc>`）——app 作為帳本 peer 同步事件鏈的目標（與主專案部署值一致）；必須等於由 `GOVERNANCE_SIGNERS`、`LEDGER_NETWORK_LABEL`、`LEDGER_CHAIN_GENERATION` 算出的位址，不符即以設定錯誤結束（[§3.5](#35-帳本信任根上線順序重新同步與結束碼)） |
 | `GENESIS_TIMESTAMP`                                                | config / env                  | ordinary genesis public receipt 的正整數 UTC 毫秒；service／replica 必須逐字一致，缺值、0、非安全整數或本機啟動時間一律 fail closed                                                                  |
 | `RELAY_ENABLE`                                                     | config                        | app 的 circuit relay v2（給嚴格 NAT 瀏覽器保留 slot）；預設開、可關                                                                                                                                   |
 | `PROVIDER_UGC_READ_ENABLE` / `PROVIDER_UGC_WRITE_ENABLE`           | config / env                  | 分別宣告此節點是否供應／接受 UGC；write 關閉只拒絕新 `/pin`，不關閉 `/unpin`，也不受 `DMCA_ENABLE` 連動                                                                                               |
@@ -143,6 +144,8 @@ image 一律引用公版 GHCR（public、**免 registry secret、免 imagePullSe
 | Genesis     | `GENESIS_LISTEN`         | 必填        | 至少一個合法 multiaddr；多值以逗號分隔。                                                                       |
 | Genesis     | `GENESIS_BOOTSTRAP`      | 選填        | 要撥號的合法 bootstrap multiaddr；多值以逗號分隔，空值表示不預先撥號。                                         |
 | Genesis     | `GOVERNANCE_SIGNERS`     | 必填        | 恰為 1 個或至少 3 個 canonical Open4WD PeerId，逗號分隔；空值、重複與非 canonical 值一律拒絕。                 |
+| Genesis     | `LEDGER_NETWORK_LABEL`   | 必填        | 帳本信任根的網路標籤，格式 `^[a-z0-9][a-z0-9-]{0,31}$`；rebirth 沿用來源鏈的值，由操作者確認。                |
+| Genesis     | `LEDGER_CHAIN_GENERATION` | 必填       | 帳本信任根的世代，正整數；ordinary genesis 必須是 1，rebirth 必須大於 1。                                      |
 | Genesis     | `BOOTSTRAP_PEER_PRIVKEY` | 必填 secret | protobuf 私鑰的 base64，提供可復原的持久 genesis identity；禁止臨時 identity。                                 |
 | Genesis     | `GENESIS_RELEASE_COMMIT` | 必填        | 已審核 pinning release 的完整小寫 40 字元 commit SHA，寫入 receipt 供審計。                                    |
 | Rebirth     | `GENESIS_INITIAL_CHECKPOINT_BUNDLE_PATH` | rebirth 必填 | 位於 `GENESIS_DATA_DIR` 外的 version-1 self-contained proof bundle；普通 genesis 必須省略。CLI 讀入時先完整離線驗 CID／canonical bytes／來源簽章鏈／ceremony cut point，再把已驗 blocks 預載給新鏈。 |
@@ -152,7 +155,7 @@ image 一律引用公版 GHCR（public、**免 registry secret、免 imagePullSe
 | DMCA export | `DMCA_NOTICE_STORE`      | 選填        | 要匯出的案卷 store；未設時為 `<DATA_DIR 或 ./data>/dmca-notices`。store 使用獨佔鎖，須停服務或指向副本。       |
 | DMCA export | `DMCA_EXPORT_OUT`        | 選填        | 加密輸出路徑；位置參數優先，兩者皆未設時使用 `dmca-export-<timestamp>.bin`。                                   |
 
-Genesis 必須使用專用 identity 與資料目錄完成建立、關閉、以 exact address 重開驗證後才發布 version-1 receipt。Receipt 明示 `genesisMode` 與 ordinary genesis 單次取得的正整數 `genesisTimestamp`；service/replica 的 `GENESIS_TIMESTAMP` 必須逐字對齊 receipt，缺值、0、非安全整數或以本機啟動時間替代都 fail closed。此值初始化 canonical `DerivedState.derivedAt` 與 UTC 月錨。rebirth 另公開 proof commitment、來源 ledger、來源 checkpoint CID／timestamp 與 initial state CID，並延續 checkpoint state。Rebirth 的 `GOVERNANCE_SIGNERS` 必須與 proof `targetGovernanceSigners` 完全一致，新位址不得等於來源位址，ordinary／rebirth 不建相容 fallback。
+Genesis 必須使用專用 identity 與資料目錄。Command 先由信任根（`GOVERNANCE_SIGNERS`、`LEDGER_NETWORK_LABEL`、`LEDGER_CHAIN_GENERATION`）算出位址，以名稱建立時帶入信任根；建立、關閉後核對產出的位址等於算出的位址，再以 exact address 重開驗證，之後才發布 version-1 receipt。Receipt 明示 `ledgerAddress`、`governanceSigners`、`networkLabel`、`chainGeneration`、`genesisMode` 與 ordinary genesis 單次取得的正整數 `genesisTimestamp`；service/replica 的 `GENESIS_TIMESTAMP` 必須逐字對齊 receipt，缺值、0、非安全整數或以本機啟動時間替代都 fail closed。此值初始化 canonical `DerivedState.derivedAt` 與 UTC 月錨。rebirth 另公開 proof commitment、來源 ledger、來源 checkpoint CID／timestamp 與 initial state CID，並延續 checkpoint state。Rebirth 的 `GOVERNANCE_SIGNERS` 必須與 proof `targetGovernanceSigners` 完全一致，新位址不得等於來源位址，ordinary／rebirth 不建相容 fallback。
 
 環境變數依上表準備完成後，ordinary ceremony 直接執行：
 
@@ -167,7 +170,7 @@ pnpm ledger:rebirth-proof -- --proof <proof.json> --blocks-dir <blocks-dir> --ou
 pnpm ledger:rebirth-proof -- --verify <bundle.json>
 ```
 
-驗證成功後設定 `GENESIS_INITIAL_CHECKPOINT_BUNDLE_PATH=<bundle.json>`，再執行 `pnpm ledger:genesis`。ordinary ceremony 必須省略該變數；兩種模式都要保存 public receipt，並以不同 identity、空白 replica 目錄驗證 exact address。
+驗證成功後設定 `GENESIS_INITIAL_CHECKPOINT_BUNDLE_PATH=<bundle.json>`，再執行 `pnpm ledger:genesis`。ordinary ceremony 必須省略該變數；兩種模式都要保存 public receipt；ordinary genesis 之後的步驟見 [§3.5](#35-帳本信任根上線順序重新同步與結束碼) 的上線順序。
 
 DMCA 案卷匯出須先停服務，或將 `DMCA_NOTICE_STORE` 指向 store 副本以避開 LevelDB 獨佔鎖；密碼只由環境變數提供：
 
@@ -177,12 +180,99 @@ pnpm dmca:export -- <output-path>
 
 輸出路徑已存在時指令會拒絕覆寫。公開確認連結把一次性確認 token 放在 query；反向代理 access log 必須遮蔽 query 或停記完整 URL，避免確認 token 進入 access log。DMCA 與一般 API 的來源桶只採 socket peer，對 `X-Forwarded-For` 不採信；所有請求經同一反向代理連入時會共用代理位址的桶，營運者須在可信邊界另設前置限流，不得改成直接信任可偽造 header。
 
+### 3.5 帳本信任根、上線順序、重新同步與結束碼
+
+**信任根與位址**：帳本位址由 `GOVERNANCE_SIGNERS`、`LEDGER_NETWORK_LABEL`、`LEDGER_CHAIN_GENERATION` 三個設定算出
+（[程式架構/ledger.md](../程式架構/ledger.md) 〔LEDGER-R-122〕）。三項與 `LEDGER_DB_ADDRESS` 都是必填，`LEDGER_DB_ADDRESS`
+必須等於算出的位址；服務在開任何儲存、建任何連線之前核對，不符時不在資料目錄建立任何儲存。印出算出的位址：
+
+```sh
+GOVERNANCE_SIGNERS=<PeerId,...> LEDGER_NETWORK_LABEL=<label> LEDGER_CHAIN_GENERATION=<n> pnpm --silent ledger:address
+```
+
+三個值也可以用 `--governance-signers`、`--network-label`、`--chain-generation` 給，參數優先於同名設定的環境變數；指令不讀 yaml
+設定檔。成功時 stdout 只有位址一行、結束碼 0；缺網路標籤或世代、或信任根不合格式而算不出位址時在 stderr 回報
+`ledger-address-uncomputable`、結束碼 1；參數不合法時回報 `argument-invalid`、結束碼 2。
+
+`ledger:address` 與服務對每個簽署者只要求是可見 ASCII 字串，不檢查它是不是 canonical PeerId，也不檢查簽署者的數量：
+`ledger:address` 在簽署者名單是空的時也照樣算出並印出位址，服務則拒絕空的名單。`pnpm ledger:genesis` 兩項都檢查
+（[§3.4](#34-genesis-one-shot-與維運腳本環境變數)）；填進服務設定的簽署者以 receipt 的 `governanceSigners` 為準。
+
+**空字串的環境變數**：服務與 `ledger:resync` 把設成空字串或全為空白的設定值環境變數視為未設定，由 yaml 或預設值決定；
+`CONFIG_PATH` 不適用這條規則，它設成空字串時不讀任何 yaml。五個變數例外，
+只要有設定就不讀 yaml：`CORS_ALLOWED_ORIGINS` 設成空字串代表空的 allowlist；`DMCA_ENABLE`、`DMCA_ADMIN_DOCS_ENABLE`、
+`DMCA_TRUST_CLOUDFLARE_ACCESS_IDENTITY` 與 `METRICS_ENABLE` 的值恰為 `true` 才開啟。`ledger:address` 把空字串或全為空白的
+`LEDGER_NETWORK_LABEL`、`LEDGER_CHAIN_GENERATION` 當作缺值。
+
+**鏈重生**：`pnpm ledger:genesis` 支援以鏈重生建立帳本（[§3.4](#34-genesis-one-shot-與維運腳本環境變數)）。pinning 服務以鏈重生
+後的帳本啟動尚未驗證。
+
+**新網路的上線順序**：
+
+1. **建立帳本**：依 [§3.4](#34-genesis-one-shot-與維運腳本環境變數) 執行 `pnpm ledger:genesis`，保存 public receipt。Command
+   在發布 receipt 之前已關閉它開的節點，之後的步驟不需要它在線。
+2. **治理簽署工具以創世起步**：把 receipt 的值填進部署值，啟動治理簽署工具並讓它以創世為起點
+   （[open-4wd-signer.md 第 6.8 節](open-4wd-signer.md)）。
+3. **pinning 服務以簽章鏈啟動**：把 receipt 的 `ledgerAddress`、`genesisTimestamp`、`governanceSigners`、`networkLabel`、
+   `chainGeneration` 填進服務設定，`BOOTSTRAP` 指向已在線的治理簽署工具或其他已同步的節點，再啟動服務。資料目錄尚未決定起點的
+   服務在開帳本之前向已連線的節點查詢檢查點：來源有檢查點時由最新檢查點啟動；查詢結果為尚無檢查點、而且這一次啟動中沒有任何
+   來源回報過檢查點時，以創世為起點開庫（[程式架構/ledger-checkpoint.md](../程式架構/ledger-checkpoint.md) 〔LEDGER-R-114〕）。
+   服務沒有創世例外，指找不到任何來源時不改以創世開庫：時限內沒有來源回答時不開帳本並以結束碼 1 結束，來源在線後重新啟動
+   即可。啟動記錄 `ledger 就緒` 一行的 `start=` 記下起點的來源：`checkpoint:<CID>`（由查詢到的最新檢查點啟動）、`genesis`
+   （查詢後以創世為起點）或 `local`（照本機現況開庫，沒有查詢）。啟動後的同步行為見
+   [程式架構/pinning-service.md §7](../程式架構/pinning-service.md#7-訂閱帳本檢查點自動-pin)。
+
+**必須重新同步**：帳本回報本機資料必須清空後重新同步時（固定代碼見
+[程式架構/ledger-checkpoint.md](../程式架構/ledger-checkpoint.md) 〔LEDGER-R-117〕），服務記錄 `ledger-resync-required（<代碼>）`
+並以結束碼 4 停止，不清除任何資料。處置是停止服務後手動執行：
+
+```sh
+pnpm ledger:resync -- --confirm "resync <chainId>"
+```
+
+指令讀取與服務相同的設定（環境變數與 `CONFIG_PATH` 指向的 yaml），清除資料目錄內的條目區塊、entry-integrity 與設定的那條帳本的
+檢查點庫；內容區塊、datastore、Orbit keystore、固定 Orbit id 與投票鎖定紀錄不動。資料目錄內其他帳本的檢查點目錄也不刪除，指令在
+輸出列出它們的路徑；留著它們時服務每次啟動都在開帳本前逐筆檢視條目
+（[程式架構/pinning-service.md §7](../程式架構/pinning-service.md#7-訂閱帳本檢查點自動-pin)），確認用不到之後可由操作者自行移除。
+這是破壞性操作：沒有 `--confirm` 或內容不是逐字的 `resync <chainId>` 時，指令只列出將清除的範圍與需要的確認字串，
+不動任何資料。服務行程仍持有資料目錄時指令失敗且不動資料，所以先停止服務。完成後（結束碼 0）重新啟動服務，即以簽章鏈重新同步。
+
+`ledger:resync` 的結束碼：
+
+| 結束碼 | 意義 |
+| ------ | ---- |
+| 0      | 已清空 |
+| 1      | 開不了資料目錄的檢查點庫（例如服務仍在執行而持有它的鎖），沒有動任何資料；或清空途中某個階段失敗，此時資料目錄留有清空進行中的紀錄、服務拒絕開庫，排除原因後重跑指令即可完成 |
+| 2      | 參數不合法，或沒有逐字的確認；沒有動任何資料 |
+| 3      | 設定不合法（含 `LEDGER_DB_ADDRESS` 與信任根不符），或設定的資料目錄不存在；不建立目錄，沒有動任何資料 |
+
+**容器內的操作**：公版映像內不經 pnpm 執行，服務與維運指令都以 node 直接執行 tsx 的 cli，例如
+`node node_modules/tsx/dist/cli.mjs scripts/ledger-resync.ts --confirm "resync <chainId>"`。Docker Compose 範本與 Kubernetes 會
+重新啟動結束的容器；帳本仍回報必須重新同步時，重新啟動的服務每次都以結束碼 4 結束，不清除任何資料。容器下停止服務、執行指令
+與還原的步驟見 pinning repo 的 README。
+
+**服務結束碼**：
+
+| 結束碼 | 意義 |
+| ------ | ---- |
+| 0      | 收到 SIGINT／SIGTERM，依序收攤後結束 |
+| 1      | 一般失敗；含以簽章鏈啟動失敗（例如時限內沒有來源回答）、資料目錄被另一個行程占用（`ledger-data-dir-in-use`）、開帳本之前判定資料目錄是否屬於另一條帳本的檢視做不完（`ledger-data-undetermined`：條目儲存開不起來或列舉失敗；服務在建立任何資料之前結束，不改動資料目錄） |
+| 3      | 設定錯誤：缺必填設定，或設定值不合法而被設定載入拒絕；`LEDGER_DB_ADDRESS` 與信任根不符（`ledger-trust-root-mismatch`）；信任根不合格式而算不出位址（`ledger-address-uncomputable`）；資料目錄的條目屬於另一條帳本（`ledger-data-other-chain`，判定條件見 [程式架構/pinning-service.md §7](../程式架構/pinning-service.md#7-訂閱帳本檢查點自動-pin)） |
+| 4      | 本機帳本資料必須清空後重新同步（`ledger-resync-required`） |
+
+`LISTEN_WS` 的每一項必須是含 `/ws`、`/wss` 或 `/p2p-circuit` 的合法 multiaddr，`BOOTSTRAP` 的每一項必須是以 `/p2p/<PeerId>`
+結尾的合法 multiaddr，`BOOTSTRAP_PEER_PRIVKEY` 有設定時必須是 Ed25519 私鑰的 protobuf base64，`DATA_DIR` 指向的路徑已存在時
+必須是目錄、尚不存在時它最近的既有上層必須是目錄；不符合時都屬於設定錯誤，訊息點名變數而不回顯內容。設定載入的錯誤、位址與
+信任根的錯誤與這四種錯誤，都在服務於資料目錄建立任何資料之前回報。`CLUSTER_API_URL` 與 `KUBO_API_URL` 必須是 http 或 https 網址，
+而且不得帶帳號或密碼（URL 的 userinfo；只帶帳號也算）；不符合時由設定載入拒絕，屬於設定載入的錯誤（結束碼 3），訊息點名變數而不回顯內容。pinning 的結束碼與治理簽署工具的退出碼表
+（[程式架構/governance-signer.md 第 7 節](../程式架構/governance-signer.md#7-指令與退出碼)）各自獨立，判讀時各看各的表。
+
 ## 4. CI（公版）與營運者部署
 
 - **公版 repo CI＝test＋ 發佈、永不部署**：push `master` → `pnpm lint` → `pnpm check:types` → `pnpm test:scripts`（node:test 腳本契約）→ `pnpm test`（＋ 整合測試：真 kubo／cluster service containers）→ `pnpm check:vendor -- --local-only`（只驗 MANIFEST 與本機 vendored bytes）→ **只 build `app` image**（kubo / ipfs-cluster 用上游官方 image、manifests 直接引用）→ tag＝ **時間戳 ＋ 短 SHA** → push **GHCR**（public；內建 `GITHUB_TOKEN`）。Main 公開且 provenance 前置成立後，另由 remote provenance gate 比對 immutable 上游 commit 與 npm 帳本套件版本。**actions 一律鎖完整 commit SHA**，禁 tag 或 `@master` 浮動引用。
 - 註解語言不屬映像或部署契約，不加入公版 CI、聚合 test、build 或營運者 deploy 前置；英文與繁中皆可，vendored core 保留來源語言。
 - **維運者 fork** 設 `DEPLOY_ENABLED=true` 後才啟用 dispatch-only deploy job：
-  1. 手動 dispatch → secrets／公開 trust roots 注入（`AUTHORIZED_SIGNERS` / `GOVERNANCE_SIGNERS` / `CLUSTER_SECRET` → checkout 外的 kustomize render）。
+  1. 手動 dispatch → secrets／公開 trust roots 注入（`AUTHORIZED_SIGNERS` / `GOVERNANCE_SIGNERS` / `LEDGER_NETWORK_LABEL` / `LEDGER_CHAIN_GENERATION` / `LEDGER_DB_ADDRESS` / `GENESIS_TIMESTAMP` / `BOOTSTRAP` / `CLUSTER_SECRET` → checkout 外的 kustomize render）。Fork 的 repository variables 須設定 `LEDGER_DB_ADDRESS`、`GENESIS_TIMESTAMP`、`GOVERNANCE_SIGNERS`、`LEDGER_NETWORK_LABEL`、`LEDGER_CHAIN_GENERATION` 與 `BOOTSTRAP`（啟動時要連的已在線節點）；流程在渲染之前以 `pnpm --silent ledger:address` 核對 `LEDGER_DB_ADDRESS` 等於由三個信任根變數算出的位址，不符即中止。
   2. 公版 workflow 以 `KUBE_CONFIG` 執行 `kubectl apply`，用 `Recreate` 更新單一 pod（RWO PVC 不允許 surge pod；會有短暫停機）。SSH／compose 是營運者在 fork／clone 外自行維護的替代路徑。
   3. **部署後 strict smoke**：執行 `pnpm exec tsx scripts/smoke.ts --strict https://<pinning-origin>`，要求 `GET /stats` 回 200、`node_id` 非空、`ipfs_cluster_peers ≥ 1` 且 `available_space_bytes > 0`；失敗執行 `kubectl rollout undo` 回到前一 pod template。本機 liveness smoke 不帶 `--strict`，只驗 app 行程，不可替代部署閘。
   4. image 引用公版 GHCR（免 build）；**跟版**＝fork 同步上游的 pinned commit，或在 clone 中更新 upstream remote；只採 image 的營運者則明示更新 image tag。
@@ -215,7 +305,8 @@ pnpm dmca:export -- <output-path>
 | 健康檢查 | 拉 `GET /stats`（pinned count / logical size / accepting pins / unique referenced block quota used+limit / Kubo available space / cluster peers / last_sync_timestamp）供 smoke 與低敏感度摘要；它不是 Prometheus metrics                |
 | 監控     | 選配 Prometheus 拉獨立 listener 的 `/metrics`；分開 Bitswap／Relay／Gateway／DHT-Gossip／storage／cluster／ledger／API／DMCA sweep，labels 不含 PeerId、IP、CID、RoomId、案件 id 或自由文字；磁碟水位達 `global_max_size_tb` 前告警       |
 | 資料保全 | `cluster-pvc`＋`app-pvc` 快照頻率由營運者自訂（後者含帳本 replica 與 dmca-notices）；DMCA 開啟者另有**加密匯出指令**做異地副本（AES-GCM、存放自決、不內建寄信排程）。退場可預告並停止 registry 廣告，但不宣稱能確認全網副本或保證移交成功 |
-| 訂閱堵塞 | 檢查點 reconcile 單筆失敗只 log Warn 不中斷（pinning-service.md [§7](../程式架構/pinning-service.md#7-訂閱帳本檢查點自動-pin)）；冷分區 orphan 以 Cluster 現況持久辨識，下一次採納會再次嘗試 unpin；其餘失敗可對最新檢查點重跑 reconcile |
+| 必須重新同步 | 服務以結束碼 4 停止且不清除資料；停止服務後執行 `pnpm ledger:resync`（需要逐字確認），再重新啟動（[§3.5](#35-帳本信任根上線順序重新同步與結束碼)）                                                                                |
+| 訂閱堵塞 | 檢查點 reconcile 的單筆失敗只記警告、不中斷同一次 reconcile 的其餘項目（pinning-service.md [§7](../程式架構/pinning-service.md#7-訂閱帳本檢查點自動-pin)）；reconcile 本身失敗或有任何一筆 pin、unpin 失敗時，服務對同一代重試（間隔由 2 秒起加倍、上限 60 秒、沒有次數上限），直到完成或有更新的一代取代；冷分區 orphan 以 Cluster 現況持久辨識，每次 reconcile 都會再嘗試 unpin；重新啟動服務也會對最新一代再 reconcile 一次。每次沒有完成的嘗試都留下一行摘要，原因（各筆警告或執行失敗的錯誤）只在與同一代上一次不同時輸出；同一代的摘要持續出現時，往前找到最近一次輸出的原因，依內容排除（Cluster／Kubo 是否就緒、配額是否已滿）。配額帳不可用時（例如服務啟動當下 Cluster 尚未就緒），服務依 2 秒起加倍、上限 60 秒的間隔自行重試重建，reconcile 的每次嘗試開始前也先重建；重建成功後管理 API 的 pin、restore 與 reconcile 的 pin 即恢復，重建成功之前 reconcile 照常執行、unpin 照常進行、新的 pin 被配額檢查拒絕 |
 | 域名遷移 | 主站換域**不動本 repo**（端點解耦，部署資訊 [§8.4](../部署資訊.md#84-技術前置檢核維護者)）                                                                                                                                                |
 
 ### 6.1 DMCA Admin 部署範本
@@ -249,6 +340,6 @@ pnpm dmca:export -- <output-path>
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 主專案 client        | [interfaces.md §7](../程式架構/interfaces.md) `PinningProvider`（nodeUrl / source / descriptor）；只有玩家明示選取的節點，無專案預設清單                                              |
 | community registries | pinning 與 bootstrap 分別登錄、分別檢核；同一部署可同時出現，但任一 listing 不會自動授予另一能力或 relay 權限                                                                         |
-| ledger               | app＝帳本 OrbitDB peer（vendored 棧同步事件鏈）；檢查點採納→自動 pin（[程式架構/ledger.md](../程式架構/ledger.md)・[程式架構/pinning-service.md §7](../程式架構/pinning-service.md)） |
+| ledger               | app＝帳本 OrbitDB peer（vendored 帳本與組裝層：以簽章鏈啟動、檢查點同步回應端、分頁補條目、同步監看）；帳本開啟後最新檢查點每變動一次→自動 pin 一次（[程式架構/ledger.md](../程式架構/ledger.md)・[程式架構/pinning-service.md §7](../程式架構/pinning-service.md)） |
 | DMCA / moderation    | Provider-scoped DMCA unpin、仲裁黑名單拒 pin、Repeat Infringer 拒服務（[程式架構/pinning-service.md §9](../程式架構/pinning-service.md)）                                           |
 | 資安                 | 安全 header / Ed25519 授權（[資安規範.md §7](../資安規範.md)）                                                                                                                        |

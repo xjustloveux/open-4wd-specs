@@ -133,8 +133,8 @@ NetworkPolicy 涵蓋）；Job 不是 TTY，需要確認字串的指令先以 `--
 
 ### 6.1 正式部署前置
 
-- pinning 節點 vendored 的帳本必須接受檢查點控制事件（issue 001488）；完成前只做本機與開發驗證，不部署到
-  private-playtest 或 public。
+- 部署到 private-playtest 或 public 之前，確認網路上的 pinning 節點執行 vendored 帳本接受檢查點控制事件的版本
+  （[程式架構/pinning-service.md](../程式架構/pinning-service.md) 第 7 節）。
 - 部署值的 `governanceSigners` 必須是正式治理金鑰的 PeerId；公開開發金鑰在非 development 一律被拒
   （[程式架構/governance-signer.md](../程式架構/governance-signer.md) 〔GSIGN-R-008〕）。
 - 全網第一個簽署工具（網路上還沒有任何節點回答檢查點查詢）的第一次啟動依第 6.8 節進行。
@@ -282,6 +282,6 @@ halt 紀錄，不解除帳本的隔離，不得用它讓工具在原鏈上繼續
 | 對象                          | 耦合                                                                                    |
 | ----------------------------- | --------------------------------------------------------------------------------------- |
 | 主 repo `open-4wd`            | 程式、打包、映像建置與內嵌部署值；映像以 digest 引用                                     |
-| `open-4wd-pinning`            | bootstrap 對象之一；vendored 帳本須接受檢查點控制事件（issue 001488）                    |
+| `open-4wd-pinning`            | bootstrap 對象之一；pinning 服務以簽章鏈啟動時向已在線的簽署工具查詢檢查點，vendored 帳本接受檢查點控制事件 |
 | 部署值                        | `governanceSigners` 填正式治理金鑰 PeerId（[部署實際值與初始拓撲](部署實際值與初始拓撲.md)） |
 | 資安                          | [資安規範.md §8](../資安規範.md) 容器基線；hostPath 金鑰為明列例外（§4.1）               |
