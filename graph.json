@@ -3666,6 +3666,16 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261203-01-pinning服務不在鏈重生後的帳本上啟動.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本",
+        "版本部署",
+        "治理營運"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -9617,6 +9627,10 @@
     },
     {
       "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "decisions/D-20261203-01-pinning服務不在鏈重生後的帳本上啟動.md"
+    },
+    {
+      "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
       "to": "專案生命週期.md"
     },
     {
@@ -9649,6 +9663,30 @@
     },
     {
       "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "部署資訊/部署實際值與初始拓撲.md"
+    },
+    {
+      "from": "decisions/D-20261203-01-pinning服務不在鏈重生後的帳本上啟動.md",
+      "to": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md"
+    },
+    {
+      "from": "decisions/D-20261203-01-pinning服務不在鏈重生後的帳本上啟動.md",
+      "to": "程式架構/ledger-admission.md"
+    },
+    {
+      "from": "decisions/D-20261203-01-pinning服務不在鏈重生後的帳本上啟動.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "decisions/D-20261203-01-pinning服務不在鏈重生後的帳本上啟動.md",
+      "to": "資料系統.md"
+    },
+    {
+      "from": "decisions/D-20261203-01-pinning服務不在鏈重生後的帳本上啟動.md",
+      "to": "部署資訊/open-4wd-pinning.md"
+    },
+    {
+      "from": "decisions/D-20261203-01-pinning服務不在鏈重生後的帳本上啟動.md",
       "to": "部署資訊/部署實際值與初始拓撲.md"
     },
     {
@@ -11374,6 +11412,10 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261203-01-pinning服務不在鏈重生後的帳本上啟動.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -14213,6 +14255,10 @@
     },
     {
       "from": "程式架構/ledger-admission.md",
+      "to": "decisions/D-20261203-01-pinning服務不在鏈重生後的帳本上啟動.md"
+    },
+    {
+      "from": "程式架構/ledger-admission.md",
       "to": "程式參數/protocol.md"
     },
     {
@@ -14222,6 +14268,10 @@
     {
       "from": "程式架構/ledger-admission.md",
       "to": "程式架構/ledger.md"
+    },
+    {
+      "from": "程式架構/ledger-admission.md",
+      "to": "程式架構/pinning-service.md"
     },
     {
       "from": "程式架構/ledger-admission.md",
@@ -14966,6 +15016,10 @@
     {
       "from": "程式架構/pinning-service.md",
       "to": "資安規範.md"
+    },
+    {
+      "from": "程式架構/pinning-service.md",
+      "to": "資料系統.md"
     },
     {
       "from": "程式架構/pinning-service.md",
@@ -17125,6 +17179,10 @@
     },
     {
       "from": "資料系統.md",
+      "to": "部署資訊/open-4wd-pinning.md"
+    },
+    {
+      "from": "資料系統.md",
       "to": "部署資訊/open-4wd-signer.md"
     },
     {
@@ -17537,6 +17595,10 @@
     },
     {
       "from": "部署資訊/open-4wd-pinning.md",
+      "to": "decisions/D-20261203-01-pinning服務不在鏈重生後的帳本上啟動.md"
+    },
+    {
+      "from": "部署資訊/open-4wd-pinning.md",
       "to": "流程/DMCA.md"
     },
     {
@@ -17669,6 +17731,10 @@
     },
     {
       "from": "部署資訊/部署實際值與初始拓撲.md",
+      "to": "decisions/D-20261203-01-pinning服務不在鏈重生後的帳本上啟動.md"
+    },
+    {
+      "from": "部署資訊/部署實際值與初始拓撲.md",
       "to": "專案生命週期.md"
     },
     {
@@ -17694,6 +17760,10 @@
     {
       "from": "部署資訊/部署實際值與初始拓撲.md",
       "to": "資料系統.md"
+    },
+    {
+      "from": "部署資訊/部署實際值與初始拓撲.md",
+      "to": "部署資訊/open-4wd-pinning.md"
     },
     {
       "from": "部署資訊/部署實際值與初始拓撲.md",

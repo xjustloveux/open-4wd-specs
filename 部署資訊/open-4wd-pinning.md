@@ -96,7 +96,7 @@ GHCR package 的寫入權是逐 repository 授權，而不是只看 workflow 宣
 | `REPUTATION_THRESHOLD`                                             | config / env                  | 選填正整數；未設即停用信譽授權，只認 `AUTHORIZED_SIGNERS` 白名單                                                                                                                               |
 | `GOVERNANCE_SIGNERS`                                               | config / env                  | **必填**；帳本信任根的創世治理簽署者（公開 PeerId，逗號分隔），與 receipt 的 `governanceSigners` 一致：它與網路標籤、世代一起決定帳本位址，也是 checkpoint 多簽採納的起始 signer set；清單是空的即拒絕啟動                                |
 | `LEDGER_NETWORK_LABEL`                                             | config / env                  | **必填**；帳本信任根的網路標籤，格式 `^[a-z0-9][a-z0-9-]{0,31}$`，逐字取自 receipt 的 `networkLabel`                                                                                                  |
-| `LEDGER_CHAIN_GENERATION`                                          | config / env                  | **必填**正整數；帳本信任根的世代（創世為 1，每次鏈重生加 1），逐字取自 receipt 的 `chainGeneration`                                                                                                   |
+| `LEDGER_CHAIN_GENERATION`                                          | config / env                  | **必填**正整數；帳本信任根的世代（創世為 1，每次鏈重生加 1），逐字取自 receipt 的 `chainGeneration`；服務只在世代 1 的帳本上啟動（[§3.5](#35-帳本信任根上線順序重新同步與結束碼)）                                                                                                   |
 | `CLUSTER_SECRET`                                                   | secret → cluster-service.json | IPFS Cluster 叢集共享密鑰（每叢集自產、不可沿用他人；[§3.3](#33-金鑰token-產生runbook)）                                                                                                              |
 | `CLUSTER_API_URL` / `KUBO_API_URL`                                 | config / env                  | app 連往 Cluster／Kubo 管理 API 的內部 URL；預設為 `http://127.0.0.1:9094`／`http://127.0.0.1:5001`，不得公開成玩家 gateway；必須是 http 或 https 網址，而且不得帶帳號或密碼（只帶帳號也算），不符合即以設定錯誤結束（[§3.5](#35-帳本信任根上線順序重新同步與結束碼)）                                                                     |
 | `DOMAIN` / TLS                                                     | ingress                       | policy-aware API 端點域名——**與主站 origin 解耦**（[部署資訊.md §8.4](../部署資訊.md) CI 不變式）；不公開 Kubo gateway                                                                                   |
@@ -155,7 +155,7 @@ image 一律引用公版 GHCR（public、**免 registry secret、免 imagePullSe
 | DMCA export | `DMCA_NOTICE_STORE`      | 選填        | 要匯出的案卷 store；未設時為 `<DATA_DIR 或 ./data>/dmca-notices`。store 使用獨佔鎖，須停服務或指向副本。       |
 | DMCA export | `DMCA_EXPORT_OUT`        | 選填        | 加密輸出路徑；位置參數優先，兩者皆未設時使用 `dmca-export-<timestamp>.bin`。                                   |
 
-Genesis 必須使用專用 identity 與資料目錄。Command 先由信任根（`GOVERNANCE_SIGNERS`、`LEDGER_NETWORK_LABEL`、`LEDGER_CHAIN_GENERATION`）算出位址，以名稱建立時帶入信任根；建立、關閉後核對產出的位址等於算出的位址，再以 exact address 重開驗證，之後才發布 version-1 receipt。Receipt 明示 `ledgerAddress`、`governanceSigners`、`networkLabel`、`chainGeneration`、`genesisMode` 與 ordinary genesis 單次取得的正整數 `genesisTimestamp`；service/replica 的 `GENESIS_TIMESTAMP` 必須逐字對齊 receipt，缺值、0、非安全整數或以本機啟動時間替代都 fail closed。此值初始化 canonical `DerivedState.derivedAt` 與 UTC 月錨。rebirth 另公開 proof commitment、來源 ledger、來源 checkpoint CID／timestamp 與 initial state CID，並延續 checkpoint state。Rebirth 的 `GOVERNANCE_SIGNERS` 必須與 proof `targetGovernanceSigners` 完全一致，新位址不得等於來源位址，ordinary／rebirth 不建相容 fallback。
+Genesis 必須使用專用 identity 與資料目錄。Command 先由信任根（`GOVERNANCE_SIGNERS`、`LEDGER_NETWORK_LABEL`、`LEDGER_CHAIN_GENERATION`）算出位址，以名稱建立時帶入信任根；建立、關閉後核對產出的位址等於算出的位址，再以 exact address 重開驗證，之後才發布 version-1 receipt。Receipt 明示 `ledgerAddress`、`governanceSigners`、`networkLabel`、`chainGeneration`、`genesisMode` 與 ordinary genesis 單次取得的正整數 `genesisTimestamp`；service/replica 的 `GENESIS_TIMESTAMP` 必須逐字對齊 ordinary genesis 的 receipt，缺值、0、非安全整數或以本機啟動時間替代都 fail closed。此值初始化 canonical `DerivedState.derivedAt` 與 UTC 月錨。rebirth 另公開 proof commitment、來源 ledger、來源 checkpoint CID／timestamp 與 initial state CID，並延續 checkpoint state；rebirth receipt 的 `genesisTimestamp` 是 ceremony 的時間，不適用於 service 的 `GENESIS_TIMESTAMP`。Rebirth 的 `GOVERNANCE_SIGNERS` 必須與 proof `targetGovernanceSigners` 完全一致，新位址不得等於來源位址，ordinary／rebirth 不建相容 fallback。
 
 環境變數依上表準備完成後，ordinary ceremony 直接執行：
 
@@ -204,17 +204,20 @@ GOVERNANCE_SIGNERS=<PeerId,...> LEDGER_NETWORK_LABEL=<label> LEDGER_CHAIN_GENERA
 `DMCA_TRUST_CLOUDFLARE_ACCESS_IDENTITY` 與 `METRICS_ENABLE` 的值恰為 `true` 才開啟。`ledger:address` 把空字串或全為空白的
 `LEDGER_NETWORK_LABEL`、`LEDGER_CHAIN_GENERATION` 當作缺值。
 
-**鏈重生**：`pnpm ledger:genesis` 支援以鏈重生建立帳本（[§3.4](#34-genesis-one-shot-與維運腳本環境變數)）。pinning 服務以鏈重生
-後的帳本啟動尚未驗證。
+**鏈重生**：`pnpm ledger:genesis` 支援以鏈重生建立帳本（[§3.4](#34-genesis-one-shot-與維運腳本環境變數)）。pinning 服務不支援在
+鏈重生後的帳本上啟動：`LEDGER_CHAIN_GENERATION` 大於 1 時，服務在開任何儲存、建任何連線之前回報
+`ledger-chain-generation-unsupported` 並以結束碼 3 結束，不讀取資料目錄的內容，也不改動資料目錄；`LEDGER_DB_ADDRESS` 與信任根
+不符時先回報 `ledger-trust-root-mismatch`。鏈重生後的帳本上的 pinning 節點需等待服務支援
+（[D-20261203-01](../decisions/D-20261203-01-pinning服務不在鏈重生後的帳本上啟動.md)）。
 
 **新網路的上線順序**：
 
 1. **建立帳本**：依 [§3.4](#34-genesis-one-shot-與維運腳本環境變數) 執行 `pnpm ledger:genesis`，保存 public receipt。Command
    在發布 receipt 之前已關閉它開的節點，之後的步驟不需要它在線。
-2. **治理簽署工具以創世起步**：把 receipt 的值填進部署值，啟動治理簽署工具並讓它以創世為起點
+2. **治理簽署工具以創世起步**：把 ordinary genesis receipt 的值填進部署值，啟動治理簽署工具並讓它以創世為起點
    （[open-4wd-signer.md 第 6.8 節](open-4wd-signer.md)）。
-3. **pinning 服務以簽章鏈啟動**：把 receipt 的 `ledgerAddress`、`genesisTimestamp`、`governanceSigners`、`networkLabel`、
-   `chainGeneration` 填進服務設定，`BOOTSTRAP` 指向已在線的治理簽署工具或其他已同步的節點，再啟動服務。資料目錄尚未決定起點的
+3. **pinning 服務以簽章鏈啟動**：把 ordinary genesis receipt 的 `ledgerAddress`、`genesisTimestamp`、`governanceSigners`、
+   `networkLabel`、`chainGeneration` 填進服務設定，`BOOTSTRAP` 指向已在線的治理簽署工具或其他已同步的節點，再啟動服務。資料目錄尚未決定起點的
    服務在開帳本之前向已連線的節點查詢檢查點：來源有檢查點時由最新檢查點啟動；查詢結果為尚無檢查點、而且這一次啟動中沒有任何
    來源回報過檢查點時，以創世為起點開庫（[程式架構/ledger-checkpoint.md](../程式架構/ledger-checkpoint.md) 〔LEDGER-R-114〕）。
    服務沒有創世例外，指找不到任何來源時不改以創世開庫：時限內沒有來源回答時不開帳本並以結束碼 1 結束，來源在線後重新啟動
@@ -257,13 +260,13 @@ pnpm ledger:resync -- --confirm "resync <chainId>"
 | ------ | ---- |
 | 0      | 收到 SIGINT／SIGTERM，依序收攤後結束 |
 | 1      | 一般失敗；含以簽章鏈啟動失敗（例如時限內沒有來源回答）、資料目錄被另一個行程占用（`ledger-data-dir-in-use`）、開帳本之前判定資料目錄是否屬於另一條帳本的檢視做不完（`ledger-data-undetermined`：條目儲存開不起來或列舉失敗；服務在建立任何資料之前結束，不改動資料目錄） |
-| 3      | 設定錯誤：缺必填設定，或設定值不合法而被設定載入拒絕；`LEDGER_DB_ADDRESS` 與信任根不符（`ledger-trust-root-mismatch`）；信任根不合格式而算不出位址（`ledger-address-uncomputable`）；資料目錄的條目屬於另一條帳本（`ledger-data-other-chain`，判定條件見 [程式架構/pinning-service.md §7](../程式架構/pinning-service.md#7-訂閱帳本檢查點自動-pin)） |
+| 3      | 設定錯誤：缺必填設定，或設定值不合法而被設定載入拒絕；`LEDGER_DB_ADDRESS` 與信任根不符（`ledger-trust-root-mismatch`）；信任根不合格式而算不出位址（`ledger-address-uncomputable`）；信任根的世代大於 1（`ledger-chain-generation-unsupported`：服務不支援在鏈重生後的帳本上啟動）；資料目錄的條目屬於另一條帳本（`ledger-data-other-chain`，判定條件見 [程式架構/pinning-service.md §7](../程式架構/pinning-service.md#7-訂閱帳本檢查點自動-pin)） |
 | 4      | 本機帳本資料必須清空後重新同步（`ledger-resync-required`） |
 
 `LISTEN_WS` 的每一項必須是含 `/ws`、`/wss` 或 `/p2p-circuit` 的合法 multiaddr，`BOOTSTRAP` 的每一項必須是以 `/p2p/<PeerId>`
 結尾的合法 multiaddr，`BOOTSTRAP_PEER_PRIVKEY` 有設定時必須是 Ed25519 私鑰的 protobuf base64，`DATA_DIR` 指向的路徑已存在時
 必須是目錄、尚不存在時它最近的既有上層必須是目錄；不符合時都屬於設定錯誤，訊息點名變數而不回顯內容。設定載入的錯誤、位址與
-信任根的錯誤與這四種錯誤，都在服務於資料目錄建立任何資料之前回報。`CLUSTER_API_URL` 與 `KUBO_API_URL` 必須是 http 或 https 網址，
+信任根的錯誤、世代大於 1 的錯誤與這四種錯誤，都在服務於資料目錄建立任何資料之前回報。`CLUSTER_API_URL` 與 `KUBO_API_URL` 必須是 http 或 https 網址，
 而且不得帶帳號或密碼（URL 的 userinfo；只帶帳號也算）；不符合時由設定載入拒絕，屬於設定載入的錯誤（結束碼 3），訊息點名變數而不回顯內容。pinning 的結束碼與治理簽署工具的退出碼表
 （[程式架構/governance-signer.md 第 7 節](../程式架構/governance-signer.md#7-指令與退出碼)）各自獨立，判讀時各看各的表。
 

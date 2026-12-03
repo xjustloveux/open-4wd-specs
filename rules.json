@@ -1692,7 +1692,7 @@
       "refs": [
         {
           "file": "部署資訊/部署實際值與初始拓撲.md",
-          "line": 108
+          "line": 110
         }
       ]
     },
@@ -4167,7 +4167,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 245
+          "line": 249
         }
       ]
     },
@@ -4339,7 +4339,7 @@
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
-          "line": 219
+          "line": 222
         },
         {
           "file": "部署資訊/部署實際值與初始拓撲.md",
@@ -4579,11 +4579,11 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 249
+          "line": 253
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
-          "line": 226
+          "line": 229
         }
       ]
     },
@@ -4675,7 +4675,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 246
+          "line": 250
         },
         {
           "file": "程式架構/程式流程/ledger.md",
