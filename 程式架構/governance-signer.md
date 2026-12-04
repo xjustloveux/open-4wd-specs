@@ -68,6 +68,28 @@ tools/governance-signer/
 以 `deploymentValuesSha256` 呈現在 `/status`：內嵌時等於 build-info 中同一 profile 的值，覆寫檔時是該檔 UTF-8
 內容的指紋，未打包執行時為 null。部署者以此核對線上實例的信任根。
 
+**來源檢查點證明的 bundle**：部署值帶 `initialCheckpointProof`（鏈重生後的帳本）時，工具另需要同一份證明的 version-1
+self-contained bundle（由 pinning repo 的 `pnpm ledger:rebirth-proof` 產生，
+[部署資訊/open-4wd-pinning.md](../部署資訊/open-4wd-pinning.md) 第 3.4 節），以 `SIGNER_INITIAL_CHECKPOINT_BUNDLE_FILE`
+（或 `--initial-checkpoint-bundle-file`）指定檔案路徑。`run`、`check` 與需要帳本的管理指令（`release-lock`、`config-export`、
+`config-update`）核對這項設定：部署值帶證明而沒有設定時記錄 `initial-checkpoint-bundle-required`，部署值沒有證明而設定了時
+記錄 `initial-checkpoint-bundle-unexpected`，都以退出碼 3 結束；其餘指令不核對這項設定，也不讀 bundle。這幾個指令每次執行
+都在開啟資料目錄的任何儲存之前讀入 bundle 並離線驗完整份內容（descriptor 與 commitment、每一塊的 CID、各類區塊的大小上限、來源簽章鏈與切點、
+沒有未被引用的塊），並核對三項：bundle 描述的 `commitment` 與部署值 `initialCheckpointProof` 的 `commitment` 相同；
+`targetGovernanceSigners` 與部署值的 `governanceSigners` 去除重複並排序後逐項相同；來源位址與部署值的帳本位址不同。三項依這個順序核對，回報第一個不符的項目。檔案
+讀不到、驗不過或任一項不符時記錄 `initial-checkpoint-bundle-invalid` 並以退出碼 3 結束，development 也一樣。記錄另帶
+`reason`：`file-unreadable`（檔案不存在或讀取失敗）、`file-too-large`（檔案超過可讀入的大小）、`not-json`（內容不是 JSON）、
+`verification-failed`（離線驗證不過）、`commitment-mismatch`、`signers-mismatch`、`source-same-ledger`（三項核對各一）；`reason` 為
+`file-unreadable` 而讀檔錯誤帶系統代碼時另帶 `code`（例如 `ENOENT`、`EACCES`）。記錄不含路徑與檔案內容。非 development 的
+部署值由 `validateDeployment` 核對簽署者與來源位址兩項（`rebirth-governance-signers-mismatch`、`rebirth-source-ledger-must-differ`），
+不符時以退出碼 3 結束（`run` 與管理指令記錄 `deployment-invalid`，`check` 記錄 `command-failed`，代碼在訊息內）；development 的部署值由 bundle 的核對回報這兩項。bundle 檔整份讀入後解析：可讀入的檔案
+大小以執行環境單一字串的長度為上限（Node 24 為 536,870,888 位元組），超過時不讀入。區塊以 base64 存放，檔案大小約為
+區塊位元組合計的三分之四，所以區塊位元組合計超過約 384 MiB 的 bundle 讀不進來，這低於格式的 512 MiB 上限。讀入與驗證期間的
+記憶體用量是檔案大小的數倍，行程的記憶體配置要留這個餘裕。通過之後，`run`
+與管理指令在開帳本之前把 bundle 的每一塊寫入本機內容儲存，由工具的 bitswap 供應給與它連線的節點，寫入完成後行程不留著
+這些區塊的記憶體；`check` 只驗證、不寫入。
+bundle 不含金鑰或其他秘密。
+
 ## 4. 金鑰
 
 - 內容為 BIP39 助記詞（12 或 24 詞）或 64 位十六進位的 32 bytes seed；推導與瀏覽器玩家身分相同（BIP39 seed
@@ -104,6 +126,7 @@ tools/governance-signer/
 | `SIGNER_HEALTH_PORT`            | `--health-port`            | 預設 9475；0 表示不啟動健康端點                                                                |
 | `SIGNER_LOG_LEVEL`              | `--log-level`              | `debug`／`info`（預設）／`warn`／`error`                                                       |
 | `SIGNER_DEPLOYMENT_VALUES_FILE` | `--deployment-values-file` | 只在 development 接受                                                                          |
+| `SIGNER_INITIAL_CHECKPOINT_BUNDLE_FILE` | `--initial-checkpoint-bundle-file` | 部署值帶 `initialCheckpointProof` 時必填，否則不得設定；來源檢查點證明的 bundle 檔（第 3 節） |
 | （無）                          | `--allow-genesis-start`    | 只有 `run` 接受，只能由命令列帶入；全網第一次建鏈時的一次性參數（第 8 節）                     |
 
 ## 6. 資料目錄與單一實例
@@ -138,7 +161,7 @@ ReadWriteOnce 資料卷與主迴圈的 foreign-instance 偵測（第 9 節）。
 | 指令                                                                               | 作用                                                                     |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | `run [--allow-genesis-start]`                                                      | 常駐執行；記錄以 JSON lines 寫到 stdout；SIGTERM／SIGINT 後依序關閉，以 0 結束 |
-| `check [--storage-self-test]`                                                      | 啟動前離線檢查：設定、部署值、金鑰、簽署者集合與治理 PeerId、libp2p 身分、Level 儲存 |
+| `check [--storage-self-test]`                                                      | 啟動前離線檢查：設定、部署值、來源檢查點證明的 bundle（部署值帶證明時）、金鑰、簽署者集合與治理 PeerId、libp2p 身分、Level 儲存 |
 | `peer-id`                                                                          | 只印出治理 PeerId                                                        |
 | `keygen [--out <path>]`                                                            | 產生 24 詞助記詞                                                         |
 | `status [--json]`                                                                  | 讀取本機健康端點 `/status`                                               |
@@ -149,8 +172,8 @@ ReadWriteOnce 資料卷與主迴圈的 foreign-instance 偵測（第 9 節）。
 | `resync [--confirm <字串>]`                                                         | 清空本機帳本資料，下一次 `run` 由對等節點以簽章鏈重新同步（第 8.1 節）       |
 | `--version`                                                                        | 以一行 JSON 印出 `{version, commit, builtAt, ruleEpochs}`                |
 
-退出碼：0 成功、2 用法錯誤、3 設定錯誤（設定或部署值不合法、金鑰無法載入、`governanceSigners` 為空、帶 `--allow-genesis-start`
-而本機帳本已有起點或信任根是鏈重生）、4 執行錯誤
+退出碼：0 成功、2 用法錯誤、3 設定錯誤（設定或部署值不合法、金鑰無法載入、`governanceSigners` 為空、來源檢查點證明的 bundle
+與部署值不對應或驗不過、帶 `--allow-genesis-start` 而本機帳本已有起點）、4 執行錯誤
 （執行期啟動或關閉失敗、健康端點無法綁定或連不上、儲存自我測試失敗）、5 前置條件不符（設定合法但環境狀態不允許）。
 `run` 以外的子命令把診斷記錄寫到 stderr，stdout 只放結果。需要確認字串的指令在 TTY 下逐字輸入，非 TTY 必須以
 `--confirm` 帶入，缺少或不符都回 5。`--dry-run` 在前置檢查（`release-lock`）或設定檔驗證（`config-update`）通過後，只印出
@@ -173,7 +196,7 @@ ingest failure）；之後連續 `SIGNER_SYNC_QUIET_MS` 毫秒 heads、最新檢
 `ledger-recovery-<phase>`、`checkpoint-sync-behind`（落後）、`checkpoint-sync-conflict`（互斥）、`checkpoint-sync-pending`（還沒有
 比對出可以通過的結果）。靜默與比對只代表這段時間沒有新內容、來源的最新檢查點不比本機新，不代表已取得網路上全部條目。
 
-**以簽章鏈啟動**：信任根不是鏈重生時，資料目錄沒有檢查點、也沒有「已以創世為起點」紀錄的 `run`（全新資料目錄，或 `resync` 之後）
+**以簽章鏈啟動**：資料目錄沒有檢查點、也沒有「已以創世為起點」紀錄的 `run`（全新資料目錄，或 `resync` 之後）
 在開庫前向對等節點查詢並以簽章鏈載入最新檢查點（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-114〕）；啟動時傳入
 工具內建 rulebook 的世代清單，取得的狀態所記的規則世代不在其中時不落盤、啟動失敗（〔LEDGER-R-119〕）。啟動的時限以進展計：
 連續一段時間沒有進展才失敗，來源的請求額度用完時等額度窗口過去再續取，另有總時限（〔LEDGER-R-114〕）。找不到來源時啟動失敗
@@ -184,15 +207,15 @@ ingest failure）；之後連續 `SIGNER_SYNC_QUIET_MS` 毫秒 heads、最新檢
 只有 `SIGNER_MIN_SYNC_PEERS` 為 0 時（只有 development 可設），或操作者帶了 `--allow-genesis-start` 時，改以創世開庫
 （[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-120〕）；因此非 development 的工具以全新資料目錄啟動時，網路上必須已有
 節點回答查詢，全網第一個簽署工具除外。同一次啟動中只要有來源回報過檢查點（含被時限打斷的那次查詢中已經回報的），之後即使
-其餘來源回報尚無檢查點，也不以創世開庫：啟動以找不到來源失敗，重啟後重新查詢（〔LEDGER-R-114〕）。
+其餘來源回報尚無檢查點，也不以創世開庫：啟動以找不到來源失敗，重啟後重新查詢（〔LEDGER-R-114〕）。鏈重生後的帳本（部署值帶
+`initialCheckpointProof`）走同一條路：鏈驗證的起算點取自驗過的來源檢查點證明，「以創世開庫」指以證明的切點狀態開庫
+（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-123〕）。
 
-**一次性首次起步（`--allow-genesis-start`）**：給正式網路上第一個簽署工具，由操作者在第一次建鏈時手動帶上，起來之後移除。
+**一次性首次起步（`--allow-genesis-start`）**：給一條鏈上第一個簽署工具（一般創世的新鏈，或鏈重生後的新鏈），由操作者在第一次建鏈時手動帶上，起來之後移除。
 只能由命令列帶入、沒有環境變數，也只有 `run` 接受（其他子命令帶它是用法錯誤）。它只改變「時限內找不到任何來源」這一種
 結果：改以創世開庫，條件是至少一次查詢完整跑完、而且啟動過程中沒有任何來源回報過檢查點。查到鏈照常落盤、來源回報尚無
-檢查點照常以創世開庫、兩條互斥的鏈照常失敗、曾有來源回報過檢查點（含這次無法判定的）時仍啟動失敗。拒絕啟動的情形：
-
-- 信任根是鏈重生（部署值帶來源檢查點證明）：這種帳本不經簽章鏈啟動，參數不適用；啟動執行期之前即拒絕，以退出碼 3 結束，
-  記錄 `allow-genesis-start-chain-regenerated`。
+檢查點照常以創世開庫、兩條互斥的鏈照常失敗、曾有來源回報過檢查點（含這次無法判定的）時仍啟動失敗。鏈重生後的帳本上，
+以創世開庫即以來源檢查點證明的切點狀態開庫。拒絕啟動的情形：
 
 - 本機帳本已有起點（已有檢查點、已有「已以創世為起點」紀錄，或留有「重新啟動進行中」紀錄）：帳本開 log 之前、寫入任何帳本資料之前即拒絕，以退出碼 3 結束，
   記錄 `allow-genesis-start-already-initialized`（說明本機帳本已有起點，請移除此參數）。參數若被留在部署設定裡，下一次重啟就會被拒，
@@ -368,8 +391,8 @@ heads 交換傳出。
   `deploymentValuesSha256`、`connections`、`latestCheckpointCid`、`round`、`pending`、`recovery`、`pendingAnnouncement`、`sync`、
   `ledgerStart`、`lastErrorCode`、`buildInfo`。`pendingAnnouncement` 為 null 或 `{count, oldestCheckpointCid, attempts, lastErrorCode}`
   （定稿公告待送出的筆數、最舊一筆、連續失敗輪數與最近一次錯誤代碼，不輸出錯誤訊息；代碼見 [ledger.md §11](ledger.md#11-ledgerapi)）。
-  `ledgerStart` 為 null（尚未啟動，或沒有經過以簽章鏈啟動的程序：動態 genesis、鏈重生）或 `{kind, unconfirmed}`：這次啟動帳本的
-  起點，`kind` 為 `local`（照本機現況開庫）、`genesis`（以創世開庫）或 `checkpoint`（以簽章鏈取得的最新檢查點為起點），`unconfirmed`
+  `ledgerStart` 為 null（尚未啟動，或沒有經過以簽章鏈啟動的程序：動態 genesis）或 `{kind, unconfirmed}`：這次啟動帳本的
+  起點，`kind` 為 `local`（照本機現況開庫）、`genesis`（以創世開庫；鏈重生後的帳本為以切點狀態開庫）或 `checkpoint`（以簽章鏈取得的最新檢查點為起點），`unconfirmed`
   只在以創世開庫而沒有任何來源確認鏈上尚無檢查點時為 true（第 8 節）。
   `sync` 為 null（帳本沒有提供同步狀態）或 `{trustedBase, singleSource, stale, unresolved, behindGenerations, remoteLatestCid,
   behindReason, rebaseAdvised, conflict, lastQueryOutcome, lastQueryAt}`：同步中的起點、來源旗標、落後的代數與來源最新一代
@@ -386,7 +409,7 @@ heads 交換傳出。
 `loop-backoff`、`heads-rebroadcast`、`heads-rebroadcast-failed`、`announcement-pending`、`announcement-delivered`、`halted`、`halted-on-start`、`halt-record-corrupt`、
 `halt-record-unreadable`、`instance-lock-taken-over`、`instance-lock-lost`、
 `governance-peer-not-in-signers`、`genesis-start`、`allow-genesis-start-already-initialized`、
-`allow-genesis-start-chain-regenerated`、`runtime-start-failed`、`sync-halt-recheck-failed`、`shutdown-requested`、`stopped`。
+`initial-checkpoint-bundle-required`、`initial-checkpoint-bundle-unexpected`、`initial-checkpoint-bundle-invalid`、`runtime-start-failed`、`sync-halt-recheck-failed`、`shutdown-requested`、`stopped`。
 
 ## 16. 打包與映像
 
