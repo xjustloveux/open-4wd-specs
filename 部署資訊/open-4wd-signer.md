@@ -61,7 +61,7 @@ open-4wd-signer/
 │       ├── signer.env.example
 │       └── README.md
 ├── scripts/
-│   ├── render.mjs                # 驗證並渲染 REPLACE_* 佔位
+│   ├── render.mjs                # 驗證並渲染 REPLACE_* 佔位與選用區段
 │   └── render.test.mjs           # manifest 與 workflow 不變式（只用 node 內建）
 ├── .github/workflows/deploy.yml  # dispatch-only＋變數閘
 ├── package.json                  # 無依賴；test、render
@@ -69,7 +69,7 @@ open-4wd-signer/
 └── README.md                     # 營運者指南
 ```
 
-公開 repo 只含佔位值；節點名稱、bootstrap 位址與映像 digest 由營運者的 repository 變數提供，在 checkout 外渲染。
+公開 repo 只含佔位值；節點名稱、bootstrap 位址與映像 digest 由營運者的 repository 變數提供，在 checkout 外渲染。選用區段是範本內以 `# OPTIONAL_BEGIN <名稱>` 與 `# OPTIONAL_END <名稱>` 兩行註解包住的整段，由 `render.mjs` 依對應變數整段輸出或整段不輸出，標記行本身不輸出；未渲染的範本不能直接套用。
 `render.test.mjs` 同時掃描 repo 內不得出現 IP、email 與本機路徑。
 
 ## 3. 部署 workflow 與變數
@@ -86,6 +86,7 @@ workflow 永不接觸治理金鑰。
 | `SIGNER_NODE_NAME`      | variable    | 放金鑰檔的節點（`kubernetes.io/hostname`）                 |
 | `SIGNER_PROFILE`        | variable    | 只接受 `private-playtest` 或 `public`                       |
 | `SIGNER_BOOTSTRAP`      | variable    | 逗號分隔的 bootstrap multiaddr，每個都含 `/p2p/<PeerId>`    |
+| `SIGNER_INITIAL_CHECKPOINT_BUNDLE_ENABLED` | variable | 選填；只接受 `true` 或 `false`（前後空白不計），沒有設定或空字串視同 `false`，其他值渲染失敗。`true` 時渲染來源檢查點證明 bundle 的唯讀掛載與 `SIGNER_INITIAL_CHECKPOINT_BUNDLE_FILE`（第 4 節），供鏈重生後的新鏈使用 |
 | `KUBE_CONFIG`           | secret      | 叢集連線設定；唯一的 secret                                |
 | `production`            | environment | 可設定審核者                                               |
 
@@ -94,6 +95,10 @@ workflow 永不接觸治理金鑰。
 - `replicas: 1`、`strategy: Recreate`、ReadWriteOnce 資料卷、`nodeSelector` 指定金鑰節點。
 - 金鑰以節點專屬 hostPath 唯讀掛入：節點上 `/etc/open4wd-signer/governance.key`（擁有者 10001、權限 0400），容器內
   `/key/governance.key`；資料目錄為 `/data`。
+- 鏈重生後的新鏈（`SIGNER_INITIAL_CHECKPOINT_BUNDLE_ENABLED` 為 `true`）：來源檢查點證明的 bundle 以節點專屬 hostPath 唯讀
+  掛入，節點上 `/etc/open4wd-signer/initial-checkpoint-bundle.json`，容器內 `/bundle/initial-checkpoint-bundle.json`，並把
+  `SIGNER_INITIAL_CHECKPOINT_BUNDLE_FILE` 設為容器內的路徑。檔案由營運者放到金鑰節點，權限要讓 uid 10001 讀得到（hostPath 不套用
+  `fsGroup`，例如 0444）；bundle 不含秘密。workflow 不搬運 bundle 檔。常駐 pod 與管理 Job 的範本使用同一組掛載與變數。讀入與驗證 bundle 期間行程的記憶體用量是檔案大小的數倍；部署前以實際大小估算，超過容器的記憶體上限（`deployment.yaml` 為 1Gi）時調高 `resources.limits.memory`，並以 `check` 在同樣的上限下實際跑過一次（`admin-job.yaml` 沒有設定記憶體上限，要在渲染結果的容器加上與 `deployment.yaml` 相同的 `resources.limits.memory`）。
 - 安全設定：`runAsNonRoot`、uid／gid 10001、`allowPrivilegeEscalation: false`、`readOnlyRootFilesystem`、丟棄全部能力、
   `RuntimeDefault` seccomp、不掛 service account token；`/tmp` 為 emptyDir。
 - 工具預設只外連、不監聽，因此沒有 containerPort 與 Service；NetworkPolicy 拒絕全部入站、出站不限，涵蓋常駐 pod 與管理 Job
@@ -106,7 +111,8 @@ workflow 永不接觸治理金鑰。
 ### 4.1 Pod Security 例外
 
 Pod Security 的 baseline 與 restricted 都禁止 hostPath；叢集或此 namespace enforce 這兩級時 pod 會被拒。namespace 因此不設
-`enforce`，只以 restricted 發出 `warn` 與 `audit`。理由：金鑰只存在單一節點、不進任何 Kubernetes 物件或 etcd，配合單一副本、
+`enforce`，只以 restricted 發出 `warn` 與 `audit`。例外涵蓋兩個唯讀的 hostPath 檔案：治理金鑰，以及鏈重生後新鏈的來源檢查點
+證明 bundle。理由：金鑰只存在單一節點、不進任何 Kubernetes 物件或 etcd，配合單一副本、
 `Recreate`、ReadWriteOnce 與 nodeSelector 構成「同一把金鑰只在一處執行」的防線。叢集預設 enforce 時，由叢集管理者對此 namespace
 明確放寬，並以准入政策或稽核限制此 namespace 只有這一個工作負載。這是[資安規範.md §8](../資安規範.md) 的明列例外。
 
@@ -114,10 +120,12 @@ Pod Security 的 baseline 與 restricted 都禁止 hostPath；叢集或此 names
 
 `clear-halt`、`release-lock`、`config-export`、`config-update`、`resync` 與常駐的 `run` 共用資料目錄與實例鎖，執行前必須先停
 常駐實例（`kubectl scale … --replicas=0` 並等 pod 結束），否則退出碼 5。`check` 不取實例鎖、不修改資料目錄，常駐實例運作中
-也可以執行。k8s 以 `admin-job.yaml` 範本在同一節點與資料卷執行（`backoffLimit: 0`、健康端點停用，與常駐 pod 同受拒絕入站的
-NetworkPolicy 涵蓋）；Job 不是 TTY，需要確認字串的指令先以 `--dry-run` 取得確認字串，再以
+也可以執行。k8s 以 `render.mjs` 渲染出的 `admin-job.yaml` 在同一節點與資料卷執行（`backoffLimit: 0`、健康端點停用，與常駐 pod 同受拒絕入站的
+NetworkPolicy 涵蓋）；Job 不是 TTY，`release-lock`、`config-update` 先以 `--dry-run` 取得確認字串，`clear-halt`、`resync` 先不帶 `--confirm` 執行一次（需要確認時退出碼 5、不動資料）取得確認字串，再以
 `--confirm '<確認字串>'` 重跑。`release-lock` 與 `config-update` 完成後必須把常駐實例啟動回來，寫入的票或設定更新靠
-`run` 連線時的 heads 交換傳出。
+`run` 連線時的 heads 交換傳出。鏈重生後的新鏈上，Job 掛入與常駐 pod 同一份 bundle、帶同一個
+`SIGNER_INITIAL_CHECKPOINT_BUNDLE_FILE`：`check`、`release-lock`、`config-export`、`config-update` 讀它，其餘指令不讀
+（[程式架構/governance-signer.md](../程式架構/governance-signer.md) 第 3 節）。
 
 ## 5. systemd
 
@@ -128,6 +136,9 @@ NetworkPolicy 涵蓋）；Job 不是 TTY，需要確認字串的指令先以 `--
   （`StateDirectory`，0700）；金鑰檔權限 0400、擁有者為服務帳號。
 - `RestartPreventExitStatus=2 3 5`：用法、設定與前置條件錯誤不自動重啟；`ProtectSystem=strict` 等加固；不設監聽 socket。
 - 先 `check` 再啟動；需要實例鎖的管理指令（`clear-halt`、`release-lock`、`config-export`、`config-update`、`resync`）須先 `systemctl stop`。
+- 鏈重生後的新鏈：bundle 檔放在服務帳號讀得到的位置，建議 `/etc/open4wd-signer/initial-checkpoint-bundle.json`（unit 已把這個
+  目錄列為唯讀路徑），在 `signer.env` 設定 `SIGNER_INITIAL_CHECKPOINT_BUNDLE_FILE`。unit 設有 `ProtectHome` 與 `PrivateTmp`，
+  放在 `/home`、`/root` 或 `/tmp` 之下的檔案服務讀不到。常駐服務與手動執行的管理指令使用同一個設定。
 
 ## 6. 營運程序
 
@@ -180,7 +191,7 @@ halt 紀錄，不解除帳本的隔離，不得用它讓工具在原鏈上繼續
 2. 由衝突證據確認共同 previous、兩個候選檢查點與各自的簽署者，查明是否有同一把金鑰簽了兩份；這樣的金鑰不得進入新鏈的治理名單。
 3. 依 [資料系統.md §19](../資料系統.md) 鏈重生，切點取衝突證據中的共同 previous，或更早的良好檢查點；舊鏈封存。新部署值的
    `chainGeneration` 加 1、`governanceSigners` 填新鏈的治理名單、`networkLabel` 沿用，帳本位址由這三者重新算出（主 repo 的
-   `print:ledger-address -- --profile <name>` 印出算出的位址）。
+   `print:ledger-address -- --profile <name>` 印出算出的位址）。新鏈上簽署工具的部署與第一次啟動見第 6.9 節。
 
 非 halt 的狀態欄位也需要監看（[程式架構/governance-signer.md](../程式架構/governance-signer.md) 第 15 節）：
 
@@ -274,8 +285,30 @@ halt 紀錄，不解除帳本的隔離，不得用它讓工具在原鏈上繼續
 留空，不在此列）時，開帳本以 `TypeError` 失敗。部署值的欄位型別不對時（`stage`、`basePath`、`ledgerAddress`、`networkLabel` 不是字串，
 `governanceSigners` 不是陣列或含有不是字串的元素，`chainGeneration`、`genesisTimestamp` 不是數字；缺少欄位也算）不記為警告：`check` 與
 `run` 以 `deployment-values-shape-invalid` 拒絕（退出碼 3），development 也一樣。第一次啟動若在開庫時失敗
-（退出碼 4），本機不算已有起點，排除原因後帶同一個參數重跑即可。部署值帶來源檢查點證明（鏈重生）時不適用這個參數：帶了會以
-退出碼 3 拒絕啟動（記錄 `allow-genesis-start-chain-regenerated`）。
+（退出碼 4），本機不算已有起點，排除原因後帶同一個參數重跑即可。部署值帶來源檢查點證明（鏈重生後的新鏈）時，第一個簽署工具
+同樣以這個參數起步，找不到來源時以證明的切點狀態開庫（第 6.9 節）。
+
+### 6.9 鏈重生後的新鏈
+
+鏈重生後的新鏈（[資料系統.md §19](../資料系統.md)）上，簽署工具以來源檢查點證明為起算點經簽章鏈啟動
+（[程式架構/ledger-checkpoint.md](../程式架構/ledger-checkpoint.md) 〔LEDGER-R-123〕）：
+
+1. 映像內嵌的部署值帶新鏈的 `ledgerAddress`、`governanceSigners`、`networkLabel`、加 1 的 `chainGeneration` 與
+   `initialCheckpointProof`；`genesisTimestamp` 填 rebirth receipt 的值，只作紀錄。
+2. 把與部署值同一份證明的 bundle 檔以唯讀方式提供給工具，並設定 `SIGNER_INITIAL_CHECKPOINT_BUNDLE_FILE`：Kubernetes 依
+   第 4 節把檔案放到金鑰節點並設 `SIGNER_INITIAL_CHECKPOINT_BUNDLE_ENABLED` 為 `true`，systemd 依第 5 節寫進 `signer.env`。
+   bundle 描述的 commitment 必須等於部署值 `initialCheckpointProof` 的 commitment。
+3. 使用全新的資料目錄；來源鏈的資料目錄依第 6.4 節保留。
+4. 先 `check`：它驗完整份 bundle 與部署值的對應，不寫入資料目錄。
+5. 新鏈第一個簽署工具依第 6.8 節帶 `--allow-genesis-start` 第一次啟動：找不到來源時以證明的切點狀態開庫，`/status` 的
+   `ledgerStart` 為 `{kind: 'genesis', unconfirmed: true}`；起來之後移除參數。其餘簽署工具與之後的重啟、`resync`、資料目錄遺失
+   後的恢復依第 6.7 節由對等節點同步，bundle 的設定保持不變。
+
+工具每次啟動都重新驗 bundle 並把區塊寫入本機內容儲存，與它連線的節點可以向它取得證明區塊；工具預設不監聽，連線由它向
+bootstrap 節點發起。bundle 與部署值不對應、讀不到或
+驗不過時以退出碼 3 結束（[程式架構/governance-signer.md](../程式架構/governance-signer.md) 第 3 節）。工具把 bundle 檔整份讀入：
+區塊位元組合計超過約 384 MiB 的 bundle 讀不進來，讀入與驗證期間的記憶體用量是檔案大小的數倍，容器或服務的記憶體上限要留這個
+餘裕（同節）。
 
 ## 7. 耦合點
 
@@ -284,4 +317,4 @@ halt 紀錄，不解除帳本的隔離，不得用它讓工具在原鏈上繼續
 | 主 repo `open-4wd`            | 程式、打包、映像建置與內嵌部署值；映像以 digest 引用                                     |
 | `open-4wd-pinning`            | bootstrap 對象之一；pinning 服務以簽章鏈啟動時向已在線的簽署工具查詢檢查點，vendored 帳本接受檢查點控制事件 |
 | 部署值                        | `governanceSigners` 填正式治理金鑰 PeerId（[部署實際值與初始拓撲](部署實際值與初始拓撲.md)） |
-| 資安                          | [資安規範.md §8](../資安規範.md) 容器基線；hostPath 金鑰為明列例外（§4.1）               |
+| 資安                          | [資安規範.md §8](../資安規範.md) 容器基線；hostPath 金鑰與來源檢查點證明 bundle 為明列例外（§4.1）               |

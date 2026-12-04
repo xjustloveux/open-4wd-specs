@@ -219,7 +219,7 @@ replica 採納 canonical state 與觸發 auto-pin，避免退回「兩端剛好�
 信任根由部署 config 的 `GOVERNANCE_SIGNERS`、`LEDGER_NETWORK_LABEL`、`LEDGER_CHAIN_GENERATION` 提供，三項與
 `LEDGER_DB_ADDRESS` 都是必填；`LEDGER_DB_ADDRESS` 必須等於由信任根算出的位址（[ledger.md](ledger.md) 〔LEDGER-R-122〕），
 服務在開任何儲存、建任何連線之前核對。治理簽署者在啟動時去重、固定排序並寫入 ledger genesis，作為檢查點採納的起始
-signer set；它不是可在 ledger options 旁路注入的 signer callback。
+signer set；它不是可在 ledger options 旁路注入的 signer callback。鏈重生後的帳本（世代大於 1）的起始 signer set 是來源檢查點證明切點狀態的治理簽署者，服務核對它與 `GOVERNANCE_SIGNERS` 相同。
 pinning 的定位：只採納與 pin，不提案、不投票、不定稿，`ledger-checkpoint-proposal` 與
 `ledger-checkpoint-signature` 只隨帳本複寫保存。兩種採納模式都驗本體的 `next_signer_set_cid` 與採納後狀態的
 `governanceSigners` 相符，`quorum-follow` 因此可由本體推進下一代信任根。pinning 逐字 vendored 主 repo 的帳本與組裝層
@@ -234,10 +234,24 @@ pinning 的定位：只採納與 pin，不提案、不投票、不定稿，`ledg
   〔LEDGER-R-116〕）；查詢結果為尚無檢查點、而且這一次啟動中沒有任何來源回報過檢查點時，以創世為起點開庫。已有起點時照本機現況
   開庫，不需要來源。服務沒有創世例外，指找不到任何來源時不改以創世開庫：時限內沒有來源回答時不開帳本，啟動失敗，來源在線後
   重新啟動即可。要連的節點由 `BOOTSTRAP` 設定。
-- **鏈重生後的帳本**：服務只在世代 1 的帳本上啟動。鏈重生後的帳本（世代大於 1）以來源檢查點證明為起點
-  （[../資料系統.md §19](../資料系統.md)），服務的設定不帶證明：`LEDGER_CHAIN_GENERATION` 大於 1 時，服務在建立任何儲存、建任何
-  連線之前回報 `ledger-chain-generation-unsupported` 並以結束碼 3 結束。這項判定排在位址與信任根的核對之後（位址不符時回報
-  `ledger-trust-root-mismatch`）、資料目錄的判定之前：它只看設定、不讀取資料目錄的內容，資料目錄逐檔維持原狀。
+- **鏈重生後的帳本**：信任根的世代大於 1 時，服務以來源檢查點證明為起算點經簽章鏈啟動（〔LEDGER-R-123〕）；起點的決定、
+  補條目、同步監看與重新啟動到較新一代依本節其餘各項進行。設定帶兩項：`LEDGER_INITIAL_CHECKPOINT_BUNDLE_PATH` 指向 version-1
+  self-contained proof bundle，`LEDGER_INITIAL_CHECKPOINT_PROOF_COMMITMENT` 填 rebirth receipt 公開的 proof commitment。兩項在
+  世代大於 1 時必填，世代 1 時不得設定；`GENESIS_TIMESTAMP` 在世代 1 時必填，世代大於 1 時不得設定。這組對應由設定載入核對，
+  不符即以設定錯誤（結束碼 3）結束（「已設定」的判定見
+  [open-4wd-pinning §3.5](../部署資訊/open-4wd-pinning.md#35-帳本信任根上線順序重新同步與結束碼)）。每次啟動，服務在建立任何
+  儲存、建任何連線之前讀入 bundle 並依序核對四項：離線驗完整份內容（descriptor 與 commitment、每一塊的 CID、來源簽章鏈與切點、
+  沒有未被引用的塊）；bundle 描述的 `commitment` 與設定的 commitment 相同；`targetGovernanceSigners` 與 `GOVERNANCE_SIGNERS`
+  去除重複並排序後逐項相同；來源位址與 `LEDGER_DB_ADDRESS` 不同。bundle 讀不到或驗不過回報
+  `ledger-initial-checkpoint-bundle-invalid`，commitment 不同回報 `ledger-initial-checkpoint-commitment-mismatch`，簽署者不同
+  回報 `ledger-initial-checkpoint-signers-mismatch`，來源位址相同回報 `ledger-initial-checkpoint-source-same-ledger`，都以
+  結束碼 3 結束。判定的順序：設定載入（含上述對應）、位址與信任根的核對（位址不符時回報 `ledger-trust-root-mismatch`）、
+  bundle 的驗證與核對、節點身分（`BOOTSTRAP_PEER_PRIVKEY`）的讀取、資料目錄的判定；前四步只看設定與 bundle 檔，不讀取資料目錄
+  的內容，資料目錄逐檔維持原狀。通過之後，
+  服務在開帳本之前把 bundle 的每一塊寫入內容儲存（內容定址，重複寫入不改變內容），由節點的 bitswap 供應給其他節點。bundle
+  的區塊不因屬於證明而列入 Cluster 的自動 pin；自動 pin 的對象依下方「自動 pin 的觸發」由本機最新檢查點決定。帳本節點另核對
+  世代與證明的對應：世代大於 1 而沒有證明，或世代 1 而帶了證明時，在建立任何儲存之前以
+  `ledger-chain-generation-proof-mismatch` 失敗（結束碼 3）；服務的設定經設定載入核對後不會走到這一項。
 - **資料目錄屬於另一條帳本**：服務在建立任何儲存、查詢任何來源之前判定資料目錄是否留有另一條帳本的條目：條目儲存裡有一筆
   條目，它記載的帳本位址是合法位址而且不是設定的 `LEDGER_DB_ADDRESS` 時，回報 `ledger-data-other-chain` 並以結束碼 3 結束，
   這次啟動不寫入也不清除任何資料，不論有沒有來源在線結果相同；內容解不出來或位址不合法的條目不算，沒有條目的資料目錄不會被判定。
