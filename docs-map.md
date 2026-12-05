@@ -23,10 +23,10 @@ slug: null
 | [建模物理](#建模物理12-檔) | 9 | 2 | 11 | 7 | — | 12 | 1 | 10 | 0 | 6 | 0 | 9 |
 | [比賽房間](#比賽房間28-檔) | 19 | 4 | 3 | 2 | 20 | — | 12 | 14 | 10 | 10 | 0 | 17 |
 | [信譽仲裁](#信譽仲裁8-檔) | 13 | 3 | 11 | 0 | 4 | 8 | — | 1 | 2 | 0 | 0 | 2 |
-| [版本部署](#版本部署19-檔) | 20 | 5 | 1 | 2 | 3 | 13 | 6 | — | 10 | 6 | 5 | 8 |
+| [版本部署](#版本部署19-檔) | 21 | 5 | 1 | 2 | 3 | 13 | 6 | — | 10 | 6 | 5 | 8 |
 | [資安](#資安6-檔) | 11 | 1 | 5 | 1 | 4 | 9 | 4 | 5 | — | 1 | 2 | 1 |
 | [前端主題](#前端主題43-檔) | 3 | 2 | 12 | 2 | 23 | 9 | 0 | 17 | 3 | — | 0 | 15 |
-| [治理營運](#治理營運5-檔) | 9 | 2 | 1 | 1 | 2 | 0 | 0 | 6 | 1 | 0 | — | 0 |
+| [治理營運](#治理營運5-檔) | 9 | 2 | 1 | 1 | 2 | 0 | 0 | 7 | 1 | 0 | — | 0 |
 | [跨域](#跨域16-檔) | 18 | 6 | 24 | 2 | 16 | 42 | 12 | 31 | 13 | 31 | 1 | — |
 
 ## 共識帳本（11 檔）
@@ -45,7 +45,7 @@ slug: null
 | [程式架構/程式流程/ledger.md](程式架構/程式流程/ledger.md) | impl-flow | 程式級流程圖：Checkpoint／Partition／Sync |
 | [資料系統.md](資料系統.md) | canon | ledger／IPFS／canonical 序列化／治理事件 |
 
-決策檔 70 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 71 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ```mermaid
 flowchart TB
@@ -80,6 +80,7 @@ flowchart TB
   n3 --> n6
   n3 --> n7
   n3 --> n8
+  n3 --> n10
   n4 --> n5
   n4 --> n6
   n4 --> n8
@@ -729,6 +730,7 @@ flowchart TB
 | [open-4wd-signer](部署資訊/open-4wd-signer.md) | [升版](流程/升版.md) | 連結 |
 | [open-4wd-signer](部署資訊/open-4wd-signer.md) | [pinning-service](程式架構/pinning-service.md) | 連結 |
 | [open-4wd-signer](部署資訊/open-4wd-signer.md) | [部署資訊](部署資訊.md) | 連結 |
+| [open-4wd-signer](部署資訊/open-4wd-signer.md) | [open-4wd-pinning](部署資訊/open-4wd-pinning.md) | 連結 |
 | [open-4wd-turn](部署資訊/open-4wd-turn.md) | [signaling-service](程式架構/signaling-service.md) | 連結 |
 | [open-4wd-turn](部署資訊/open-4wd-turn.md) | [部署資訊](部署資訊.md) | 連結 |
 | [部署實際值與初始拓撲](部署資訊/部署實際值與初始拓撲.md) | [專案生命週期](專案生命週期.md) | 連結 |
@@ -1026,7 +1028,7 @@ flowchart TB
 | [程式架構/governance-signer.md](程式架構/governance-signer.md) | impl | 常駐治理簽署工具：信任根、金鑰、單一實例、同步閘、主迴圈、halt、人工釋放、config-update 與打包 |
 | [部署資訊/open-4wd-signer.md](部署資訊/open-4wd-signer.md) | deploy | 治理簽署工具部署 repo 規格（映像引用、k8s／systemd、部署 workflow 與營運程序） |
 
-決策檔 62 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 63 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ```mermaid
 flowchart TB
