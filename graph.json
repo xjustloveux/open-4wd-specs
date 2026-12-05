@@ -3711,6 +3711,24 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261206-01-瀏覽器在帳本業務狀態可讀之前留在啟動階段.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本",
+        "前端主題"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本",
+        "前端主題"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -9410,6 +9428,14 @@
     },
     {
       "from": "decisions/D-20261124-05-以簽章鏈從最新檢查點啟動.md",
+      "to": "decisions/D-20261206-01-瀏覽器在帳本業務狀態可讀之前留在啟動階段.md"
+    },
+    {
+      "from": "decisions/D-20261124-05-以簽章鏈從最新檢查點啟動.md",
+      "to": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md"
+    },
+    {
+      "from": "decisions/D-20261124-05-以簽章鏈從最新檢查點啟動.md",
       "to": "程式參數/protocol.md"
     },
     {
@@ -9459,6 +9485,10 @@
     {
       "from": "decisions/D-20261126-01-定稿先於公告與採納流程補強.md",
       "to": "decisions/D-20261202-02-未落盤的公告在採納佇列另計名額.md"
+    },
+    {
+      "from": "decisions/D-20261126-01-定稿先於公告與採納流程補強.md",
+      "to": "decisions/D-20261206-01-瀏覽器在帳本業務狀態可讀之前留在啟動階段.md"
     },
     {
       "from": "decisions/D-20261126-01-定稿先於公告與採納流程補強.md",
@@ -9818,6 +9848,10 @@
     },
     {
       "from": "decisions/D-20261204-02-鏈重生後的帳本以來源檢查點證明為起算點經簽章鏈啟動.md",
+      "to": "decisions/D-20261206-01-瀏覽器在帳本業務狀態可讀之前留在啟動階段.md"
+    },
+    {
+      "from": "decisions/D-20261204-02-鏈重生後的帳本以來源檢查點證明為起算點經簽章鏈啟動.md",
       "to": "程式參數/protocol.md"
     },
     {
@@ -9875,6 +9909,66 @@
     {
       "from": "decisions/D-20261205-01-鏈重生的bundle由來源鏈的資料目錄離線產生.md",
       "to": "部署資訊/open-4wd-signer.md"
+    },
+    {
+      "from": "decisions/D-20261206-01-瀏覽器在帳本業務狀態可讀之前留在啟動階段.md",
+      "to": "decisions/D-20261124-05-以簽章鏈從最新檢查點啟動.md"
+    },
+    {
+      "from": "decisions/D-20261206-01-瀏覽器在帳本業務狀態可讀之前留在啟動階段.md",
+      "to": "decisions/D-20261126-01-定稿先於公告與採納流程補強.md"
+    },
+    {
+      "from": "decisions/D-20261206-01-瀏覽器在帳本業務狀態可讀之前留在啟動階段.md",
+      "to": "decisions/D-20261204-02-鏈重生後的帳本以來源檢查點證明為起算點經簽章鏈啟動.md"
+    },
+    {
+      "from": "decisions/D-20261206-01-瀏覽器在帳本業務狀態可讀之前留在啟動階段.md",
+      "to": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md"
+    },
+    {
+      "from": "decisions/D-20261206-01-瀏覽器在帳本業務狀態可讀之前留在啟動階段.md",
+      "to": "程式架構/interfaces.md"
+    },
+    {
+      "from": "decisions/D-20261206-01-瀏覽器在帳本業務狀態可讀之前留在啟動階段.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261206-01-瀏覽器在帳本業務狀態可讀之前留在啟動階段.md",
+      "to": "程式架構/pwa-offline.md"
+    },
+    {
+      "from": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md",
+      "to": "decisions/D-20261124-05-以簽章鏈從最新檢查點啟動.md"
+    },
+    {
+      "from": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md",
+      "to": "程式架構/interfaces.md"
+    },
+    {
+      "from": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md",
+      "to": "程式架構/ledger.md"
+    },
+    {
+      "from": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md",
+      "to": "程式架構/pwa-offline.md"
+    },
+    {
+      "from": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md",
+      "to": "程式架構/settings.md"
+    },
+    {
+      "from": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md",
+      "to": "程式架構/ui-frontend.md"
+    },
+    {
+      "from": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md",
+      "to": "遊戲機制.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -11619,6 +11713,14 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261205-01-鏈重生的bundle由來源鏈的資料目錄離線產生.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261206-01-瀏覽器在帳本業務狀態可讀之前留在啟動階段.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -14526,6 +14628,14 @@
     },
     {
       "from": "程式架構/ledger-checkpoint.md",
+      "to": "程式架構/pwa-offline.md"
+    },
+    {
+      "from": "程式架構/ledger-checkpoint.md",
+      "to": "程式架構/settings.md"
+    },
+    {
+      "from": "程式架構/ledger-checkpoint.md",
       "to": "資料系統.md"
     },
     {
@@ -15282,11 +15392,19 @@
     },
     {
       "from": "程式架構/pwa-offline.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "程式架構/pwa-offline.md",
       "to": "程式架構/ledger.md"
     },
     {
       "from": "程式架構/pwa-offline.md",
       "to": "程式架構/player-favorites.md"
+    },
+    {
+      "from": "程式架構/pwa-offline.md",
+      "to": "程式架構/ui-frontend.md"
     },
     {
       "from": "程式架構/pwa-offline.md",
@@ -15551,6 +15669,10 @@
     {
       "from": "程式架構/settings.md",
       "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "程式架構/settings.md",
+      "to": "程式架構/pwa-offline.md"
     },
     {
       "from": "程式架構/settings.md",
@@ -16063,6 +16185,10 @@
     {
       "from": "程式架構/ui-frontend.md",
       "to": "程式架構/pwa-offline.md"
+    },
+    {
+      "from": "程式架構/ui-frontend.md",
+      "to": "程式架構/settings.md"
     },
     {
       "from": "程式架構/ui-frontend.md",

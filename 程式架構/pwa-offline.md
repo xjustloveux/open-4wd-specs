@@ -39,6 +39,92 @@ Gossip signaling、room discovery 與 TURN availability 開啟遠端能力。任
 service health 不明都 fail closed。型別見 [interfaces.md](interfaces.md)，流程圖見
 [程式流程/pwa-offline.md](程式流程/pwa-offline.md)。
 
+### 線上世代的組裝：帳本可讀之前留在啟動階段
+
+線上世代依序：建立網路節點與帳本 stack → 連線（含以簽章鏈啟動的查詢，
+[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-114〕）→ 開庫 → 等帳本業務狀態第一次可讀 →
+建立仲裁推進器、房間服務、比賽工廠、replay 與 providers → 轉為 `online-ready`。組裝層以
+`startWhileRecovering` 開庫：開庫時最新檢查點的狀態塊暫時取不到（〔LEDGER-R-048〕）也照常開庫，
+可讀之後才建立讀業務狀態的元件。這段期間 phase 維持 `launching`（重新連線時為 `reconnecting`），
+只開本機能力，本機車庫、編輯器與本機測試賽照常可用；不新增 phase。帳本狀態鏡像在第一次讀到業務
+狀態之前，讀取以固定代碼 `ledger-state-mirror-not-ready` 拋錯，不回空狀態或創世狀態；收件驗證遇到
+這個代碼時延後判定，指紋驗證回「無法驗證」。
+
+等待沒有逾時。世代前進（登出、切換身分、裝置離線、開始紙本備份驗證、重新連線、清空本機帳本、
+dispose）時中止這次組裝：依序關閉帳本、傳輸棧與節點，之後的恢復通知不建立任何元件。強制本機
+模式（`?runtime=local`）不建立帳本 stack；需要網路的測試模式（`?runtime=network`）在開庫時帳本仍在
+恢復中就讓這次身分嘗試失敗（`ledger-unavailable`），不等恢復；部署值沒有治理簽署者時不設定以簽章鏈啟動。
+
+連線或開庫失敗時轉為 `local-ready`，`failure` 依帳本的固定代碼分類為 `ledger-needs-resync`、
+`ledger-conflict` 或 `ledger-unavailable`，`failureDetail` 記下該代碼與可否重試（分類表見
+〔LEDGER-R-114〕；來源檢查點證明的四個代碼與同一次頁面載入內的處置見 〔LEDGER-R-123〕）。
+不在分類表內的代碼（例如 `ledger-genesis-origin-corrupt`）不記細節，`failure` 為同一次啟動先記下的
+類別，沒有時為 `unknown`；失敗當下裝置沒有網路時 `failure` 為 `physical-offline`、不帶細節。
+`failureDetail` 隨 `failure` 一起轉移：進入 `local-ready` 時給了新的失敗
+類別就換成這次的細節，沒給時沿用目前的類別與細節（目前沒有失敗時類別為 `unknown`）；`reconnecting`
+保留目前的類別與細節，目前沒有失敗時取這次給的類別與細節（沒給類別時為 `unknown`）；其餘 phase
+沒有失敗與細節。
+
+### 帳本狀態與落後處置
+
+`AppRuntime.ledgerStatus` 是與 snapshot 分開發布的帳本狀態，變動不遞增 revision、不改變能力旗標；
+沒有帳本的世代（未啟動、本機模式、強制本機）為 null。外殼在呼叫組裝之前設為 `connecting`；開庫後
+每 2 秒讀一次帳本的 `getRecoveryStatus`，內容沒變時 signal 不更新，世代結束時停止。`phase` 為
+`connecting`（尚未開庫）、`recovering`（已開庫、業務狀態還讀不到，或執行中進入 ingest recovery）、
+`ready`；`resyncRequired` 與 `sync` 由復原狀態導出（[ledger.md §11](ledger.md#11-ledgerapi)），
+帳本沒有 `sync` 時為 null。執行中出現 `resyncRequired` 只反映在帳本狀態，phase、能力旗標與
+revision 都不變。
+
+`AppRuntime.ledgerRebase` 是落後時重新啟動到其他節點最新一代的處置（〔LEDGER-R-118〕）。每次讀取
+帳本狀態（每 2 秒，內容沒變時也判斷）與轉為 `online-ready` 時判斷：
+
+| 條件 | 處置 |
+|---|---|
+| 帳本沒有建議重新啟動（`behind.rebaseAdvised` 不為 true，或業務狀態不可讀） | 不處置，收起提示 |
+| 比賽（含本機賽事工作階段）或房間進行中 | 延後到下一次讀取再判斷 |
+| 尚未入帳的自有條目數為 0 | 自動：關閉線上世代、要求下一個 stack 重新啟動、重新連線；期間 `inProgress` 為 true |
+| 條目數大於 0 或無法確認 | 提示 `prompt: { count, blocked }`，由玩家選擇立即更新（`rebaseLedgerNow`）或稍後（`deferLedgerRebase`） |
+
+同一次落後只處置一次。玩家選擇稍後時，記下落後當時其他節點最新一代的 CID：之後同一個 CID 不
+提示，換世代後新世代的同步比對還沒有結論、或仍落後在同一代時也一樣；出現不同的 CID、同步比對
+有結論且確認已沒有落後（`ledgerSyncConfirmedNotBehind`）、玩家按立即更新或清空成功時，這筆記錄
+失效。選過稍後之後仍建議重新啟動時，橫幅保留立即更新鍵。提示出現後才進入比賽或房間時，提示保留、
+`blocked` 為 true，立即更新回 false 且不關閉世代；離開後恢復。`blocked` 在賽事工作階段開始或結束、
+帳本建議重新啟動期間的每次讀取，以及被擋下的立即更新時更新。
+
+### 清空本機帳本並重新同步
+
+`AppMaintenance.resetLedger` 依序：關閉線上世代（啟動中時先中止該世代並等它收攤）→ 在帳本儲存的
+跨分頁獨占持有內清空（〔LEDGER-R-117〕 的 `resetLocalLedger`）→ 重新連線。清除範圍是整台裝置共用
+的帳本資料，不分身分：
+
+| 儲存 | 處置 |
+|---|---|
+| 條目 blockstore `open4wd/ledger/entries` | 清（先列完再逐筆刪） |
+| entry-integrity `open4wd/orbitdb/entry-integrity`（含不可信標記與寫入中紀錄） | 清 |
+| 檢查點庫 `open4wd-ledger-checkpoints:<chainId>`：各代本體、憑證、衝突證據、同步中標記、control、創世紀錄、重新啟動進行中紀錄 | 清（逐鍵刪除）；固定 Orbit id、投票鎖定與不認得的鍵保留 |
+| 統一 DB `open-4wd`（含 `ledger-admission-outbox`）、內容 blockstore 與 datastore、OrbitDB keystore 與 identities、`open4wd-keys`（身分、金鑰、車庫、收藏與封鎖）、設定、本機創作、UGC 快取、主題 | 不開、不清 |
+
+各儲存以自己的 API 逐一清除，不用 `indexedDB.deleteDatabase`。`chainId` 取自部署值的帳本位址，
+未設定位址時由信任根算出，與 stack 連線時相同。待送出紀錄保留，重新連線後照常送出；已寫入 log
+而尚未被檢查點涵蓋的自有條目隨條目清除（筆數見 `inspectLedger`）。清空成功時，尚未用掉的重新啟動
+要求與選過稍後的記錄一併作廢。
+
+清空前的 `inspectLedger` 回傳尚未入帳的自有條目數（目前世代開著的帳本的
+`countOwnUncoveredEntries`；沒有開著的帳本或讀不到時為 null）、現在可否清空與原因。不能清空的
+原因依序判斷：`unavailable`（環境沒有瀏覽器帳本儲存或為強制本機模式）、`in-progress`（已有一次
+清空在進行）、`locked`、`operation-active`（紙本備份驗證中）、`in-play`（比賽或房間進行中，清空會
+關閉線上世代）、`offline`（裝置沒有網路；看實體網路，不看 phase，啟動失敗後的本機模式可以清空）。
+清空進行中，外殼不啟動新的線上世代。進度 `clearing`、`syncing` 同時經 `onProgress` 與
+`ledgerRebase.resetting` 發布，結束後回到 null。結果：`resynced`；`cleared`（已清空，重新連線沒有
+成功）；`rejected`；`failed` 帶失敗階段，維持本機模式、不重新連線。
+
+**跨分頁**：每個分頁的線上世代在建立帳本 stack 之前，以 Web Locks（`open4wd-ledger-storage`）取得
+共享持有，世代關閉後釋放；清空以 `ifAvailable` 取獨占持有，取不到時不清，照常重新連線並回報
+`busy`。別的分頁清空期間啟動的世代，等清空結束才建立 stack。瀏覽器不支援 Web Locks 時沒有這個
+判斷：照常啟動，清空無法辨識其他分頁。瀏覽器拒絕共享持有時，該分頁照常啟動而不持有；拒絕獨占
+持有時清空以 `failed`（階段 `mark`）結束，維持本機模式、不重新連線。
+
 ## 1. PWA Manifest（四語系）
 
 四語系各產一份 `manifest.{lang}.json`（zh-TW / zh-CN / en / ja），`<head>` 以相對於 `document.baseURI` 的 URL 載入。`name` / `short_name` 跨語系統一保留品牌；`description` 用 i18n `app.tagline` + 「平台 / Platform」。
@@ -146,7 +232,7 @@ class OnlineStatusService {
 
 ## 4. 離線狀態 UI
 
-- **`OfflineBannerComponent`**：離線 ＝「離線模式 / 僅本地功能可用」常駐橫幅；恢復連線 ＝「連線已恢復」短暫提示後收（常駐 live region 容器內切換內容——SR 對動態插入節點播報不穩）。
+- **`OfflineBannerComponent`**：離線 ＝「離線模式 / 僅本地功能可用」常駐橫幅；恢復連線 ＝「連線已恢復」短暫提示後收（常駐 live region 容器內切換內容——SR 對動態插入節點播報不穩）。同一個橫幅也顯示帳本的啟動與同步狀態：由 snapshot、`ledgerStatus` 與 `ledgerRebase` 以純函式 `bannerStateOf` 導出，多個狀態同時成立時依固定優先順序取一個（高到低）：`locked` 不顯示 → 清空進度或重新啟動中（蓋過關閉世代時短暫出現的本機模式與重試鍵）→ `local-ready` 的失敗原因（`ledger-needs-resync` 附前往設定頁維護分類的連結；找不到來源、需要更新遊戲、來源無法驗證各有原因；`failureDetail.retryable` 為 false 時不提供重試，直接呼叫重試也不重新連線）→ `launching`／`reconnecting` 的帳本連線中與恢復中 → `online-ready` 依序為執行中需要重新同步（附連結）、恢復中、更新提示（落後原因、筆數或無法確認、立即更新與稍後；`blocked` 時停用立即更新並說明）、來源互斥、剛恢復完整連線、落後（正在追上或原因；選過稍後而仍建議更新時附立即更新鍵）、資料可能過時、同步中。來源互斥、落後（正在追上或原因）、過時與同步中是低調的標示樣式；選過稍後而附立即更新鍵的落後用警示樣式，從這個立即更新鍵開啟的確認框一律顯示筆數無法確認，不重新讀取筆數；單一來源與部分來源無法核對只放在可展開的詳細說明裡，不單獨成為橫幅。顯示原則見 [ui-frontend.md §6.1](ui-frontend.md#61-帳本同步狀態的顯示)。
 - **`RequireOnlineDirective`（`[o4RequireOnline]`）**：離線時加 `.offline-disabled` 灰化 ＋`aria-disabled`＋**capture 相位**攔截 click（掛在元件宿主上也擋得住內層 button 發射）＋toast「離線無法使用此功能」。套在需連線的操作（配對三鈕、UGC 評分、上鏈等）。
 
 ## 5. IndexedDB（原生 `indexedDB.open`）
@@ -175,7 +261,7 @@ db.createObjectStore("inbox-read-markers", { keyPath: "id" }); // 本機已讀�
 玩家收藏不新增 unified DB object store；它使用 `open4wd-keys` 的 sealed identity container
 `favorites` domain，避免未解鎖時洩漏社交偏好，詳見 [player-favorites.md](player-favorites.md)。
 
-`ledger-admission-outbox` 每列是 exact closed record：`cid / identity / entryBytes / parentHashes / createdAt / byteSize / state / broadcastAttempted / rejectionCode`。`entryBytes` 是已含頂層 proof、準備公開的 canonical final Orbit block，不是裸 event；不含私鑰。每次讀寫都重驗 record、entry bytes、CID、identity、parents 與 byte size；同 CID 唯一，上限 32 筆或 2 MiB，損毀 fail-closed。重啟先由 outbox 恢復 parent protection，再允許 checkpoint eviction；暫時失敗只以同一組 bytes／CID 重試，不得重新 `db.add`；被檢查點切面拒絕（`stale-parent`）時，依 [ledger-admission.md](ledger-admission.md) 〔LEDGER-R-109〕 以同一事件與目前 heads 重新建立條目、重付工作量，新列先持久化再刪舊列，每個寫入意圖最多 3 次；自己已提交、在本執行期成為孤兒的條目同樣重新建立。重新建立不改變本列格式。
+`ledger-admission-outbox` 每列是 exact closed record：`cid / identity / entryBytes / parentHashes / createdAt / byteSize / state / broadcastAttempted / rejectionCode`。`entryBytes` 是已含頂層 proof、準備公開的 canonical final Orbit block，不是裸 event；不含私鑰。每次讀寫都重驗 record、entry bytes、CID、identity、parents 與 byte size；同 CID 唯一，上限 32 筆或 2 MiB，損毀 fail-closed。重啟先由 outbox 恢復 parent protection，再允許 checkpoint eviction；暫時失敗只以同一組 bytes／CID 重試，不得重新 `db.add`；被檢查點切面拒絕（`stale-parent`）時，依 [ledger-admission.md](ledger-admission.md) 〔LEDGER-R-109〕 以同一事件與目前 heads 重新建立條目、重付工作量，新列先持久化再刪舊列，每個寫入意圖最多 3 次；自己已提交、在本執行期成為孤兒的條目同樣重新建立。重新建立不改變本列格式。清空本機帳本資料與重新啟動到較新一代都不開統一 DB，待送出紀錄保留，重新連線後照常送出（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-117〕、〔LEDGER-R-118〕）。
 
 schema version 為 `UNIFIED_DB_VERSION=1`，新建資料庫必須包含完整 12-store 名錄。程式不得自動 `deleteDatabase` 或靜默清資料；缺少必要 store 時 fail closed 並要求使用產品內明示的重設流程。`local-parts` 只存非 track 的本機測試資產；組裝車輛 loadout 的唯一權威是目前 profile 中 `open4wd-keys` 的 sealed `garage-loadouts` identity domain。pre-launch 期間若本機 schema 不相容，使用產品內明示重設，不匯入舊資料。
 

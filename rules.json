@@ -2125,7 +2125,7 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 321
+          "line": 322
         }
       ]
     },
@@ -2564,7 +2564,11 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 327
+          "line": 330
+        },
+        {
+          "file": "程式架構/pwa-offline.md",
+          "line": 47
         }
       ]
     },
@@ -3085,7 +3089,7 @@
       "refs": [
         {
           "file": "程式架構/ledger.md",
-          "line": 333
+          "line": 336
         }
       ]
     },
@@ -3193,7 +3197,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger.md",
-        "line": 327,
+        "line": 330,
         "excerpt": "`getDerivedState`、`getMatchRecord`、`getMatchFromPartition`、`getRecentMatchesForP"
       },
       "refs": [
@@ -4043,7 +4047,7 @@
         },
         {
           "file": "程式架構/pwa-offline.md",
-          "line": 178
+          "line": 264
         }
       ]
     },
@@ -4387,11 +4391,19 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 327
+          "line": 330
         },
         {
           "file": "程式架構/pinning-service.md",
           "line": 233
+        },
+        {
+          "file": "程式架構/pwa-offline.md",
+          "line": 45
+        },
+        {
+          "file": "程式架構/pwa-offline.md",
+          "line": 60
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
@@ -4427,7 +4439,7 @@
         },
         {
           "file": "程式架構/interfaces.md",
-          "line": 502
+          "line": 503
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -4459,11 +4471,11 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 291
+          "line": 292
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 323
+          "line": 324
         },
         {
           "file": "程式架構/pinning-service.md",
@@ -4559,7 +4571,7 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 327
+          "line": 330
         },
         {
           "file": "程式架構/pinning-service.md",
@@ -4603,7 +4615,7 @@
         },
         {
           "file": "程式架構/interfaces.md",
-          "line": 489
+          "line": 490
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -4619,6 +4631,10 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
+          "line": 287
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
           "line": 309
         },
         {
@@ -4631,15 +4647,27 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 287
+          "line": 288
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 323
+          "line": 324
+        },
+        {
+          "file": "程式架構/ledger.md",
+          "line": 326
         },
         {
           "file": "程式架構/pinning-service.md",
           "line": 267
+        },
+        {
+          "file": "程式架構/pwa-offline.md",
+          "line": 98
+        },
+        {
+          "file": "程式架構/pwa-offline.md",
+          "line": 264
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
@@ -4687,7 +4715,11 @@
         },
         {
           "file": "程式架構/interfaces.md",
-          "line": 526
+          "line": 527
+        },
+        {
+          "file": "程式架構/interfaces.md",
+          "line": 578
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -4739,10 +4771,22 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 323
+          "line": 324
+        },
+        {
+          "file": "程式架構/ledger.md",
+          "line": 326
         },
         {
           "file": "程式架構/pinning-service.md",
+          "line": 264
+        },
+        {
+          "file": "程式架構/pwa-offline.md",
+          "line": 78
+        },
+        {
+          "file": "程式架構/pwa-offline.md",
           "line": 264
         },
         {
@@ -4775,6 +4819,10 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
+          "line": 287
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
           "line": 304
         }
       ]
@@ -4800,6 +4848,10 @@
         {
           "file": "程式架構/governance-signer.md",
           "line": 208
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 287
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -5015,6 +5067,10 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
+          "line": 287
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
           "line": 293
         },
         {
@@ -5024,6 +5080,10 @@
         {
           "file": "程式架構/pinning-service.md",
           "line": 237
+        },
+        {
+          "file": "程式架構/pwa-offline.md",
+          "line": 60
         },
         {
           "file": "資料系統.md",
