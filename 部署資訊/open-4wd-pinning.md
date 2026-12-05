@@ -165,14 +165,72 @@ Genesis 必須使用專用 identity 與資料目錄。Command 先由信任根（
 pnpm ledger:genesis
 ```
 
-建立 rebirth bundle 時，先從封存的來源 proof 與其引用 blocks 產出 self-contained bundle，再做一次獨立驗證；兩步都拒絕覆寫既有輸出：
+鏈重生的 rebirth bundle 由來源鏈的資料目錄離線產生（[資料系統.md §19](../資料系統.md) 步驟 2）：
+
+```sh
+pnpm ledger:rebirth-proof -- --source-data-dir <副本目錄> --cut <切點檢查點 CID> \
+  --minimum-timestamp <最小來源時間 ms> --output <bundle.json> \
+  [--descriptor-out <proof.json>] [--extra-source <目錄>]...
+```
+
+| 參數                  | 說明                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------ |
+| `--source-data-dir`   | 來源鏈 pinning 資料目錄的副本；必須有來源帳本的檢查點庫 `checkpoints/<chainId>`            |
+| `--cut`               | 切點檢查點本體的 CID                                                                       |
+| `--minimum-timestamp` | 最小來源時間（毫秒，必填，可為 0）；不得晚於切點的 timestamp                               |
+| `--output`            | bundle 的輸出路徑；檔案已存在時不覆寫                                                      |
+| `--descriptor-out`    | 另把描述寫成 JSON 供公告審閱（選用）；檔案已存在時不覆寫                                   |
+| `--extra-source`      | 額外的唯讀來源（選用、可重複），依給定順序排在資料目錄之後；資料目錄沒有的區塊由這些來源補足 |
+
+指令由切點沿每一代的 previous 回走到第一代，推算描述的其餘欄位並收齊驗證會讀到的區塊，經 bundle 的完整驗證全驗之後才寫出。
+推算是主 repo 帳本模組的純函式，pinning 逐字 vendored。來源帳本位址與創世簽署者取自來源鏈的設定，讀法與服務相同（環境變數與
+`CONFIG_PATH` 指向的 yaml，`LEDGER_DB_ADDRESS` 必須是由信任根算出的位址）：以來源鏈部署時的設定執行指令，創世簽署者再與第一代
+檢查點的 signer set 比對。成功時印出來源帳本、代數與切點、目標簽署者、commitment 與區塊數。
+
+額外來源依目錄內容辨識排法：
+
+- 另一份 pinning 資料目錄（有 `ledger-blocks/` 或 `checkpoints/`）：讀法與主要來源相同；沒有這條鏈的檢查點庫時只讀區塊。
+- 治理簽署工具的資料目錄（有 `content-blocks/`）：讀 `content-blocks/` 與 `entry-blocks/` 兩個 Level 庫
+  （[open-4wd-signer.md 第 6.4 節](open-4wd-signer.md)）。
+- 區塊目錄：每塊一個 `<CID>.block` 檔，與下方 `--blocks-dir` 相同的排法。
+
+同時符合兩種資料目錄，或都不符合且目錄內沒有 `.block` 檔時，以 `source-unrecognized` 結束。
+
+步驟：
+
+1. 停止來源鏈的服務，把資料目錄整份複製到別處；作為額外來源的資料目錄同樣在停機後複製。LevelDB 沒有唯讀模式，開庫會更新目錄內的
+   `LOG`、`CURRENT`、`MANIFEST-*` 等檔案，所以指令只對副本執行；`--source-data-dir` 與設定的 `DATA_DIR` 是同一個目錄時以
+   `source-is-service-data-dir` 拒絕（兩邊都解開符號連結與 junction、取得檔案系統記錄的大小寫後比較；不存在或讀不到的一邊，
+   以絕對路徑參與比較）。
+2. 要封存的來源資料目錄不得先執行 `pnpm ledger:resync`：它清除檢查點庫與條目區塊（[§3.5](#35-帳本信任根上線順序重新同步與結束碼)）。
+3. 衝突隔離中的資料目錄照常讀得到各代本體與憑證，切點通常取衝突證據中的共同 previous。
+4. 執行指令。回報缺塊（結束碼 6）時，以 `--extra-source` 加入有這些區塊的目錄後重跑。
+5. 以 `pnpm ledger:rebirth-proof -- --verify <bundle.json>` 再驗一次；bundle 交給下方的 `pnpm ledger:genesis`，描述 JSON 隨公告供審閱。
+
+每次讀取與開庫都有 30 秒的時限。兩個輸出檔先寫成同目錄的暫存檔（`.<檔名>.<UUID>.tmp`），全部寫好之後才放到最終路徑；目標位置已有
+檔案、目錄或連結時以 `output-exists` 結束，不覆寫、不刪除那個項目。任何一步失敗都刪除這次建立的暫存檔並撤回已放好的輸出檔，指令
+失敗結束時不留下輸出檔；行程被中斷時目錄內可能留下暫存檔，可直接刪除。帶固定代碼的失敗印出
+`initial-checkpoint-proof-bundle: <代碼>: <訊息>`；結束碼 1 的失敗印出 `initial-checkpoint-proof-bundle: <訊息>`。結束碼如下：
+
+| 結束碼 | 代碼                                                                                                                                                      |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2      | `usage`（參數不合法）、`source-is-service-data-dir`                                                                                                       |
+| 3      | `config-invalid`（來源鏈的設定不合法）                                                                                                                    |
+| 4      | `source-missing`、`checkpoint-store-missing`、`source-unrecognized`、`source-locked`（服務仍在執行）、`source-open-failed`、`read-failed`、`read-timeout` |
+| 5      | `invalid-input`、`too-many-checkpoints`、`chain-broken`、`minimum-after-cut`、`invalid-block`、`genesis-signers-mismatch`                                 |
+| 6      | `blocks-missing`：每個缺的區塊印一行 `missing <kind> <CID>`                                                                                               |
+| 7      | `verification-failed`（收齊之後全驗不過）                                                                                                                 |
+| 8      | `output-exists`                                                                                                                                           |
+| 1      | 其他失敗（例如寫檔失敗）                                                                                                                                  |
+
+另有兩個模式：由描述與區塊目錄（每塊一個 `<CID>.block` 檔）組裝 bundle，以及獨立驗證 bundle；組裝同樣拒絕覆寫既有輸出：
 
 ```sh
 pnpm ledger:rebirth-proof -- --proof <proof.json> --blocks-dir <blocks-dir> --output <bundle.json>
 pnpm ledger:rebirth-proof -- --verify <bundle.json>
 ```
 
-驗證成功後設定 `GENESIS_INITIAL_CHECKPOINT_BUNDLE_PATH=<bundle.json>`，再執行 `pnpm ledger:genesis`。ordinary ceremony 必須省略該變數；兩種模式都要保存 public receipt；之後的步驟見 [§3.5](#35-帳本信任根上線順序重新同步與結束碼) 的兩段上線順序。
+這兩個模式參數不合法時以結束碼 2 結束，其餘失敗為 1。驗證成功後設定 `GENESIS_INITIAL_CHECKPOINT_BUNDLE_PATH=<bundle.json>`，再執行 `pnpm ledger:genesis`。ordinary ceremony 必須省略該變數；兩種模式都要保存 public receipt；之後的步驟見 [§3.5](#35-帳本信任根上線順序重新同步與結束碼) 的兩段上線順序。
 
 DMCA 案卷匯出須先停服務，或將 `DMCA_NOTICE_STORE` 指向 store 副本以避開 LevelDB 獨佔鎖；密碼只由環境變數提供：
 

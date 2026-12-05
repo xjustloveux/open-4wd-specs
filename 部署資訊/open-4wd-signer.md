@@ -189,7 +189,11 @@ halt 紀錄，不解除帳本的隔離，不得用它讓工具在原鏈上繼續
 
 1. 保留資料目錄，不要刪除或覆寫。
 2. 由衝突證據確認共同 previous、兩個候選檢查點與各自的簽署者，查明是否有同一把金鑰簽了兩份；這樣的金鑰不得進入新鏈的治理名單。
-3. 依 [資料系統.md §19](../資料系統.md) 鏈重生，切點取衝突證據中的共同 previous，或更早的良好檢查點；舊鏈封存。新部署值的
+3. 依 [資料系統.md §19](../資料系統.md) 鏈重生，切點取衝突證據中的共同 previous，或更早的良好檢查點；舊鏈封存。鏈重生的 bundle
+   由 pinning 的 `pnpm ledger:rebirth-proof` 從來源鏈 pinning 資料目錄的副本產生
+   （[open-4wd-pinning.md §3.4](open-4wd-pinning.md#34-genesis-one-shot-與維運腳本環境變數)），簽署工具的資料目錄可作為額外來源：
+   停掉常駐實例，把步驟 1 保留的資料目錄整份複製到別處，以 `--extra-source <副本>` 加入指令；指令讀副本的 `content-blocks/` 與
+   `entry-blocks/`，補足所需的內容塊與 log head 條目。要封存的資料目錄不執行 `resync`。新部署值的
    `chainGeneration` 加 1、`governanceSigners` 填新鏈的治理名單、`networkLabel` 沿用，帳本位址由這三者重新算出（主 repo 的
    `print:ledger-address -- --profile <name>` 印出算出的位址）。新鏈上簽署工具的部署與第一次啟動見第 6.9 節。
 

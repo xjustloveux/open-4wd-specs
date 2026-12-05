@@ -3702,6 +3702,15 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261205-01-鏈重生的bundle由來源鏈的資料目錄離線產生.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本",
+        "治理營運"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -7132,6 +7141,10 @@
       "to": "decisions/D-20261204-02-鏈重生後的帳本以來源檢查點證明為起算點經簽章鏈啟動.md"
     },
     {
+      "from": "decisions/D-20260814-19-鏈重生完整來源檢查點證明.md",
+      "to": "decisions/D-20261205-01-鏈重生的bundle由來源鏈的資料目錄離線產生.md"
+    },
+    {
       "from": "decisions/D-20260814-23-Ready提交驗證與倒數.md",
       "to": "decisions/D-20261118-02-房間的每車碰撞塊上限.md"
     },
@@ -9844,6 +9857,26 @@
       "to": "部署資訊/部署實際值與初始拓撲.md"
     },
     {
+      "from": "decisions/D-20261205-01-鏈重生的bundle由來源鏈的資料目錄離線產生.md",
+      "to": "decisions/D-20260814-19-鏈重生完整來源檢查點證明.md"
+    },
+    {
+      "from": "decisions/D-20261205-01-鏈重生的bundle由來源鏈的資料目錄離線產生.md",
+      "to": "程式參數/protocol.md"
+    },
+    {
+      "from": "decisions/D-20261205-01-鏈重生的bundle由來源鏈的資料目錄離線產生.md",
+      "to": "資料系統.md"
+    },
+    {
+      "from": "decisions/D-20261205-01-鏈重生的bundle由來源鏈的資料目錄離線產生.md",
+      "to": "部署資訊/open-4wd-pinning.md"
+    },
+    {
+      "from": "decisions/D-20261205-01-鏈重生的bundle由來源鏈的資料目錄離線產生.md",
+      "to": "部署資訊/open-4wd-signer.md"
+    },
+    {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20260428-01-初始企劃骨架與模組化規格基線.md"
     },
@@ -11582,6 +11615,10 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261204-02-鏈重生後的帳本以來源檢查點證明為起算點經簽章鏈啟動.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261205-01-鏈重生的bundle由來源鏈的資料目錄離線產生.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -13422,6 +13459,10 @@
     {
       "from": "程式參數/protocol.md",
       "to": "算式表.md"
+    },
+    {
+      "from": "程式參數/protocol.md",
+      "to": "資料系統.md"
     },
     {
       "from": "程式參數/protocol.md",
@@ -17801,6 +17842,10 @@
     },
     {
       "from": "部署資訊/open-4wd-pinning.md",
+      "to": "資料系統.md"
+    },
+    {
+      "from": "部署資訊/open-4wd-pinning.md",
       "to": "部署資訊.md"
     },
     {
@@ -17874,6 +17919,10 @@
     {
       "from": "部署資訊/open-4wd-signer.md",
       "to": "部署資訊.md"
+    },
+    {
+      "from": "部署資訊/open-4wd-signer.md",
+      "to": "部署資訊/open-4wd-pinning.md"
     },
     {
       "from": "部署資訊/open-4wd-signer.md",

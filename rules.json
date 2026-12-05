@@ -2340,7 +2340,7 @@
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 253
+          "line": 255
         },
         {
           "file": "程式架構/governance-signer.md",
@@ -3600,6 +3600,10 @@
       },
       "refs": [
         {
+          "file": "程式參數/protocol.md",
+          "line": 219
+        },
+        {
           "file": "程式架構/ledger-checkpoint.md",
           "line": 235
         },
@@ -4063,7 +4067,7 @@
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 253
+          "line": 255
         },
         {
           "file": "程式架構/governance-signer.md",
@@ -4103,7 +4107,7 @@
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
-          "line": 222
+          "line": 226
         }
       ]
     },
@@ -4391,7 +4395,7 @@
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
-          "line": 258
+          "line": 316
         },
         {
           "file": "部署資訊/部署實際值與初始拓撲.md",
@@ -4511,7 +4515,7 @@
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 219
+          "line": 221
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -4639,7 +4643,7 @@
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
-          "line": 280
+          "line": 338
         }
       ]
     },
@@ -4667,11 +4671,11 @@
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 220
+          "line": 222
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 221
+          "line": 223
         },
         {
           "file": "程式架構/governance-signer.md",
@@ -4823,7 +4827,7 @@
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
-          "line": 269
+          "line": 273
         }
       ]
     },
@@ -4863,7 +4867,7 @@
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
-          "line": 281
+          "line": 285
         }
       ]
     },
@@ -4939,11 +4943,11 @@
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
-          "line": 188
+          "line": 246
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
-          "line": 281
+          "line": 285
         },
         {
           "file": "部署資訊/部署實際值與初始拓撲.md",
@@ -5027,11 +5031,11 @@
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
-          "line": 210
+          "line": 268
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
-          "line": 294
+          "line": 298
         },
         {
           "file": "部署資訊/部署實際值與初始拓撲.md",
