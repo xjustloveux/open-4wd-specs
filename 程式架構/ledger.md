@@ -278,6 +278,7 @@ interface LedgerApi {
   getLatestLogHeads(): Promise<ReadonlyArray<CID>>; // 診斷／同步用完整 frontier；空帳本回 []
   onEvent(handler: (e: LedgerEvent) => void): Unsubscribe; // 同一事件以事件鍵去重，但仍可能重複、跨次送出不保證順序；訂閱者須冪等（ledger-checkpoint.md 〔LEDGER-R-049〕）
   getRecoveryStatus(): LedgerRecoveryStatus; // 自動復原狀態與定稿公告待送出的情形，供介面顯示（ledger-checkpoint.md §4.1）
+  countOwnUncoveredEntries(): Promise<number | null>; // 唯讀：已寫入 log、尚未被最新已採納檢查點涵蓋的自有條目數；帳本沒有開啟、log 不提供或查詢失敗時為 null
 }
 interface LedgerRecoveryStatus {
   phase: "idle" | "ingest-recovery" | "checkpoint-scan-retry";
@@ -321,6 +322,8 @@ interface LedgerPendingAnnouncementStatus {
 `pendingAnnouncement` 的資料來源是記憶體中的清單快照（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-040〕）。`lastErrorCode` 是最近一次的錯誤：`cut-full` 為公告因切面容量被拒，`announcement-backlog-full` 為清單已滿而新的定稿被拒，`certificate-unavailable` 為該本體的憑證在本機取不到，`send-failed` 為其他寫入或儲存失敗；清單已滿時前兩者可能交替出現，是否已滿以 `count` 判斷。清單非空而尚無任何一輪失敗時為 null；衝突隔離期間清單保留、欄位照常存在，沒有專屬代碼。
 
 `sync` 由持有檢查點同步請求端的組裝層（`createLedgerStack` 的同步監看，[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-118〕）提供，帳本原樣放進復原狀態、不依它改變任何行為；沒有設定以簽章鏈啟動的節點沒有這個欄位。`trustedBase` 非 null 表示節點以簽章鏈信任某一代為起點、還沒有以全量重算驗過任何一代（〔LEDGER-R-115〕），只供標示，不擋業務讀寫。`lastQuery.outcome` 的 `newer` 表示來源有本機鏈之後的有效各代，`base-unavailable` 表示本機讀不到比對所需的資料（本機的鏈，或最新一代之後生效的簽署者集合），`failed` 表示查詢本身失敗。`resyncRequired` 的代碼見 〔LEDGER-R-117〕；重試不會使這類失敗恢復。
+
+`countOwnUncoveredEntries` 計算清空本機帳本資料或重新啟動到較新一代時會一併清除、可能需要重新操作的自有條目（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-117〕、〔LEDGER-R-118〕）：檢查點切面內 `clock.id` 等於本機 Orbit identity 公鑰的條目，扣掉最新檢查點的邊界條目與已被涵蓋的條目；孤兒不在切面內，不計入。log 埠的 `countOwnUncoveredEntries?(): Promise<number>` 直接讀條目儲存、不占用 join 的走訪預算，切面內有條目讀不到或無法解碼時拋出，帳本層把拋出與 log 沒有提供這個方法都回成 null（無法確認），不回 0。只讀，不改動任何儲存。
 
 檢查點協定方法的型別與錯誤碼見 [interfaces.md §5](interfaces.md#5-ledger)；協定層的拒絕以帶 `code` 的 `CheckpointProtocolError` 回報；儲存與 log 的失敗原樣回傳，其中公告待送出清單已滿時是 `CheckpointAnnouncementBacklogError`（`code` 為 `announcement-backlog-full`）。規則見 [ledger-checkpoint.md §3](ledger-checkpoint.md)。`getCheckpointCertificate(cid)`（本機保存的憑證）與 `onCheckpointVotingChange(handler)`（待定稿索引改變通知）只在具體類 `Open4wdLedger` 上提供。
 

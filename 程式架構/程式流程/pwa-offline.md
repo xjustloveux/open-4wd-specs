@@ -35,7 +35,9 @@ stateDiagram-v2
     online_ready --> reconnecting
 ```
 
-每次轉移原子產生 `{ revision, onlineEpoch, phase, capabilities, failure }` snapshot。
+每次轉移原子產生 `{ revision, onlineEpoch, phase, capabilities, failure }` snapshot（失敗來自帳本
+啟動時另帶 `failureDetail`）；帳本的啟動與同步狀態另以 `ledgerStatus`、`ledgerRebase` 發布，不經
+這個 snapshot（[pwa-offline.md](../pwa-offline.md)）。
 `capabilitiesFor` 直接依 phase 與 service availability 推導：`locked` 只有 `identity` 為 true；
 `launching`、`local-ready`、`reconnecting` 開啟 onboarding、本機車庫、資產、UGC 編輯／匯入匯出
 與本機比賽；`online-ready` 再依各服務可用性開啟 ledger、發布、配對、房間、聊天、觀戰、TURN、

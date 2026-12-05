@@ -467,6 +467,7 @@ export interface Ledger {
   getLatestLogHeads(): Promise<ReadonlyArray<CID>>; // 診斷／同步用完整 frontier；空帳本回 []
   onEvent(handler: (event: LedgerEvent) => void): Unsubscribe;
   getRecoveryStatus(): LedgerRecoveryStatus; // 自動復原狀態（ingest recovery／啟動掃描重試）與定稿公告待送出的情形，供介面顯示
+  countOwnUncoveredEntries(): Promise<number | null>; // 唯讀：已寫入 log、尚未被最新已採納檢查點涵蓋的自有條目數；帳本沒有開啟或查詢失敗時為 null（ledger.md §11）
   proposeCheckpoint(): Promise<Result<CheckpointProposeOutcome>>; // 已鎖定回表內得票最多者（鎖定的是自己提出而索引未保留的本體時重送同一本體）；未鎖定依票數序覆核並投第一個通過者；無本體通過覆核時須為本輪指定提案者才產生新本體；quorum 1 直接定稿
   signCheckpoint(checkpointCid: CID): Promise<Result<CheckpointSignOutcome>>; // 覆核（便宜檢查後重算比對）並寫入投票事件
   finalizeCheckpoint(checkpointCid: CID): Promise<Result<CID>>; // 以待定稿表中的票組憑證定稿；成功＝本機已採納並推進邊界，定稿公告可能尚待送出；已是最新檢查點時冪等成功
@@ -573,6 +574,15 @@ export interface CheckpointVoteLockReleaseRequest {
 檢查點協定方法的失敗以 `CheckpointProtocolError`（`src/ledger`）回報，其 `code` 共 19 種：`reconciliation-pending`、`conflict`、`ingest-failure`、`lock-store-unavailable`、`state-unavailable`、`not-signer`、`not-designated`、`trigger-not-met`、`invalid-checkpoint`、`locked`、`self-equivocation`、`unknown-checkpoint`、`stale-previous`、`below-quorum`、`recompute-mismatch`、`not-stalled`、`stall-too-short`、`release-not-allowed`、`confirmation-mismatch`。各 code 的判定順序見 [ledger-checkpoint.md §3](ledger-checkpoint.md)；未開啟或待定稿索引尚未建立同樣回 `ingest-failure`。儲存或簽章等非協定失敗以一般 `Error` 回報。
 
 方法面 ＝ 完整 `LedgerApi` 中以介面層型別可表達的子集——比賽記錄查詢 ／`appendPreSigned` 等需實作層型別的方法屬 `src/ledger` 具體類（[ledger.md §11](ledger.md)）。
+
+組裝層 `createLedgerStack`（`src/bootstrap/ledger-stack.ts`）的選填 `rebaseHistory` 保存最近一次換到較新一代的時間（本機時鐘），同步監看據以判斷重新啟動的最短間隔；呼叫端每個世代建立新的 stack 時傳入同一個，省略時只記在該 stack 的記憶體裡（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-118〕）：
+
+```typescript
+interface LedgerStackRebaseHistory {
+  read(): number | null; // 最近一次換到較新一代的時間；沒有時為 null
+  record(at: number): void; // 記下這次換到較新一代的時間
+}
+```
 
 > `LedgerEvent` 事件目錄、`DerivedState` 完整巢狀結構（hot/cold、coldMatchPartitions、退役 / 信譽 / fork 血緣）皆以 [ledger-checkpoint.md §3·§4](ledger-checkpoint.md) 為權威，本介面不重列。`UGCMetadata.type` 為 per-type `open4wd_version` marker 模型（[版本規範.md B 軸](../版本規範.md)）；`forkLineage` 至多 2 層 `[parent, grandparent]`。
 
@@ -692,8 +702,15 @@ type RuntimeFailureKind =
   | 'physical-offline'
   | 'node-unavailable'
   | 'ledger-unavailable'
+  | 'ledger-needs-resync' // 本機帳本資料要清空後重新同步才能開庫
+  | 'ledger-conflict' // 其他節點提供兩條驗得過而互斥的鏈；清空本機資料不改變結果
   | 'signaling-unavailable'
   | 'unknown';
+
+interface RuntimeFailureDetail {
+  code: string; // 帳本啟動失敗的固定代碼
+  retryable: boolean; // false 時之後再連線結果相同，介面不提供重新連線
+}
 
 interface AppCapabilities {
   identity: boolean;
@@ -727,11 +744,83 @@ interface AppRuntimeSnapshot {
   phase: AppRuntimePhase;
   capabilities: Readonly<AppCapabilities>;
   failure: RuntimeFailureKind | null;
+  failureDetail?: Readonly<RuntimeFailureDetail>; // failure 來自帳本啟動失敗時才有
+}
+
+interface AppLedgerStatus {
+  phase: 'connecting' | 'recovering' | 'ready'; // 連線中（尚未開庫）／已開庫、業務狀態還讀不到／可讀
+  resyncRequired: string | null; // 執行中出現要清空才能恢復的失敗時的固定代碼
+  sync: AppLedgerSyncStatus | null; // 沒有設定以簽章鏈啟動時為 null
+}
+
+interface AppLedgerSyncStatus {
+  syncing: boolean; // 同步中（LedgerSyncStatus.trustedBase 非 null）
+  singleSource: boolean;
+  stale: boolean;
+  unresolved: boolean;
+  conflict: boolean;
+  behind: {
+    generations: number;
+    reason: LedgerSyncBehindReason | null; // 寬限內為 null
+    catchingUp: boolean; // 寬限內、正在追上
+    rebaseAdvised: boolean;
+  } | null;
+}
+
+interface AppLedgerRebaseState {
+  prompt: { count: number | null; blocked: boolean } | null; // 要玩家確認的更新提示；count 無法確認時為 null
+  inProgress: boolean; // 正在關閉世代並重新啟動到較新的一代
+  blocked: boolean; // 比賽或房間進行中，現在不能更新
+  resetting: 'clearing' | 'syncing' | null; // 設定頁清空本機帳本的進度
+}
+
+interface AppRuntime {
+  readonly snapshot: Signal<AppRuntimeSnapshot>; // Signal 為 Angular 的唯讀 signal（@angular/core）
+  readonly admissionActivity: Signal<LedgerAdmissionActivity>; // 定義見 src/interfaces/ledger.ts
+  readonly ledgerStatus: Signal<AppLedgerStatus | null>; // 沒有帳本的世代為 null；變動不遞增 revision
+  readonly ledgerRebase: Signal<AppLedgerRebaseState>;
+  reconnect(): Promise<boolean>;
+  cancelAdmissionWork(): Promise<void>;
+  rebaseLedgerNow(): Promise<boolean>; // 鎖定、強制本機、裝置離線、紙本備份驗證中、清空進行中、已在重新啟動中、比賽或房間中、外殼已釋放、連線失敗時為 false
+  deferLedgerRebase(): void; // 稍後
+}
+
+type LedgerResetUnavailableReason =
+  | 'locked'
+  | 'offline'
+  | 'unavailable'
+  | 'in-progress'
+  | 'operation-active'
+  | 'in-play';
+
+interface LedgerResetInspection {
+  ownUncoveredEntries: number | null; // 這個分頁沒有開著的帳本或讀不到時為 null
+  canReset: boolean;
+  reason: LedgerResetUnavailableReason | null;
+}
+
+type LedgerResetStage = 'close' | 'mark' | 'entries' | 'entry-metadata' | 'checkpoints' | 'finish';
+type LedgerResetProgress = 'clearing' | 'syncing';
+type LedgerResetResult =
+  | { status: 'resynced' }
+  | { status: 'cleared' } // 已清空，重新連線沒有成功
+  | { status: 'rejected'; reason: LedgerResetUnavailableReason | 'busy' } // busy＝另一個分頁持有帳本儲存
+  | { status: 'failed'; stage: LedgerResetStage };
+
+interface AppMaintenance {
+  clearUgcCache(): Promise<number | null>;
+  inspect(): Promise<AppMaintenanceSnapshot>; // 定義見 src/pages/contracts/tokens.ts
+  clearDownloadedTheme(themeId: string): Promise<number | null>;
+  inspectLedger(): Promise<LedgerResetInspection>;
+  resetLedger(onProgress?: (progress: LedgerResetProgress) => void): Promise<LedgerResetResult>;
 }
 ```
 
 snapshot 由 App Shell 唯一持有並原子發布；consumer 不得由連線布林值、route 或 phase 名稱重算
-能力。合法轉移與 fail-closed 規則見 [pwa-offline.md](pwa-offline.md)。
+能力。合法轉移與 fail-closed 規則見 [pwa-offline.md](pwa-offline.md)。`ledgerStatus` 與
+`ledgerRebase` 與 snapshot 分開發布，只供標示與落後處置，不改變能力旗標；各狀態的語意、落後處置與
+清空的範圍見 [pwa-offline.md](pwa-offline.md)。型別定義在 `src/bootstrap/runtime-state.ts` 與
+`src/pages/contracts/tokens.ts`。
 
 ## 8. 同版守門
 
