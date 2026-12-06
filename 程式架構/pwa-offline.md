@@ -51,7 +51,10 @@ service health 不明都 fail closed。型別見 [interfaces.md](interfaces.md)�
 這個代碼時延後判定，指紋驗證回「無法驗證」。
 
 等待沒有逾時。世代前進（登出、切換身分、裝置離線、開始紙本備份驗證、重新連線、清空本機帳本、
-dispose）時中止這次組裝：依序關閉帳本、傳輸棧與節點，之後的恢復通知不建立任何元件。強制本機
+dispose）時中止這次組裝：依序關閉帳本、傳輸棧與節點，之後的恢復通知不建立任何元件。中止信號一路傳到
+帳本 stack 的連線（`LedgerStack.connect(signal)`，[interfaces.md](interfaces.md) 第 5 節）：驗證明、以簽章鏈啟動或重新啟動的
+查詢、取狀態塊等等待隨即結束，已建立的資源依反向順序關閉後以中止原因拒絕。同一分頁的新世代等之前的世代完全關閉之後才
+開始（見下文帳本儲存的跨分頁持有），所以同一分頁不會同時開著兩組節點與帳本 stack。強制本機
 模式（`?runtime=local`）不建立帳本 stack；需要網路的測試模式（`?runtime=network`）在開庫時帳本仍在
 恢復中就讓這次身分嘗試失敗（`ledger-unavailable`），不等恢復；部署值沒有治理簽署者時不設定以簽章鏈啟動。
 
@@ -59,7 +62,8 @@ dispose）時中止這次組裝：依序關閉帳本、傳輸棧與節點，之�
 `ledger-conflict` 或 `ledger-unavailable`，`failureDetail` 記下該代碼與可否重試（分類表見
 〔LEDGER-R-114〕；來源檢查點證明的四個代碼與同一次頁面載入內的處置見 〔LEDGER-R-123〕）。
 不在分類表內的代碼（例如 `ledger-genesis-origin-corrupt`）不記細節，`failure` 為同一次啟動先記下的
-類別，沒有時為 `unknown`；失敗當下裝置沒有網路時 `failure` 為 `physical-offline`、不帶細節。
+類別，沒有時為 `unknown`；帳本儲存由另一個分頁持有而取不到時為 `ledger-held-elsewhere`、不帶細節（見下文
+帳本儲存的跨分頁持有）；失敗當下裝置沒有網路時 `failure` 為 `physical-offline`、不帶細節。
 `failureDetail` 隨 `failure` 一起轉移：進入 `local-ready` 時給了新的失敗
 類別就換成這次的細節，沒給時沿用目前的類別與細節（目前沒有失敗時類別為 `unknown`）；`reconnecting`
 保留目前的類別與細節，目前沒有失敗時取這次給的類別與細節（沒給類別時為 `unknown`）；其餘 phase
@@ -94,21 +98,21 @@ revision 都不變。
 
 ### 清空本機帳本並重新同步
 
-`AppMaintenance.resetLedger` 依序：關閉線上世代（啟動中時先中止該世代並等它收攤）→ 在帳本儲存的
-跨分頁獨占持有內清空（〔LEDGER-R-117〕 的 `resetLocalLedger`）→ 重新連線。清除範圍是整台裝置共用
-的帳本資料，不分身分：
+`AppMaintenance.resetLedger` 依序：關閉線上世代（啟動中時先中止該世代並等它收攤）→ 等本分頁的世代都
+釋放帳本儲存的持有 → 在帳本儲存的跨分頁獨占持有內清空（〔LEDGER-R-117〕 的 `resetLocalLedger`；持有的
+名稱與線上世代相同，見下文帳本儲存的跨分頁持有）→ 重新連線。清除範圍是整台裝置共用的帳本資料，不分身分：
 
 | 儲存 | 處置 |
 |---|---|
 | 條目 blockstore `open4wd/ledger/entries` | 清（先列完再逐筆刪） |
 | entry-integrity `open4wd/orbitdb/entry-integrity`（含不可信標記與寫入中紀錄） | 清 |
 | 檢查點庫 `open4wd-ledger-checkpoints:<chainId>`：各代本體、憑證、衝突證據、同步中標記、control、創世紀錄、重新啟動進行中紀錄 | 清（逐鍵刪除）；固定 Orbit id、投票鎖定與不認得的鍵保留 |
-| 統一 DB `open-4wd`（含 `ledger-admission-outbox`）、內容 blockstore 與 datastore、OrbitDB keystore 與 identities、`open4wd-keys`（身分、金鑰、車庫、收藏與封鎖）、設定、本機創作、UGC 快取、主題 | 不開、不清 |
+| 統一 DB `open-4wd`（含准入事件日誌 `ledger-admission-outbox`）、內容 blockstore 與 datastore、OrbitDB keystore 與 identities、`open4wd-keys`（身分、金鑰、車庫、收藏與封鎖）、設定、本機創作、UGC 快取、主題 | 不開、不清 |
 
 各儲存以自己的 API 逐一清除，不用 `indexedDB.deleteDatabase`。`chainId` 取自部署值的帳本位址，
-未設定位址時由信任根算出，與 stack 連線時相同。待送出紀錄保留，重新連線後照常送出；已寫入 log
-而尚未被檢查點涵蓋的自有條目隨條目清除（筆數見 `inspectLedger`）。清空成功時，尚未用掉的重新啟動
-要求與選過稍後的記錄一併作廢。
+未設定位址時由信任根算出，與 stack 連線時相同。准入事件日誌保留，重新連線後其中的待送出紀錄照常
+送出（第 5 節）；已寫入 log 而尚未被檢查點涵蓋的自有條目隨條目清除（筆數見 `inspectLedger`）。清空
+成功時，尚未用掉的重新啟動要求與選過稍後的記錄一併作廢。
 
 清空前的 `inspectLedger` 回傳尚未入帳的自有條目數（目前世代開著的帳本的
 `countOwnUncoveredEntries`；沒有開著的帳本或讀不到時為 null）、現在可否清空與原因。不能清空的
@@ -119,11 +123,39 @@ revision 都不變。
 `ledgerRebase.resetting` 發布，結束後回到 null。結果：`resynced`；`cleared`（已清空，重新連線沒有
 成功）；`rejected`；`failed` 帶失敗階段，維持本機模式、不重新連線。
 
-**跨分頁**：每個分頁的線上世代在建立帳本 stack 之前，以 Web Locks（`open4wd-ledger-storage`）取得
-共享持有，世代關閉後釋放；清空以 `ifAvailable` 取獨占持有，取不到時不清，照常重新連線並回報
-`busy`。別的分頁清空期間啟動的世代，等清空結束才建立 stack。瀏覽器不支援 Web Locks 時沒有這個
-判斷：照常啟動，清空無法辨識其他分頁。瀏覽器拒絕共享持有時，該分頁照常啟動而不持有；拒絕獨占
-持有時清空以 `failed`（階段 `mark`）結束，維持本機模式、不重新連線。
+清空在獨占持有內進行；取不到持有（另一個分頁的線上世代持有同一條鏈）時不清，照常重新連線並回報
+`busy`。
+
+### 帳本儲存的跨分頁持有
+
+同一個瀏覽器、同一網站來源的帳本儲存，每條鏈同一時間只由一個分頁開啟。線上世代在建立網路節點與
+帳本 stack 之前，以 Web Locks 名稱 `open4wd-ledger-storage:<chainId>` 用 `ifAvailable` 取得獨占持有，
+持有到這個世代關閉（帳本、傳輸棧與節點都關了）才釋放；啟動失敗、中止或過期的世代在收攤完成後釋放。
+`chainId` 的算法與清空相同（部署值的帳本位址，未設定時由信任根算出；部署值算不出鏈時為 `default`），
+清空也用同一個名稱，所以清空與任何分頁的線上世代互斥。取不到持有（另一個分頁持有，或另一個分頁
+正在清空）時不等待：這次啟動以 `ledger-held-elsewhere` 停在 `local-ready`，不建立節點與帳本，本機
+功能照常可用；橫幅說明帳本已在這個瀏覽器的另一個分頁開啟，並提供「在這裡使用」。
+
+同一分頁換世代時，新世代先等本分頁之前的世代全部關閉（含釋放持有），才建立節點並取得持有；之前的
+世代收到中止時，連線中的帳本 stack 也會隨即結束（見上文線上世代的組裝）。
+
+「在這裡使用」（`AppRuntime.takeOverLedger`）以交接取得持有後重新連線：先經 BroadcastChannel
+`open4wd-ledger-storage` 送出帶鏈範圍的釋放請求，再排隊等待持有；持有同一條鏈的分頁收到請求後立即
+關閉線上世代（比賽或房間進行中也一樣），收攤完成才釋放，交接方隨即取得。等待
+15 秒（`LEDGER_STORAGE_HANDOVER_TIMEOUT_MS`）仍未取得時才以 Web Locks 的 `steal`
+取走；被取走的分頁收到通知後立即關閉線上世代，以 `ledger-held-elsewhere` 停在本機模式。交接方這次
+啟動的世代被中止（登出、裝置離線、換世代、dispose）時，等待隨即結束、不取走；等待開始前已中止時
+不送出釋放請求。瀏覽器以中止以外的原因拒絕等待時，與拒絕持有的處理相同（見本節末段）。
+
+持有保護的是帳本 stack 連線時開啟的儲存：條目儲存、entry-integrity、檢查點庫與准入事件日誌。准入
+事件日誌所在的統一 DB 雖由其他元件開著連線，日誌的讀寫只經帳本 stack 連線時建立的實例。限制有兩項：
+以 `steal` 取走時，被取走的分頁在關完之前會與取走的分頁短暫同時開著上述儲存，主動讓出的交接沒有這段
+重疊；UGC 快取在外殼建立時開啟的內容區塊 `open4wd/ledger/blocks` 與 pin 資料 `open4wd/ledger/data`
+不在保護範圍內，這兩者以內容定址、重複寫入是冪等的，pin 與 LRU 記帳由每個分頁各自維護。
+
+瀏覽器不支援 Web Locks 時照常啟動，第一次啟動時在主控台警告一次、介面不顯示；這時無法確保帳本只在
+一個分頁開啟，清空也無法辨識其他分頁。瀏覽器拒絕持有請求時與不支援相同：不持有、照常啟動，只警告
+一次；拒絕清空的獨占持有時，清空以 `failed`（階段 `mark`）結束，維持本機模式、不重新連線。
 
 ## 1. PWA Manifest（四語系）
 
@@ -232,7 +264,7 @@ class OnlineStatusService {
 
 ## 4. 離線狀態 UI
 
-- **`OfflineBannerComponent`**：離線 ＝「離線模式 / 僅本地功能可用」常駐橫幅；恢復連線 ＝「連線已恢復」短暫提示後收（常駐 live region 容器內切換內容——SR 對動態插入節點播報不穩）。同一個橫幅也顯示帳本的啟動與同步狀態：由 snapshot、`ledgerStatus` 與 `ledgerRebase` 以純函式 `bannerStateOf` 導出，多個狀態同時成立時依固定優先順序取一個（高到低）：`locked` 不顯示 → 清空進度或重新啟動中（蓋過關閉世代時短暫出現的本機模式與重試鍵）→ `local-ready` 的失敗原因（`ledger-needs-resync` 附前往設定頁維護分類的連結；找不到來源、需要更新遊戲、來源無法驗證各有原因；`failureDetail.retryable` 為 false 時不提供重試，直接呼叫重試也不重新連線）→ `launching`／`reconnecting` 的帳本連線中與恢復中 → `online-ready` 依序為執行中需要重新同步（附連結）、恢復中、更新提示（落後原因、筆數或無法確認、立即更新與稍後；`blocked` 時停用立即更新並說明）、來源互斥、剛恢復完整連線、落後（正在追上或原因；選過稍後而仍建議更新時附立即更新鍵）、資料可能過時、同步中。來源互斥、落後（正在追上或原因）、過時與同步中是低調的標示樣式；選過稍後而附立即更新鍵的落後用警示樣式，從這個立即更新鍵開啟的確認框一律顯示筆數無法確認，不重新讀取筆數；單一來源與部分來源無法核對只放在可展開的詳細說明裡，不單獨成為橫幅。顯示原則見 [ui-frontend.md §6.1](ui-frontend.md#61-帳本同步狀態的顯示)。
+- **`OfflineBannerComponent`**：離線 ＝「離線模式 / 僅本地功能可用」常駐橫幅；恢復連線 ＝「連線已恢復」短暫提示後收（常駐 live region 容器內切換內容——SR 對動態插入節點播報不穩）。同一個橫幅也顯示帳本的啟動與同步狀態：由 snapshot、`ledgerStatus` 與 `ledgerRebase` 以純函式 `bannerStateOf` 導出，多個狀態同時成立時依固定優先順序取一個（高到低）：`locked` 不顯示 → 清空進度或重新啟動中（蓋過關閉世代時短暫出現的本機模式與重試鍵）→ `local-ready` 的失敗原因（`ledger-needs-resync` 附前往設定頁維護分類的連結；`ledger-held-elsewhere` 附「在這裡使用」、不提供重試；找不到來源、需要更新遊戲、來源無法驗證各有原因；`failureDetail.retryable` 為 false 時不提供重試，直接呼叫重試也不重新連線）→ `launching`／`reconnecting` 的帳本連線中與恢復中 → `online-ready` 依序為執行中需要重新同步（附連結）、恢復中、更新提示（落後原因、筆數或無法確認、立即更新與稍後；`blocked` 時停用立即更新並說明）、來源互斥、剛恢復完整連線、落後（正在追上或原因；選過稍後而仍建議更新時附立即更新鍵）、資料可能過時、同步中。來源互斥、落後（正在追上或原因）、過時與同步中是低調的標示樣式；選過稍後而附立即更新鍵的落後用警示樣式，從這個立即更新鍵開啟的確認框一律顯示筆數無法確認，不重新讀取筆數；單一來源與部分來源無法核對只放在可展開的詳細說明裡，不單獨成為橫幅。顯示原則見 [ui-frontend.md §6.1](ui-frontend.md#61-帳本同步狀態的顯示)。
 - **`RequireOnlineDirective`（`[o4RequireOnline]`）**：離線時加 `.offline-disabled` 灰化 ＋`aria-disabled`＋**capture 相位**攔截 click（掛在元件宿主上也擋得住內層 button 發射）＋toast「離線無法使用此功能」。套在需連線的操作（配對三鈕、UGC 評分、上鏈等）。
 
 ## 5. IndexedDB（原生 `indexedDB.open`）
@@ -250,7 +282,7 @@ db.createObjectStore("ugc-cache-meta", { keyPath: "cid" }); // §6 LRU
 db.createObjectStore("recent-teammates", { keyPath: "peerId" }); // 近 50 隊友 FIFO（chat-system.md）
 db.createObjectStore("blocklist", { keyPath: "peerId" }); // 個人封鎖清單（賽內機制.md §1.7；永不上鏈）
 db.createObjectStore("composed-vehicle-thumbnails", { keyPath: "cacheKey" });
-db.createObjectStore("ledger-admission-outbox", { keyPath: "cid" }); // 完整 sealed final entry
+db.createObjectStore("ledger-admission-outbox", { keyPath: "cid" }); // 准入事件日誌（鍵為 <chainId>:<紀錄 id>）
 db.createObjectStore("physics-manifest-receipts", { keyPath: "key" }); // 已驗 manifest receipt
 db.createObjectStore("inbox-snapshots", { keyPath: "id" }); // provider signed envelope 快照
 db.createObjectStore("inbox-read-markers", { keyPath: "id" }); // 本機已讀標記
@@ -261,11 +293,122 @@ db.createObjectStore("inbox-read-markers", { keyPath: "id" }); // 本機已讀�
 玩家收藏不新增 unified DB object store；它使用 `open4wd-keys` 的 sealed identity container
 `favorites` domain，避免未解鎖時洩漏社交偏好，詳見 [player-favorites.md](player-favorites.md)。
 
-`ledger-admission-outbox` 每列是 exact closed record：`cid / identity / entryBytes / parentHashes / createdAt / byteSize / state / broadcastAttempted / rejectionCode`。`entryBytes` 是已含頂層 proof、準備公開的 canonical final Orbit block，不是裸 event；不含私鑰。每次讀寫都重驗 record、entry bytes、CID、identity、parents 與 byte size；同 CID 唯一，上限 32 筆或 2 MiB，損毀 fail-closed。重啟先由 outbox 恢復 parent protection，再允許 checkpoint eviction；暫時失敗只以同一組 bytes／CID 重試，不得重新 `db.add`；被檢查點切面拒絕（`stale-parent`）時，依 [ledger-admission.md](ledger-admission.md) 〔LEDGER-R-109〕 以同一事件與目前 heads 重新建立條目、重付工作量，新列先持久化再刪舊列，每個寫入意圖最多 3 次；自己已提交、在本執行期成為孤兒的條目同樣重新建立。重新建立不改變本列格式。清空本機帳本資料與重新啟動到較新一代都不開統一 DB，待送出紀錄保留，重新連線後照常送出（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-117〕、〔LEDGER-R-118〕）。
+`ledger-admission-outbox` 存准入事件日誌：紀錄格式、狀態、名額、保留期與重送見本節末的准入事件日誌。
 
 schema version 為 `UNIFIED_DB_VERSION=1`，新建資料庫必須包含完整 12-store 名錄。程式不得自動 `deleteDatabase` 或靜默清資料；缺少必要 store 時 fail closed 並要求使用產品內明示的重設流程。`local-parts` 只存非 track 的本機測試資產；組裝車輛 loadout 的唯一權威是目前 profile 中 `open4wd-keys` 的 sealed `garage-loadouts` identity domain。pre-launch 期間若本機 schema 不相容，使用產品內明示重設，不匯入舊資料。
 
 **持久化**：onboarding 階段 `navigator.storage.persist()` 請求 persistent storage（防瀏覽器靜默清除）。UGC 本機分享保留新選擇 `standard`／`generous` 也必須確認 `navigator.storage.persisted() === true`；請求失敗或 API 不可用時不保存這次選擇。已載入的非 `off` 偏好可保持保存，但 persistence 未確認時額外 retention 休眠並顯示 `storage-not-persistent`。公開設定頁可顯示 raw usage，但 pre-runtime quota check 不得依舊固定 0.70 門檻發出貢獻警告；貢獻感知的清理與警告只屬已安裝 LRU authority 的 app runtime。
+
+### 准入事件日誌
+
+統一 DB 的 `ledger-admission-outbox` 是准入事件日誌：一般帳本寫入在提交前先記下事件內容，提交成功後保留到
+被檢查點涵蓋（[ledger-admission.md](ledger-admission.md) 〔LEDGER-R-109〕）。治理簽署工具以資料目錄的 Level
+儲存 `admission-outbox/` 承載同一套語意（[governance-signer.md](governance-signer.md)）。檢查點控制事件不經
+事件日誌。
+
+**紀錄格式**：每列是包裝 `{ chainId, cid, record }`，`cid` 是鍵 `<chainId>:<紀錄 id>`；列舉、名額、更新與
+刪除都只看目前這條鏈。`record` 是 exact closed record：`id / eventBytes / byteSize / createdAt / updatedAt /
+state / attempts / entryCid / rejectionCode`。`eventBytes` 是事件的正規 dag-cbor 編碼（不是條目），`id` 是它的
+SHA-256 十六進位，同一事件跨次嘗試不變；`entryCid` 是最近一次開始提交（或已提交）的條目 CID，從未開始提交
+時為 null。紀錄不存條目 bytes、parents 或 Orbit identity：每次嘗試都以當時 S 的極大元素重新 prepare、付
+Admission 工作量，並以目前的 Orbit identity seal（每個裝置、每條鏈固定一個，[ledger.md](ledger.md) 第 10 節），
+所以同一條鏈上由另一個身分留下的紀錄也以目前的身分送出。prepare 取得的 parent 保護持有到這次提交結束。
+每次讀寫都完整驗證欄位組合、`id` 與事件 bytes 相符、事件 bytes 重新編碼逐 byte 相同、條目 CID 正規，以及
+各狀態的必填欄位（`submitting` 與待涵蓋要有 `entryCid`，`permanent` 要有 `rejectionCode`）；損壞時拋錯，不
+修復也不丟棄。
+
+**狀態與轉換**：`pending` 是待送出（含先前暫時失敗者）；`submitting` 是最近一次嘗試已開始提交、結果尚未
+記下；`committed-awaiting-coverage`（待涵蓋）是已提交、尚未被檢查點涵蓋；`permanent` 是永久失敗或因保留期
+移出的紀錄。
+
+| 從 | 條件 | 到 |
+|---|---|---|
+| （新寫入） | 記入事件日誌（檢查名額） | `pending` |
+| `pending` | 封存完成、開始提交 | `submitting`（記下 `entryCid`，`attempts` 加 1） |
+| `submitting` | 提交成功 | 待涵蓋 |
+| `submitting` | `stale-parent`，重新建立未滿 3 次 | 就地以同一事件重新封存後提交（換成新的 `entryCid`） |
+| `submitting` | 暫時失敗，或重新建立已用完 | `pending`（保留 `entryCid`） |
+| `submitting` | 永久失敗 | `permanent` |
+| `pending`、`submitting` | 重送前發現 `entryCid` 已在 S | 待涵蓋，不重新建立 |
+| `pending`、`submitting` | 重送前發現 `entryCid` 已被涵蓋 | 移除，不重新建立 |
+| `pending`、`submitting` | 重送前發現自首次記下（`createdAt`）起超過保留期 | `permanent`（`retry-expired`） |
+| 任何狀態 | 移除已涵蓋紀錄的整理時 `entryCid` 已被涵蓋 | 移除 |
+| 待涵蓋 | 條目成為自有孤兒、以同一事件重新建立 | `pending` |
+| 待涵蓋 | 自轉入起超過保留期，而條目狀態無法判定 | `permanent`（`coverage-expired`） |
+| `permanent`（`coverage-expired`） | 條目成為自有孤兒、以同一事件重新建立（檢查名額） | `pending` |
+| `permanent` | 再次寫入同一事件 | 見下文同一事件再寫入 |
+
+新寫入在提交開始前失敗或被取消時移除紀錄，原因照樣回給呼叫端；背景重送在提交開始前被取消時，紀錄留在
+`pending` 等下一次觸發；提交開始後取消時活動狀態轉為 `uncertain`，紀錄留在 `submitting`，提交結果照常處理。
+
+**名額**在新增紀錄與 `permanent` 紀錄重新送出（回到 `pending`）時檢查，待送出與待涵蓋兩種名額都要放得下；
+`permanent` 紀錄回到待涵蓋時只檢查待涵蓋名額；其他狀態轉換不受名額限制，所以已提交的寫入一定記得下來。新增或
+重新送出的紀錄要同時符合：待送出（`pending` 加 `submitting`）加上這筆不超過 `LEDGER_ADMISSION_OUTBOX_MAX_ENTRIES`
+（32）筆與 `LEDGER_ADMISSION_OUTBOX_MAX_BYTES`（2 MiB）；待涵蓋紀錄未達 `LEDGER_ADMISSION_OUTBOX_AWAITING_COVERAGE_MAX_ENTRIES`
+（1,024）筆與 `LEDGER_ADMISSION_OUTBOX_AWAITING_COVERAGE_MAX_BYTES`（8 MiB）。因為待送出紀錄轉入待涵蓋不受名額限制，
+待涵蓋紀錄可能暫時超出上限。`permanent` 不計名額，只保留 `updatedAt` 最近的
+`LEDGER_ADMISSION_OUTBOX_PERMANENT_RETAINED`（16）筆，較舊者在同一次寫入內刪除。`permanent` 紀錄要回到待涵蓋時
+名額已滿就維持 `permanent`，照樣回條目 CID（條目已在 S，這次寫入確實完成）。
+
+**保留期** `LEDGER_ADMISSION_OUTBOX_RETRY_RETENTION_MS`（7 天）：
+
+- 待送出紀錄自首次記下起超過保留期時，重送輪把它轉為 `permanent`（`retry-expired`），活動狀態轉為
+  `permanent-reject` 並帶 `retryExpiredNotice`；這時取消會移除這筆紀錄。剛好 7 天的紀錄照常送出。
+- 待涵蓋紀錄的保留期自轉入待涵蓋起算（`updatedAt`，轉入之後不變動），只適用於條目狀態無法判定的紀錄：
+  - 條目已被涵蓋：移除。
+  - 條目仍在 S：不論多久都保留，之後採納的檢查點會涵蓋它或讓它成為孤兒。
+  - 條目是自有孤兒：不論多久都保留，並確保有一次以同一事件重新建立的工作；開庫重建時已是孤兒、事件日誌
+    仍有這筆紀錄的條目也一樣重新建立（〔LEDGER-R-109〕）。
+  - 條目狀態無法判定（例如本機已沒有這筆條目）：超過保留期時轉為 `permanent`（`coverage-expired`），釋放
+    待涵蓋名額並帶 `coverageExpiredNotice`。條目提交過，所以不轉 `permanent-reject`、不提供取消鍵。
+- 移除已涵蓋紀錄的整理在檢查點採納或邊界推進之後、以及開庫時執行：移除 `entryCid` 已被涵蓋的紀錄，不論
+  狀態；整理完成之後，這些條目才可被淘汰（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-047〕）。
+  其他重送輪只在逾期時移除條目已被涵蓋的待涵蓋紀錄。
+
+**同一事件再寫入**（事件 bytes 相同即同一筆紀錄；既有紀錄不覆寫，`createdAt` 與 `entryCid` 不變）：
+
+- 待涵蓋：回紀錄記下的條目 CID，不另外提交。
+- 待送出：前一次其實已提交（條目已在 S 或已被涵蓋）時回那筆條目 CID；否則回 `retry-pending`（原因碼
+  `already-pending`），不另做一次嘗試，也不計入重送退避。
+- `permanent`（`coverage-expired`）：回紀錄記下的條目 CID，不另外提交；條目是自有孤兒時照下一項重送。
+- 其他 `permanent`：當成新的一次嘗試，紀錄重設為 `pending`（兩種名額都要放得下）；提交開始前失敗或取消時
+  回到重設前的 `permanent` 狀態。
+
+**失敗分類**：
+
+- 永久失敗（既有永久碼與 `clock-mismatch`）：紀錄轉為 `permanent`，活動狀態轉為 `permanent-reject`；這一輪
+  繼續處理其他紀錄。
+- 個別失敗：原因只來自這筆事件本身，也就是 prepare 的准入檢查不通過（`event-not-admissible`）。這一筆留在
+  待送出、照樣計算保留期，這一輪繼續處理其他紀錄，輪末排退避讓它再試。
+- 整體性失敗：網路、帳本未開啟或未就緒、切面容量、名額、儲存失敗、挖礦逾時、重新建立用完等可能影響每一筆的
+  暫時失敗。停止這一輪並退避，每次觸發至多多付一次失敗的嘗試。
+
+**執行期重送**有三種觸發：每筆寫入處理之前、檢查點採納或邊界推進之後（孤兒交給寫入器之後，同時做移除
+已涵蓋紀錄的整理），以及退避計時器。三者與開庫還原都在寫入器同一個依序執行的流程內：多個觸發同時到達時
+合併成一輪，同一時間只有一輪，開庫還原不可重入。每一輪先整理待涵蓋紀錄，再依 `createdAt`（相同時依 `id`）
+逐筆送出待送出紀錄。退避沿用 `LEDGER_RECOVERY_RETRY_DELAYS_MS`（[../程式參數/protocol.md](../程式參數/protocol.md)，
+獨立計數）；寫入前與檢查點觸發不早於目前的退避間隔，但寫入前觸發在待送出名額已滿時不理會退避，計時器觸發
+不理會退避；一輪全部送完或沒有待送出紀錄時退避歸零，`close` 撤除計時器。開庫時先讀一次事件日誌（讀不出時
+開庫失敗），再把一輪不理會退避的還原排進流程後立即返回，開庫不等重送；這一輪在任何重送之前先做移除已涵蓋
+紀錄的整理，其中的讀取失敗只排退避。
+
+**延遲事件**：重送的事件 timestamp 與本機時鐘相差超過 `P2P_MESSAGE_TIMESTAMP_TOLERANCE_SEC`（30 秒）時照常
+送出，事件內容與 timestamp 不變；這次嘗試的活動狀態帶 `code` `delayed-event`，提交成功後帶 `delayedNotice`。
+
+**活動狀態與提示**：新寫入因名額被擋時活動狀態轉為 `outbox-full`，`code` 為 `outbox-pending-full`（待送出名額）
+或 `outbox-awaiting-coverage-full`（待涵蓋名額）；寫入流程結束後仍維持，每一輪重送結束時重新檢查名額：新增
+一筆已不會被擋就回到 `idle`，仍被擋而名額種類改變時更新 `code`。提示有 `delayedNotice`（較早記下的事件已
+補送）、`retryExpiredNotice`（待送出紀錄移出）與 `coverageExpiredNotice`（待涵蓋紀錄移出）三種，各自帶在之後
+每一次活動狀態裡，直到被同種的新提示取代，不同種類互不取代；同一輪重送內的同種提示累計筆數。帳本工作狀態
+元件以 `role="status"` 的非阻擋提示列顯示：延遲補送的提示 12 秒後自動收起，也可先關閉；兩種移出提示各自
+顯示到使用者關閉為止，文案中的天數由保留期換算。`outbox-full` 與其他失敗階段一樣以 `role="alert"` 顯示。
+
+**格式不符的紀錄**：讀到欄位組合不是目前格式的紀錄時，以固定代碼 `admission-outbox-unsupported-format`
+讓開庫失敗。上線前不做本機資料遷移（[專案生命週期.md](../專案生命週期.md)）；清空本機帳本保留事件日誌，
+所以處置是在瀏覽器清除本網站的資料，治理簽署工具則刪除資料目錄的 `admission-outbox/`。
+
+清空本機帳本資料與重新啟動到較新一代都不開統一 DB，事件日誌保留，重新連線後待送出紀錄照常送出
+（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-117〕、〔LEDGER-R-118〕）。
 
 ## 6. UGC 本地快取 LRU（Helia GC）
 

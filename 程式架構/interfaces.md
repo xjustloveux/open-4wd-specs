@@ -584,6 +584,8 @@ interface LedgerStackRebaseHistory {
 }
 ```
 
+`LedgerStack.connect(signal?: AbortSignal)` 在借用的儲存上建立一個線上世代並回傳帳本埠。`signal` 中止時，驗證明、以簽章鏈啟動或重新啟動的查詢、取狀態塊與 pin 等等待隨即結束，已建立的資源依反向順序關閉（log、准入事件日誌、檢查點庫、網路 IPFS），之後一律以中止原因拒絕，不改包成其他失敗代碼；stack 回到未連線狀態，之後可以照常 `shutdown()`。連線在寫入「已以創世為起點」紀錄之前也檢查中止，中止後不寫入。瀏覽器外殼把每次啟動的中止信號傳給它（[pwa-offline.md](pwa-offline.md) 的線上世代的組裝）。
+
 > `LedgerEvent` 事件目錄、`DerivedState` 完整巢狀結構（hot/cold、coldMatchPartitions、退役 / 信譽 / fork 血緣）皆以 [ledger-checkpoint.md §3·§4](ledger-checkpoint.md) 為權威，本介面不重列。`UGCMetadata.type` 為 per-type `open4wd_version` marker 模型（[版本規範.md B 軸](../版本規範.md)）；`forkLineage` 至多 2 層 `[parent, grandparent]`。
 
 ## 6. KeyManager
@@ -704,6 +706,7 @@ type RuntimeFailureKind =
   | 'ledger-unavailable'
   | 'ledger-needs-resync' // 本機帳本資料要清空後重新同步才能開庫
   | 'ledger-conflict' // 其他節點提供兩條驗得過而互斥的鏈；清空本機資料不改變結果
+  | 'ledger-held-elsewhere' // 帳本儲存由同一瀏覽器的另一個分頁持有（或已讓給另一個分頁），可「在這裡使用」
   | 'signaling-unavailable'
   | 'unknown';
 
@@ -776,13 +779,45 @@ interface AppLedgerRebaseState {
 
 interface AppRuntime {
   readonly snapshot: Signal<AppRuntimeSnapshot>; // Signal 為 Angular 的唯讀 signal（@angular/core）
-  readonly admissionActivity: Signal<LedgerAdmissionActivity>; // 定義見 src/interfaces/ledger.ts
+  readonly admissionActivity: Signal<LedgerAdmissionActivity>; // 定義見下方
   readonly ledgerStatus: Signal<AppLedgerStatus | null>; // 沒有帳本的世代為 null；變動不遞增 revision
   readonly ledgerRebase: Signal<AppLedgerRebaseState>;
   reconnect(): Promise<boolean>;
   cancelAdmissionWork(): Promise<void>;
+  takeOverLedger(): Promise<boolean>; // 「在這裡使用」：先請持有帳本的分頁釋放、逾時才取走，再重新連線；已在線上、鎖定、強制本機、裝置離線、紙本備份驗證中、清空進行中或連線失敗時為 false；啟動進行中時等它結束，回傳是否在線上
   rebaseLedgerNow(): Promise<boolean>; // 鎖定、強制本機、裝置離線、紙本備份驗證中、清空進行中、已在重新啟動中、比賽或房間中、外殼已釋放、連線失敗時為 false
   deferLedgerRebase(): void; // 稍後
+}
+
+// 本機帳本寫入的活動狀態（src/interfaces/ledger.ts）；不含原始錯誤或事件內容，可直接呈現在全域介面
+type LedgerAdmissionPhase =
+  | 'idle'
+  | 'queued'
+  | 'preparing'
+  | 'mining'
+  | 'sealing'
+  | 'submitting'
+  | 'retry-pending'
+  | 'permanent-reject'
+  | 'uncertain'
+  | 'outbox-full'; // 准入事件日誌名額已滿，新寫入被拒；code 為 outbox-pending-full 或 outbox-awaiting-coverage-full
+
+interface LedgerAdmissionNotice {
+  kind: 'delayed-event' | 'retry-expired' | 'coverage-expired';
+  sequence: number; // 寫入器內遞增的序號；介面以它分辨新提示與已關閉的提示
+  count: number; // 同一輪重送內同種提示涵蓋的紀錄筆數
+}
+
+interface LedgerAdmissionActivity {
+  phase: LedgerAdmissionPhase;
+  queued: number;
+  startedAt: number | null;
+  cid: string | null;
+  canCancel: boolean;
+  code: string | null; // 例如 stale-parent、already-pending、retry-expired、delayed-event 與 outbox-full 的名額種類
+  delayedNotice?: LedgerAdmissionNotice; // 較早記下的事件已照常補送；之後每次活動狀態都帶著，直到同種的新提示取代
+  retryExpiredNotice?: LedgerAdmissionNotice; // 待送出紀錄超過保留期、移出重送清單；保留方式同上
+  coverageExpiredNotice?: LedgerAdmissionNotice; // 待涵蓋紀錄超過保留期仍無法確認涵蓋、停止追蹤；保留方式同上，與上一欄互不取代
 }
 
 type LedgerResetUnavailableReason =

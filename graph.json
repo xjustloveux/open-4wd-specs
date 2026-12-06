@@ -3729,6 +3729,23 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261206-03-准入事件日誌與一般重開路徑的保留至涵蓋.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261206-04-帳本儲存每條鏈由一個分頁獨占持有.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本",
+        "前端主題"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -6615,6 +6632,10 @@
       "to": "decisions/D-20261124-04-條目有效性以檢查點切面與確定性時鐘判定.md"
     },
     {
+      "from": "decisions/D-20260719-01-LedgerAdmission-v1.md",
+      "to": "decisions/D-20261206-03-准入事件日誌與一般重開路徑的保留至涵蓋.md"
+    },
+    {
       "from": "decisions/D-20260720-01-pinning架構A-prime.md",
       "to": "decisions/D-20260721-01-pinning-quorum-follow.md"
     },
@@ -9384,6 +9405,10 @@
     },
     {
       "from": "decisions/D-20261124-04-條目有效性以檢查點切面與確定性時鐘判定.md",
+      "to": "decisions/D-20261206-03-准入事件日誌與一般重開路徑的保留至涵蓋.md"
+    },
+    {
+      "from": "decisions/D-20261124-04-條目有效性以檢查點切面與確定性時鐘判定.md",
       "to": "程式架構/ledger-admission.md"
     },
     {
@@ -9944,6 +9969,10 @@
     },
     {
       "from": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md",
+      "to": "decisions/D-20261206-04-帳本儲存每條鏈由一個分頁獨占持有.md"
+    },
+    {
+      "from": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md",
       "to": "程式架構/interfaces.md"
     },
     {
@@ -9969,6 +9998,62 @@
     {
       "from": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md",
       "to": "遊戲機制.md"
+    },
+    {
+      "from": "decisions/D-20261206-03-准入事件日誌與一般重開路徑的保留至涵蓋.md",
+      "to": "decisions/D-20260719-01-LedgerAdmission-v1.md"
+    },
+    {
+      "from": "decisions/D-20261206-03-准入事件日誌與一般重開路徑的保留至涵蓋.md",
+      "to": "decisions/D-20261124-04-條目有效性以檢查點切面與確定性時鐘判定.md"
+    },
+    {
+      "from": "decisions/D-20261206-03-准入事件日誌與一般重開路徑的保留至涵蓋.md",
+      "to": "decisions/D-20261124-05-以簽章鏈從最新檢查點啟動.md"
+    },
+    {
+      "from": "decisions/D-20261206-03-准入事件日誌與一般重開路徑的保留至涵蓋.md",
+      "to": "程式參數/protocol.md"
+    },
+    {
+      "from": "decisions/D-20261206-03-准入事件日誌與一般重開路徑的保留至涵蓋.md",
+      "to": "程式架構/interfaces.md"
+    },
+    {
+      "from": "decisions/D-20261206-03-准入事件日誌與一般重開路徑的保留至涵蓋.md",
+      "to": "程式架構/ledger-admission.md"
+    },
+    {
+      "from": "decisions/D-20261206-03-准入事件日誌與一般重開路徑的保留至涵蓋.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261206-03-准入事件日誌與一般重開路徑的保留至涵蓋.md",
+      "to": "程式架構/ledger.md"
+    },
+    {
+      "from": "decisions/D-20261206-03-准入事件日誌與一般重開路徑的保留至涵蓋.md",
+      "to": "程式架構/pwa-offline.md"
+    },
+    {
+      "from": "decisions/D-20261206-04-帳本儲存每條鏈由一個分頁獨占持有.md",
+      "to": "decisions/D-20261206-01-瀏覽器在帳本業務狀態可讀之前留在啟動階段.md"
+    },
+    {
+      "from": "decisions/D-20261206-04-帳本儲存每條鏈由一個分頁獨占持有.md",
+      "to": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md"
+    },
+    {
+      "from": "decisions/D-20261206-04-帳本儲存每條鏈由一個分頁獨占持有.md",
+      "to": "程式架構/interfaces.md"
+    },
+    {
+      "from": "decisions/D-20261206-04-帳本儲存每條鏈由一個分頁獨占持有.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261206-04-帳本儲存每條鏈由一個分頁獨占持有.md",
+      "to": "程式架構/pwa-offline.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -11721,6 +11806,14 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261206-03-准入事件日誌與一般重開路徑的保留至涵蓋.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261206-04-帳本儲存每條鏈由一個分頁獨占持有.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -13548,6 +13641,10 @@
     },
     {
       "from": "程式參數/protocol.md",
+      "to": "程式架構/pwa-offline.md"
+    },
+    {
+      "from": "程式參數/protocol.md",
       "to": "程式架構/reputation.md"
     },
     {
@@ -14392,6 +14489,10 @@
     },
     {
       "from": "程式架構/governance-signer.md",
+      "to": "程式架構/pwa-offline.md"
+    },
+    {
+      "from": "程式架構/governance-signer.md",
       "to": "程式架構/toolchain.md"
     },
     {
@@ -14585,6 +14686,10 @@
     {
       "from": "程式架構/ledger-admission.md",
       "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "程式架構/ledger-admission.md",
+      "to": "程式架構/pwa-offline.md"
     },
     {
       "from": "程式架構/ledger-admission.md",
@@ -15360,6 +15465,10 @@
     },
     {
       "from": "程式架構/pwa-offline.md",
+      "to": "專案生命週期.md"
+    },
+    {
+      "from": "程式架構/pwa-offline.md",
       "to": "建模參數.md"
     },
     {
@@ -15373,6 +15482,14 @@
     {
       "from": "程式架構/pwa-offline.md",
       "to": "版本規範.md"
+    },
+    {
+      "from": "程式架構/pwa-offline.md",
+      "to": "程式參數/protocol.md"
+    },
+    {
+      "from": "程式架構/pwa-offline.md",
+      "to": "程式架構/governance-signer.md"
     },
     {
       "from": "程式架構/pwa-offline.md",
