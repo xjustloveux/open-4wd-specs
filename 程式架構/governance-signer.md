@@ -48,7 +48,7 @@ tools/governance-signer/
 | `LedgerIpfs`               | Level blockstore 兩個（內容、條目）加 `@helia/bitswap` 宿主；pins 以記憶體記帳、不跑 GC            |
 | `CheckpointControlStorage` | `classic-level` 加序列佇列內的 compare-and-swap；`get` 只把 NOT_FOUND 視為缺值，其他錯誤照拋       |
 | 投票鎖定紀錄               | 重用 `createCheckpointVoteLockStore`，底層為上列 control storage                                   |
-| 准入 outbox                | 持久 Level 版，語意與瀏覽器 IndexedDB 版相同                                                       |
+| 准入事件日誌（outbox）     | 持久 Level 版，語意與瀏覽器 IndexedDB 版相同（[pwa-offline.md](pwa-offline.md) 第 5 節）           |
 | 准入計算器                 | 行程內計算，重用 `searchAdmissionNonceBatch`，以 `setImmediate` 分段讓出                            |
 | Orbit                      | 明確 `directory: <資料目錄>/orbitdb`；固定 `orbitId` 由 `createLedgerStack` 取得，node 埠只轉交（第 6 節） |
 | libp2p                     | 重用 `buildNodeOptions`；transports 為 WebSockets 與 circuit relay 撥出，listen 由設定決定（預設空） |
@@ -248,7 +248,7 @@ ingest failure）；之後連續 `SIGNER_SYNC_QUIET_MS` 毫秒 heads、最新檢
   範圍，之後要求逐字確認 `resync <chainId>`；非 TTY 時以 `--confirm` 帶入，缺少或不符回 5、不動任何資料。
 - 清除：條目區塊、`orbitdb/entry-integrity`，以及該鏈 checkpoint control storage 內的 control（含公告待送出清單）、各代本體與憑證、
   衝突證據、同步中標記、「已以創世為起點」與「重新啟動進行中」紀錄，順序與中斷後的收斂見 〔LEDGER-R-117〕。
-- 不碰：治理金鑰、`libp2p.key`、`halt.json`、固定 Orbit id、投票鎖定紀錄、`orbitdb/keystore`、內容區塊與待送出紀錄。投票鎖定留著，
+- 不碰：治理金鑰、`libp2p.key`、`halt.json`、固定 Orbit id、投票鎖定紀錄、`orbitdb/keystore`、內容區塊與准入事件日誌。投票鎖定留著，
   避免重新同步之後對同一個 previous 再投另一個本體。
 - 完成回 0 並印出清掉的條目數、檢查點庫鍵數與保留的鍵數。清空途中失敗回 4：資料目錄留有「清空進行中」紀錄，`run` 拒絕開庫
   （`ledger-local-reset-incomplete`），排除原因後重跑 `resync` 即可完成。

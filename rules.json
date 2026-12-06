@@ -2149,11 +2149,11 @@
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 188
+          "line": 191
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 190
+          "line": 193
         },
         {
           "file": "程式架構/governance-signer.md",
@@ -2340,7 +2340,7 @@
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 255
+          "line": 258
         },
         {
           "file": "程式架構/governance-signer.md",
@@ -2424,7 +2424,7 @@
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 175
+          "line": 178
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -2503,12 +2503,28 @@
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
         "line": 247,
-        "excerpt": "- quota eviction 只刪 finalized-checkpoint-covered entry，且呼叫專屬 entry blockstore 的真"
+        "excerpt": "- quota eviction 只刪兩類條目，且呼叫專屬 entry blockstore 的真 `delete`：(1) 被最新已採納檢查點涵蓋（不含邊界 "
       },
       "refs": [
         {
+          "file": "程式參數/protocol.md",
+          "line": 173
+        },
+        {
+          "file": "程式架構/ledger-admission.md",
+          "line": 165
+        },
+        {
           "file": "程式架構/ledger-checkpoint.md",
           "line": 248
+        },
+        {
+          "file": "程式架構/ledger.md",
+          "line": 215
+        },
+        {
+          "file": "程式架構/pwa-offline.md",
+          "line": 365
         }
       ]
     },
@@ -3605,7 +3621,7 @@
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 219
+          "line": 222
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -4018,12 +4034,12 @@
       "anchor": {
         "file": "程式架構/ledger-admission.md",
         "line": 165,
-        "excerpt": "**被切面拒絕的本機寫入以同一事件重新建立**：本機提交以 `stale-parent` 被拒時，寫入器從待送出紀錄的 `entryBytes` 解出原事件（事"
+        "excerpt": "**被切面拒絕的本機寫入以同一事件重新建立**：一般寫入先記入准入事件日誌（紀錄存事件內容、以鏈為範圍，格式、狀態與名額見 [pwa-offline.md](p"
       },
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 168
+          "line": 171
         },
         {
           "file": "程式架構/governance-signer.md",
@@ -4032,6 +4048,10 @@
         {
           "file": "程式架構/ledger-checkpoint.md",
           "line": 223
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 247
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -4047,7 +4067,11 @@
         },
         {
           "file": "程式架構/pwa-offline.md",
-          "line": 264
+          "line": 305
+        },
+        {
+          "file": "程式架構/pwa-offline.md",
+          "line": 361
         }
       ]
     },
@@ -4071,7 +4095,7 @@
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 255
+          "line": 258
         },
         {
           "file": "程式架構/governance-signer.md",
@@ -4187,11 +4211,11 @@
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 197
+          "line": 200
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 200
+          "line": 203
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -4231,15 +4255,15 @@
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 204
+          "line": 207
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 211
+          "line": 214
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 216
+          "line": 219
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -4295,15 +4319,15 @@
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 209
+          "line": 212
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 216
+          "line": 219
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 217
+          "line": 220
         },
         {
           "file": "程式架構/governance-signer.md",
@@ -4403,7 +4427,7 @@
         },
         {
           "file": "程式架構/pwa-offline.md",
-          "line": 60
+          "line": 63
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
@@ -4503,31 +4527,31 @@
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 171
+          "line": 174
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 175
+          "line": 178
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 195
+          "line": 198
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 196
+          "line": 199
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 204
+          "line": 207
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 213
+          "line": 216
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 221
+          "line": 224
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -4663,11 +4687,11 @@
         },
         {
           "file": "程式架構/pwa-offline.md",
-          "line": 98
+          "line": 102
         },
         {
           "file": "程式架構/pwa-offline.md",
-          "line": 264
+          "line": 411
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
@@ -4695,15 +4719,15 @@
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 206
+          "line": 209
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 222
+          "line": 225
         },
         {
           "file": "程式參數/protocol.md",
-          "line": 223
+          "line": 226
         },
         {
           "file": "程式架構/governance-signer.md",
@@ -4783,11 +4807,11 @@
         },
         {
           "file": "程式架構/pwa-offline.md",
-          "line": 78
+          "line": 82
         },
         {
           "file": "程式架構/pwa-offline.md",
-          "line": 264
+          "line": 411
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -5031,7 +5055,7 @@
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 218
+          "line": 221
         },
         {
           "file": "程式架構/governance-signer.md",
@@ -5083,7 +5107,7 @@
         },
         {
           "file": "程式架構/pwa-offline.md",
-          "line": 60
+          "line": 63
         },
         {
           "file": "資料系統.md",
