@@ -86,8 +86,8 @@ revision 都不變。
 |---|---|
 | 帳本沒有建議重新啟動（`behind.rebaseAdvised` 不為 true，或業務狀態不可讀） | 不處置，收起提示 |
 | 比賽（含本機賽事工作階段）或房間進行中 | 延後到下一次讀取再判斷 |
-| 尚未入帳的自有條目數為 0 | 自動：關閉線上世代、要求下一個 stack 重新啟動、重新連線；期間 `inProgress` 為 true |
-| 條目數大於 0 或無法確認 | 提示 `prompt: { count, blocked }`，由玩家選擇立即更新（`rebaseLedgerNow`）或稍後（`deferLedgerRebase`） |
+| 尚未入帳的自有條目數（`countOwnUncoveredEntries`）為 0，或條目數確認得到而其中無法自動以同一事件重新送出的筆數（`countOwnUnrebuildableEntries`）為 0 | 自動：關閉線上世代、要求下一個 stack 重新啟動、重新連線；期間 `inProgress` 為 true；重新啟動後准入事件日誌依第 5 節處置指向這些條目的紀錄：事件鍵已在涵蓋依據集合內的移除，其餘以同一事件重新送出 |
+| 其餘（有無法自動重新送出的條目，或任一筆數無法確認） | 提示 `prompt: { count, blocked }`，由玩家選擇立即更新（`rebaseLedgerNow`）或稍後（`deferLedgerRebase`）；`count` 是尚未入帳的自有條目數，無法自動重新送出的筆數無法確認時為 null |
 
 同一次落後只處置一次。玩家選擇稍後時，記下落後當時其他節點最新一代的 CID：之後同一個 CID 不
 提示，換世代後新世代的同步比對還沒有結論、或仍落後在同一代時也一樣；出現不同的 CID、同步比對
@@ -111,7 +111,7 @@ revision 都不變。
 
 各儲存以自己的 API 逐一清除，不用 `indexedDB.deleteDatabase`。`chainId` 取自部署值的帳本位址，
 未設定位址時由信任根算出，與 stack 連線時相同。准入事件日誌保留，重新連線後其中的待送出紀錄照常
-送出（第 5 節）；已寫入 log 而尚未被檢查點涵蓋的自有條目隨條目清除（筆數見 `inspectLedger`）。清空
+送出（第 5 節）；已寫入 log 而尚未被檢查點涵蓋的自有條目隨條目清除（筆數見 `inspectLedger`），事件日誌裡指向它們的待涵蓋紀錄在重新連線、涵蓋依據到位後移除或以同一事件重新送出（第 5 節）。清空
 成功時，尚未用掉的重新啟動要求與選過稍後的記錄一併作廢。
 
 清空前的 `inspectLedger` 回傳尚未入帳的自有條目數（目前世代開著的帳本的
@@ -139,13 +139,26 @@ revision 都不變。
 同一分頁換世代時，新世代先等本分頁之前的世代全部關閉（含釋放持有），才建立節點並取得持有；之前的
 世代收到中止時，連線中的帳本 stack 也會隨即結束（見上文線上世代的組裝）。
 
-「在這裡使用」（`AppRuntime.takeOverLedger`）以交接取得持有後重新連線：先經 BroadcastChannel
-`open4wd-ledger-storage` 送出帶鏈範圍的釋放請求，再排隊等待持有；持有同一條鏈的分頁收到請求後立即
-關閉線上世代（比賽或房間進行中也一樣），收攤完成才釋放，交接方隨即取得。等待
-15 秒（`LEDGER_STORAGE_HANDOVER_TIMEOUT_MS`）仍未取得時才以 Web Locks 的 `steal`
-取走；被取走的分頁收到通知後立即關閉線上世代，以 `ledger-held-elsewhere` 停在本機模式。交接方這次
+「在這裡使用」（`AppRuntime.takeOverLedger(options?)`）以交接取得持有後重新連線：先經 BroadcastChannel
+`open4wd-ledger-storage` 送出釋放請求 `{ type: 'release-request', scope, requestId, confirmed }`（`scope` 為鏈範圍，
+`requestId` 為這次請求的隨機 UUID，`confirmed` 只有值為 `true` 時才算確認），再排隊等待持有。持有同一條鏈的分頁
+在收到請求的同一個同步回呼內判定：目前世代正在比賽（含本機賽事工作階段）或房間中、而請求未經確認時，以同一個
+`requestId` 回覆 `{ type: 'holder-busy', scope, requestId }`，不讓出；其餘情形立即關閉線上世代，收攤完成才釋放，
+交接方隨即取得。判定與讓出在同一個回呼內完成，兩者之間不會開始比賽。格式不符的訊息一律忽略。交接方只採用
+`scope` 與 `requestId` 都相符的忙碌回覆：收到時結束等待、撤回排隊、不取走，結果為 `holder-busy`；在逾時之後才到
+的忙碌回覆不採用。等待 15 秒（`LEDGER_STORAGE_HANDOVER_TIMEOUT_MS`）仍未取得、也沒有收到忙碌回覆時，才以
+Web Locks 的 `steal` 取走；被取走的分頁收到通知後立即關閉線上世代，以 `ledger-held-elsewhere` 停在本機模式。交接方這次
 啟動的世代被中止（登出、裝置離線、換世代、dispose）時，等待隨即結束、不取走；等待開始前已中止時
 不送出釋放請求。瀏覽器以中止以外的原因拒絕等待時，與拒絕持有的處理相同（見本節末段）。
+
+`takeOverLedger` 的結果 `LedgerTakeOverOutcome`：`online`（重新連線後回到線上）、`holder-busy`（持有的分頁回覆
+忙碌，停在本機模式）、`not-online`（不在本機模式、鎖定、強制本機、裝置離線、紙本備份驗證中、清空進行中、這次啟動被
+中止或連線失敗）。橫幅的「在這裡使用」先送未經確認的請求；得到 `holder-busy` 時開啟確認框（`o4-modal`），標題為
+「另一個分頁正在比賽或房間中，仍要在這裡使用？」，內文說明會中斷另一個分頁的比賽或房間、那個分頁改以本機
+模式運作。按「仍要在這裡使用」時，確認框開啟當下的 snapshot revision 仍相同才以 `{ confirmed: true }` 再送
+一次，持有的分頁一律讓出；revision 已變時不送。確認框開著期間狀態離開「帳本由另一個分頁持有」或 revision
+改變（登出、離線、換世代）時自動關閉、不送出。確認框關閉（取消、確認或自動關閉）後焦點回到「在這裡使用」
+（按鈕仍在時）；交接以 `online` 以外的結果結束而沒有開確認框時，只在焦點落空時才移回該按鈕。
 
 持有保護的是帳本 stack 連線時開啟的儲存：條目儲存、entry-integrity、檢查點庫與准入事件日誌。准入
 事件日誌所在的統一 DB 雖由其他元件開著連線，日誌的讀寫只經帳本 stack 連線時建立的實例。限制有兩項：
@@ -318,8 +331,8 @@ Admission 工作量，並以目前的 Orbit identity seal（每個裝置、每�
 修復也不丟棄。
 
 **狀態與轉換**：`pending` 是待送出（含先前暫時失敗者）；`submitting` 是最近一次嘗試已開始提交、結果尚未
-記下；`committed-awaiting-coverage`（待涵蓋）是已提交、尚未被檢查點涵蓋；`permanent` 是永久失敗或因保留期
-移出的紀錄。
+記下；`committed-awaiting-coverage`（待涵蓋）是已提交、尚未被檢查點涵蓋；`permanent` 是永久失敗、因保留期
+移出（`retry-expired`），或已無法自動確認或重新送出（`event-expired`）的紀錄。
 
 | 從 | 條件 | 到 |
 |---|---|---|
@@ -330,12 +343,16 @@ Admission 工作量，並以目前的 Orbit identity seal（每個裝置、每�
 | `submitting` | 暫時失敗，或重新建立已用完 | `pending`（保留 `entryCid`） |
 | `submitting` | 永久失敗 | `permanent` |
 | `pending`、`submitting` | 重送前發現 `entryCid` 已在 S | 待涵蓋，不重新建立 |
-| `pending`、`submitting` | 重送前發現 `entryCid` 已被涵蓋 | 移除，不重新建立 |
+| `pending`、`submitting` | 重送前發現 `entryCid` 已被涵蓋 | 依下文「涵蓋依據」的已涵蓋處置：移除、`permanent`（`event-expired`），或轉為待涵蓋等目前這一代的依據 |
+| `pending`、`submitting` | 重送前條目不在 S、依據到位且事件鍵在依據的集合內 | 移除，不送出 |
+| `pending`、`submitting` | 重送前事件已低於推算的年齡下限 | `permanent`（`event-expired`） |
 | `pending`、`submitting` | 重送前發現自首次記下（`createdAt`）起超過保留期 | `permanent`（`retry-expired`） |
-| 任何狀態 | 移除已涵蓋紀錄的整理時 `entryCid` 已被涵蓋 | 移除 |
-| 待涵蓋 | 條目成為自有孤兒、以同一事件重新建立 | `pending` |
-| 待涵蓋 | 自轉入起超過保留期，而條目狀態無法判定 | `permanent`（`coverage-expired`） |
-| `permanent`（`coverage-expired`） | 條目成為自有孤兒、以同一事件重新建立（檢查名額） | `pending` |
+| `permanent` | 移除已涵蓋紀錄的整理時 `entryCid` 已被涵蓋 | 移除 |
+| 其他狀態 | 移除已涵蓋紀錄的整理時 `entryCid` 已被涵蓋 | 依下文「涵蓋依據」的已涵蓋處置 |
+| 待涵蓋 | 條目成為自有孤兒、以同一事件重新建立 | `pending`（`createdAt` 重設） |
+| 待涵蓋 | 條目不在本機、依據到位、事件鍵不在集合內且事件未低於推算的年齡下限 | `pending`（`createdAt` 重設；受重建保留名額限制） |
+| 待涵蓋 | 事件鍵在依據的集合內（條目為孤兒或不在本機） | 移除 |
+| 待涵蓋 | 依下文判定為已無法自動確認或重新送出 | `permanent`（`event-expired`） |
 | `permanent` | 再次寫入同一事件 | 見下文同一事件再寫入 |
 
 新寫入在提交開始前失敗或被取消時移除紀錄，原因照樣回給呼叫端；背景重送在提交開始前被取消時，紀錄留在
@@ -354,24 +371,41 @@ Admission 工作量，並以目前的 Orbit identity seal（每個裝置、每�
 
 - 待送出紀錄自首次記下起超過保留期時，重送輪把它轉為 `permanent`（`retry-expired`），活動狀態轉為
   `permanent-reject` 並帶 `retryExpiredNotice`；這時取消會移除這筆紀錄。剛好 7 天的紀錄照常送出。
-- 待涵蓋紀錄的保留期自轉入待涵蓋起算（`updatedAt`，轉入之後不變動），只適用於條目狀態無法判定的紀錄：
-  - 條目已被涵蓋：移除。
-  - 條目仍在 S：不論多久都保留，之後採納的檢查點會涵蓋它或讓它成為孤兒。
-  - 條目是自有孤兒：不論多久都保留，並確保有一次以同一事件重新建立的工作；開庫重建時已是孤兒、事件日誌
-    仍有這筆紀錄的條目也一樣重新建立（〔LEDGER-R-109〕）。
-  - 條目狀態無法判定（例如本機已沒有這筆條目）：超過保留期時轉為 `permanent`（`coverage-expired`），釋放
-    待涵蓋名額並帶 `coverageExpiredNotice`。條目提交過，所以不轉 `permanent-reject`、不提供取消鍵。
-- 移除已涵蓋紀錄的整理在檢查點採納或邊界推進之後、以及開庫時執行：移除 `entryCid` 已被涵蓋的紀錄，不論
-  狀態；整理完成之後，這些條目才可被淘汰（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-047〕）。
-  其他重送輪只在逾期時移除條目已被涵蓋的待涵蓋紀錄。
+- 待涵蓋紀錄沒有時間保留期，依條目相對於切面的狀態與涵蓋依據處置（〔LEDGER-R-109〕）：
+  - 條目仍在 S：保留，之後採納的檢查點會涵蓋它或讓它成為孤兒。
+  - 條目已被涵蓋、條目是自有孤兒、或條目已不在本機：見下文「涵蓋依據」。
+- 移除已涵蓋紀錄的整理在檢查點採納或邊界推進之後、以及開庫時執行：處置 `entryCid` 已被涵蓋的紀錄，不論
+  狀態（`permanent` 紀錄移除，其餘見下文）；整理完成、而且整理期間沒有發生邊界 rollback 時，這些條目才可被淘汰
+  （[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-047〕）。其他重送輪也處置條目已被涵蓋的待涵蓋紀錄。
+
+**涵蓋依據**（〔LEDGER-R-109〕）：帳本層在本次開啟確認本機沒有落後之後，把最新已採納檢查點狀態（尚無檢查點時為
+創世狀態）的 fold 去重集合、`derivedAt` 與那一代的 `log_head_cids` 交給寫入器；第一次交出前先等條目拉取閒置一次，
+至多 30 秒。寫入器以它判定事件是否已被套用，並推算 fold 的年齡下限：max(本機時鐘 + 30 秒 − W, 依據的年齡下限)，
+W 為 `LEDGER_FOLD_EVENT_DEDUP_WINDOW_MS`（8 天，[ledger.md](ledger.md) 〔LEDGER-R-124〕）；依據還沒到位時只用前項。
+年齡判定只適用於單簽事件。處置：
+
+- 條目已被涵蓋：多簽事件移除；單簽事件的事件鍵在依據的集合內就移除；依據是目前這一代而鍵不在集合內時轉為
+  `permanent`（`event-expired`）；還沒有目前這一代的依據時，事件已低於只看本機時鐘的下限就轉為 `event-expired`，
+  否則保留到那一代的依據到位。
+- 條目是自有孤兒：事件鍵在依據的集合內就移除；本執行期由 S 轉出的孤兒立即以同一事件重新建立；開庫時就已是孤兒
+  的紀錄在依據到位之前不重建（單簽事件已低於只看本機時鐘的下限時轉為 `event-expired`），依據到位那一輪再判定。
+  重新建立時事件已低於推算的年齡下限就轉為 `event-expired`。
+- 條目不在本機：依據還沒到位時，單簽事件已低於只看本機時鐘的下限就轉為 `event-expired`，其餘保留；依據到位後，
+  事件鍵在集合內就移除，已低於推算的年齡下限就轉為 `event-expired`，其餘以同一事件轉回 `pending`（`createdAt`
+  重設）後送出。轉回後的待送出最多到待送出名額減去 `LEDGER_ADMISSION_OUTBOX_REBUILD_RESERVED_ENTRIES`（8）筆與
+  `LEDGER_ADMISSION_OUTBOX_REBUILD_RESERVED_BYTES`（512 KiB），保留給新寫入，放不下的在一輪送完之後接著轉回。
+
+轉為 `event-expired` 時釋放待涵蓋名額並帶 `eventExpiredNotice`；這筆工作可能已經入帳，也可能沒有送達，所以不轉
+`permanent-reject`、不提供取消鍵。重送待送出紀錄時同樣先判定：條目不在 S 而事件鍵在依據的集合內時移除、不送出，
+事件已低於推算的年齡下限時轉為 `event-expired`，兩者都在保留期判定之前。
 
 **同一事件再寫入**（事件 bytes 相同即同一筆紀錄；既有紀錄不覆寫，`createdAt` 與 `entryCid` 不變）：
 
 - 待涵蓋：回紀錄記下的條目 CID，不另外提交。
 - 待送出：前一次其實已提交（條目已在 S 或已被涵蓋）時回那筆條目 CID；否則回 `retry-pending`（原因碼
   `already-pending`），不另做一次嘗試，也不計入重送退避。
-- `permanent`（`coverage-expired`）：回紀錄記下的條目 CID，不另外提交；條目是自有孤兒時照下一項重送。
-- 其他 `permanent`：當成新的一次嘗試，紀錄重設為 `pending`（兩種名額都要放得下）；提交開始前失敗或取消時
+- `permanent`：前一次其實已提交（條目已在 S 或已被涵蓋）時先依上文處置紀錄並回那筆條目 CID；否則事件已低於推算的年齡下限時不嘗試，回 `permanent-reject`（原因碼 `event-expired`），紀錄不變；
+  其餘當成新的一次嘗試，紀錄重設為 `pending`（兩種名額都要放得下）；提交開始前失敗或取消時
   回到重設前的 `permanent` 狀態。
 
 **失敗分類**：
@@ -398,16 +432,18 @@ Admission 工作量，並以目前的 Orbit identity seal（每個裝置、每�
 **活動狀態與提示**：新寫入因名額被擋時活動狀態轉為 `outbox-full`，`code` 為 `outbox-pending-full`（待送出名額）
 或 `outbox-awaiting-coverage-full`（待涵蓋名額）；寫入流程結束後仍維持，每一輪重送結束時重新檢查名額：新增
 一筆已不會被擋就回到 `idle`，仍被擋而名額種類改變時更新 `code`。提示有 `delayedNotice`（較早記下的事件已
-補送）、`retryExpiredNotice`（待送出紀錄移出）與 `coverageExpiredNotice`（待涵蓋紀錄移出）三種，各自帶在之後
+補送）、`retryExpiredNotice`（待送出紀錄移出）與 `eventExpiredNotice`（已無法自動確認或重新送出）三種，各自帶在之後
 每一次活動狀態裡，直到被同種的新提示取代，不同種類互不取代；同一輪重送內的同種提示累計筆數。帳本工作狀態
 元件以 `role="status"` 的非阻擋提示列顯示：延遲補送的提示 12 秒後自動收起，也可先關閉；兩種移出提示各自
-顯示到使用者關閉為止，文案中的天數由保留期換算。`outbox-full` 與其他失敗階段一樣以 `role="alert"` 顯示。
+顯示到使用者關閉為止；`retryExpiredNotice` 文案中的天數由保留期換算，`eventExpiredNotice` 的文案不帶天數，說明
+這些工作可能已經入帳、也可能沒有送達。`outbox-full` 與其他失敗階段一樣以 `role="alert"` 顯示。
 
 **格式不符的紀錄**：讀到欄位組合不是目前格式的紀錄時，以固定代碼 `admission-outbox-unsupported-format`
 讓開庫失敗。上線前不做本機資料遷移（[專案生命週期.md](../專案生命週期.md)）；清空本機帳本保留事件日誌，
 所以處置是在瀏覽器清除本網站的資料，治理簽署工具則刪除資料目錄的 `admission-outbox/`。
 
-清空本機帳本資料與重新啟動到較新一代都不開統一 DB，事件日誌保留，重新連線後待送出紀錄照常送出
+清空本機帳本資料與重新啟動到較新一代都不開統一 DB，事件日誌保留，重新連線後待送出紀錄照常送出、待涵蓋紀錄依
+涵蓋依據移除、以同一事件重新送出或轉為 `event-expired`
 （[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-117〕、〔LEDGER-R-118〕）。
 
 ## 6. UGC 本地快取 LRU（Helia GC）
