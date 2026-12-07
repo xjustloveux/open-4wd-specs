@@ -7,7 +7,7 @@ slug: null
 ---
 # ugc-rating（UGC 評分實作）
 
-> **本檔角色**：UGC 評分（CID 層）的**實作層** —— 整數量化、事件 schema、Bayesian + 隱式 fallback 計算、24h 防抖、覆蓋/撤回、derived state 套用、高評分里程碑、API。
+> **本檔角色**：UGC 評分（CID 層）的**實作層** —— 整數量化、事件 schema、Bayesian + 隱式 fallback 計算、24h 防抖、時序守門與覆蓋/撤回、送出端時戳檢查、derived state 套用、高評分里程碑、API。
 > 設計見 [信譽系統.md §3](../信譽系統.md)；算式權威見 [算式表.md §18（評分權重）/ §19（Bayesian + 隱式 fallback）](../算式表.md)；經濟接軌見 [算式表.md §14](../算式表.md)。對應 `src/ugc-rating/`。
 > 事件基底 / `consensusNow` / `collectAllUgcUsedInMatch` / `RatingDerivedState` 嵌套見 [ledger.md](ledger.md)。
 
@@ -41,7 +41,7 @@ interface UgcRateRevokeEvent extends BaseEvent {
 
 > 已列於 [資料系統.md §3 事件目錄](../資料系統.md)；併入 [ledger.md `LedgerEvent`](ledger.md) union。
 
-**覆蓋**：同 PeerId 對同 CID 多次評分 → derive 取最新一筆有效（先前事件保留但不參與計算）。
+**時序與覆蓋**：同一評分者對同一血緣節點的評分與撤回事件，以 (事件時戳, 事件鍵) 全序決定哪一筆生效：全序先比時戳，時戳相同時比事件鍵（[ledger.md](ledger.md) 〔LEDGER-R-124〕 的 16 bytes 去重鍵，等長小寫十六進位，字串序即位元組序）。事件的位置嚴格大於該評分者現有紀錄（現票或撤回紀錄）的位置才套用，相等或較小的不套用；在第 6.1 節所列的成立範圍內，log 中的先後不影響哪一筆生效；事件無法編碼而算不出事件鍵時不套用。被取代的事件保留在 log，不參與計算（第 6.1 節）。
 **24h 覆蓋防抖**：同 `(rater, cid)` 上一筆未撤回的 `UgcRateEvent` 若在 24h 內，新評分被 `submitRating` 擋下、不寫 ledger（避免被覆蓋的事件永久佔 log）。修正錯評走「撤回 → 重評」雙步驟。24h 比對的「現在」採 `consensusNow(events)`（見 [ledger.md](ledger.md)）。
 
 ## 3. 計算
@@ -105,9 +105,21 @@ async function submitRating(cid: CID, score: 1|2|3|4|5, useMatchId: string, ledg
   // 評分資格：與 fold 同一個判定（isRatingEligible，見下）
   if (!isRatingEligible(state, rater, cid)) return error('僅限曾在有此作品出場、且符合結算條件的比賽中完賽的玩家評分');
 
+  // 送出端時戳（見下）：送出前讀一次本機時鐘，帳本寫入時另讀一次同一個時鐘蓋時戳
+  const stampAt = clock.now();
+  const node = state.ratings.ugcRatings.get(resolveLineageNode(cid, state.assetVersion));
+  const recordedAt = node?.explicitVotes.get(rater)?.ratedAt ?? node?.revocations.get(rater)?.revokedAt;
+  if (recordedAt !== undefined && stampAt <= recordedAt) return error('errors.rating.device-time-not-later');
+
   return ok(await ledger.appendEvent({ type: 'ugc-rate', rater, cid, score, useMatchId }));
 }
 ```
+
+**送出端時戳檢查**：評分與撤回送出前先讀一次本機時鐘（`stampAt`），它必須嚴格大於同一評分者在該血緣節點現有紀錄（現票的
+`ratedAt` 或撤回紀錄的 `revokedAt`）的時戳，相等也拒絕；拒絕時不寫入帳本，回傳原因碼 `errors.rating.device-time-not-later`；評分畫面顯示這個原因。
+原因：時戳相同時由事件鍵決勝，事件鍵要簽章完成才知道，送出前無法判定。`stampAt` 與帳本寫入時為事件蓋的時戳是同一個時鐘的兩次
+讀取，時鐘單調時蓋上的時戳不小於 `stampAt`；兩次讀取之間時鐘若往回調，蓋上的時戳可能不大於現有紀錄，這時事件寫入帳本但不生效。
+現有紀錄可能來自同一身分在另一台裝置寫入的事件。
 
 **評分資格（`isRatingEligible`）**：評分者必須曾以非 forfeit 完賽者身分參加 `mintEligible` 成立、且該作品（或同一血緣節點的
 其他版本）出現在其中的比賽——作品由任何參賽者的配裝或場地帶入都算（`collectAllUgcUsedInMatch`），當時在相似審查中
@@ -124,6 +136,7 @@ async function revokeRating(cid: CID, ledger: Ledger, state: DerivedState): Prom
   const rater = keyManager.getPeerId();
   const vote = state.ratings.ugcRatings.get(cid)?.explicitVotes.get(rater);
   if (!vote) return error('你對此作品沒有現行評分');
+  // 送出端時戳檢查與第 4 節相同（stampAt 須嚴格大於現有紀錄時戳）
   await ledger.appendEvent({ type: 'ugc-rate-revoke', rateEventId: `${rater}@${vote.ratedAt}`, rater, cid });
   return ok(undefined);
 }
@@ -144,66 +157,42 @@ interface RatingDerivedState {        // 嵌套於 DerivedState.ratings（見 le
 interface UgcRatingStat {
   cid: CID;
   explicitVotes: ReadonlyMap<PeerId, ExplicitVote>;
+  revocations: ReadonlyMap<PeerId, RatingRevocation>;  // 撤回紀錄；與 explicitVotes 的評分者互斥，同一評分者至多一筆紀錄
   weightedSumX10000: bigint;  totalWeightX100: bigint;  voteCount: number;
   computedRatingX100: number;       // 0-500
   isImplicit: boolean;              // computedRating 是否來自隱式 fallback
-  lastUpdatedAt: Timestamp;
+  lastUpdatedAt: Timestamp;         // 已套用的評分與撤回事件中最大的時戳
 }
 
-interface ExplicitVote { score: 1|2|3|4|5; weightX100: number; ratedAt: Timestamp; useMatchId: string; }
+interface ExplicitVote { score: 1|2|3|4|5; weightX100: number; ratedAt: Timestamp; useMatchId: string; eventKey: string; }  // eventKey＝評分事件的 fold 事件鍵，與 ratedAt 構成全序位置
+interface RatingRevocation { revokedAt: Timestamp; eventKey: string; }  // 評分者對此血緣節點全序最大的已套用事件是撤回
 interface CreatorRatingMilestone { peerId: PeerId; awardedCids: ReadonlySet<CID>; }
 ```
 
-### 6.1 事件套用（覆蓋 = 先扣舊投票再加新）
+### 6.1 事件套用
 
-```typescript
-function applyRatingEvent(state, event, reputationState, ugcUsageStats, ugcRecords, assetVersion): RatingDerivedState {   // 純函數：不吃 ledger
-  if (event.type === 'ugc-rate') {
-    const node = resolveLineageNode(event.cid, assetVersion);                  // 血緣節點（資料系統.md 第 4.1 節）
-    if (!ugcUsageStats.get(node)?.uniqueUsers.has(event.rater)) return state;  // 評分資格（第 4 節，isRatingEligible）：不符＝no-op
-    const stat = state.ugcRatings.get(event.cid) ?? newEmptyStat(event.cid);
-    const weightX100 = ratingWeightX100(getEffectiveScore(event.rater, reputationState, event.timestamp));  // 保護後分數（reputation.md §4 讀點契約）
+統計以血緣節點（`resolveLineageNode(cid)`，[資料系統.md](../資料系統.md) 第 4.1 節）為鍵。每位評分者在一個節點上至多一筆紀錄：
+現票（`explicitVotes`）或撤回紀錄（`revocations`），兩者互斥。
 
-    let weightedSum = stat.weightedSumX10000, totalWeight = stat.totalWeightX100, voteCount = stat.voteCount;
-    const oldVote = stat.explicitVotes.get(event.rater);
-    if (oldVote) {  // 覆蓋：扣除舊投票
-      weightedSum -= BigInt(oldVote.score * 100 * oldVote.weightX100);
-      totalWeight -= BigInt(oldVote.weightX100);  voteCount -= 1;
-    }
-    weightedSum += BigInt(event.score * 100 * weightX100);
-    totalWeight += BigInt(weightX100);  voteCount += 1;
+**`ugc-rate`** 依序判定，任一不符即 no-op（回傳原狀態）：`rater` 等於 `peerId`；`score` 是 1–5 的整數；對象可評分（非 `builtin:`、
+不在黑名單、不在相似審查中、未退役）；評分者具評分資格（第 4 節 `isRatingEligible`）；時序守門——事件的 (時戳, 事件鍵) 嚴格大於
+該評分者現有紀錄。通過後：有舊票時先扣舊票，再以 `getEffectiveScore(rater, reputation, event.timestamp)` 的權重加入新票，記下
+`ratedAt` 與 `eventKey`，移除該評分者的撤回紀錄，重算 `computedRatingX100`，`lastUpdatedAt` 取現值與事件時戳的較大者，再做里程碑
+判定（第 7 節）。
 
-    const newVotes = new Map([...stat.explicitVotes, [event.rater, {
-      score: event.score, weightX100, ratedAt: event.timestamp, useMatchId: event.useMatchId }]]);
-    const ugcUsage = ugcUsageStats.get(event.cid)?.totalUses ?? 0;
-    const newStat: UgcRatingStat = { cid: event.cid, explicitVotes: newVotes,
-      weightedSumX10000: weightedSum, totalWeightX100: totalWeight, voteCount,
-      ...computeRatingX100({ ...stat, weightedSumX10000: weightedSum, totalWeightX100: totalWeight, voteCount }, ugcUsage),
-      lastUpdatedAt: event.timestamp };
+**`ugc-rate-revoke`**：`rater` 必須等於 `peerId`。評分者在此節點已有紀錄（現票或撤回紀錄）時，只受時序守門約束，對象是否可評分都
+照常套用；兩種紀錄都沒有時，評分者必須具評分資格且對象可評分才記錄（撤回紀錄數因此不超過該節點的 `uniqueUsers`）。通過時序守門後：
+有現票就扣除，留下撤回紀錄（`revokedAt` 為事件時戳、`eventKey`），重算評分，`lastUpdatedAt` 取較大者，再做里程碑判定（撤低分票可
+令評分升越 4.5）。撤回紀錄使較舊的評分事件之後才套用時不會恢復票。
 
-    const milestoneDeltas = deriveHighRatedReputation(newStat, ugcRecords, state.creatorMilestones, `${event.cid}@${event.timestamp}`, event.timestamp);  // cause＝合成 `${cid}@${at}`
-    return { ugcRatings: new Map([...state.ugcRatings, [event.cid, newStat]]),
-      creatorMilestones: applyMilestoneAdjustments(state.creatorMilestones, milestoneDeltas) };
-  }
+**順序無關的成立範圍**：事件集合只含 `ugc-rate`／`ugc-rate-revoke`，而且整段序列中各 cid 的血緣節點對應、可評分狀態、評分者資格
+與所有評分者的信譽都固定、沒有發出高評分里程碑時，以任意順序套用得到相同的 canonical 狀態。兩類結果隨順序而異：(1) 高評分里程碑是
+過程中一度達標就發出的一次性獎勵，它經作者信譽改變作者之後所投評分的權重；(2) 依狀態判定的 no-op（資格、可評分）取決於評分或撤回
+與改變這些狀態的其他事件的相對順序。
 
-  // ugc-rate-revoke：以 (event.rater, event.cid) 定位現行投票（純函數、不查 ledger 原事件）→ 扣除、重算
-  const stat = state.ugcRatings.get(event.cid);
-  const oldVote = stat?.explicitVotes.get(event.rater);
-  if (!stat || !oldVote) return state;
-  const weightedSum = stat.weightedSumX10000 - BigInt(oldVote.score * 100 * oldVote.weightX100);
-  const totalWeight = stat.totalWeightX100 - BigInt(oldVote.weightX100);
-  const voteCount = stat.voteCount - 1;
-  const newVotes = new Map(stat.explicitVotes); newVotes.delete(event.rater);
-  const ugcUsage = ugcUsageStats.get(event.cid)?.totalUses ?? 0;
-  const newStat = { ...stat, explicitVotes: newVotes, weightedSumX10000: weightedSum,
-    totalWeightX100: totalWeight, voteCount,
-    ...computeRatingX100({ ...stat, weightedSumX10000: weightedSum, totalWeightX100: totalWeight, voteCount }, ugcUsage),
-    lastUpdatedAt: event.timestamp };
-  const milestoneDeltas = deriveHighRatedReputation(newStat, ugcRecords, state.creatorMilestones, `${event.cid}@${event.timestamp}`, event.timestamp);  // 撤低分票可令 rating 升越 4.5——revoke 也檢查
-  return { ugcRatings: new Map([...state.ugcRatings, [event.cid, newStat]]),
-    creatorMilestones: applyMilestoneAdjustments(state.creatorMilestones, milestoneDeltas) };
-}
-```
+**檢查點序列化**：現票條目恰含 `eventKey`、`ratedAt`、`score`、`useMatchId`、`weightX100` 五個欄位，撤回紀錄條目恰含 `eventKey`、
+`revokedAt` 兩個欄位；多欄或缺欄、時戳不是非負安全整數、事件鍵不是 16 bytes 的小寫十六進位、`revocations` 欄缺漏，或同一評分者同時
+出現在現票與撤回紀錄時，解碼失敗。
 
 ## 7. 高評分里程碑（reputation +20，per-CID）
 
@@ -273,7 +262,7 @@ return submitRating(cid, score, useMatchId);                    // 資格在這�
 
 | 模組 | 接軌 |
 |---|---|
-| `ledger/` | `UgcRateEvent` / `UgcRateRevokeEvent` 入 `LedgerEvent`；`DerivedState.ratings` 嵌套；`applyEvent` + 本檔 `applyRatingEvent` |
+| `ledger/` | `UgcRateEvent` / `UgcRateRevokeEvent` 入 `LedgerEvent`；`DerivedState.ratings` 嵌套；`applyEvent` + 本檔第 6.1 節的 reducer（`buildUgcRatingAppliers`） |
 | `economy/` | 透過 `getRatingX100(cid)` 取整數 rating → royalty 全整數運算（見 [算式表.md §14](../算式表.md)）|
 | `reputation/` | 高評分里程碑 → 信譽 delta `reason:'high-rated-ugc'`（derive、無獨立事件）|
 | `moderation/` | 黑名單作品拒收新評分；歷史評分不排除（評分是當下品味）|

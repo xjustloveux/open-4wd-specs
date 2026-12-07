@@ -468,6 +468,7 @@ export interface Ledger {
   onEvent(handler: (event: LedgerEvent) => void): Unsubscribe;
   getRecoveryStatus(): LedgerRecoveryStatus; // 自動復原狀態（ingest recovery／啟動掃描重試）與定稿公告待送出的情形，供介面顯示
   countOwnUncoveredEntries(): Promise<number | null>; // 唯讀：已寫入 log、尚未被最新已採納檢查點涵蓋的自有條目數；帳本沒有開啟或查詢失敗時為 null（ledger.md §11）
+  countOwnUnrebuildableEntries(): Promise<number | null>; // 唯讀：上一項中清空或重新啟動之後無法自動以同一事件重新送出的筆數（事件日誌沒有紀錄，或事件已低於推算的 fold 年齡下限）；失敗條件同上（ledger.md §11）
   proposeCheckpoint(): Promise<Result<CheckpointProposeOutcome>>; // 已鎖定回表內得票最多者（鎖定的是自己提出而索引未保留的本體時重送同一本體）；未鎖定依票數序覆核並投第一個通過者；無本體通過覆核時須為本輪指定提案者才產生新本體；quorum 1 直接定稿
   signCheckpoint(checkpointCid: CID): Promise<Result<CheckpointSignOutcome>>; // 覆核（便宜檢查後重算比對）並寫入投票事件
   finalizeCheckpoint(checkpointCid: CID): Promise<Result<CID>>; // 以待定稿表中的票組憑證定稿；成功＝本機已採納並推進邊界，定稿公告可能尚待送出；已是最新檢查點時冪等成功
@@ -784,10 +785,14 @@ interface AppRuntime {
   readonly ledgerRebase: Signal<AppLedgerRebaseState>;
   reconnect(): Promise<boolean>;
   cancelAdmissionWork(): Promise<void>;
-  takeOverLedger(): Promise<boolean>; // 「在這裡使用」：先請持有帳本的分頁釋放、逾時才取走，再重新連線；已在線上、鎖定、強制本機、裝置離線、紙本備份驗證中、清空進行中或連線失敗時為 false；啟動進行中時等它結束，回傳是否在線上
+  takeOverLedger(options?: { readonly confirmed?: boolean }): Promise<LedgerTakeOverOutcome>; // 「在這裡使用」：先請持有帳本的分頁釋放、逾時才取走，再重新連線；持有的分頁正在比賽或房間中而請求未經確認（confirmed 不為 true）時，它回覆忙碌、不釋放，這裡也不取走；confirmed 為 true 時持有的分頁一律釋放；啟動進行中時等它結束（pwa-offline.md）
   rebaseLedgerNow(): Promise<boolean>; // 鎖定、強制本機、裝置離線、紙本備份驗證中、清空進行中、已在重新啟動中、比賽或房間中、外殼已釋放、連線失敗時為 false
   deferLedgerRebase(): void; // 稍後
 }
+
+// 「在這裡使用」的結果：online＝重新連線後回到線上；holder-busy＝持有的分頁回覆忙碌，停在本機模式（可請使用者確認後以 confirmed 再呼叫）；
+// not-online＝不在本機模式、鎖定、強制本機、裝置離線、紙本備份驗證中、清空進行中、這次啟動被中止或連線失敗
+type LedgerTakeOverOutcome = 'online' | 'holder-busy' | 'not-online';
 
 // 本機帳本寫入的活動狀態（src/interfaces/ledger.ts）；不含原始錯誤或事件內容，可直接呈現在全域介面
 type LedgerAdmissionPhase =
@@ -803,7 +808,7 @@ type LedgerAdmissionPhase =
   | 'outbox-full'; // 准入事件日誌名額已滿，新寫入被拒；code 為 outbox-pending-full 或 outbox-awaiting-coverage-full
 
 interface LedgerAdmissionNotice {
-  kind: 'delayed-event' | 'retry-expired' | 'coverage-expired';
+  kind: 'delayed-event' | 'retry-expired' | 'event-expired';
   sequence: number; // 寫入器內遞增的序號；介面以它分辨新提示與已關閉的提示
   count: number; // 同一輪重送內同種提示涵蓋的紀錄筆數
 }
@@ -814,10 +819,10 @@ interface LedgerAdmissionActivity {
   startedAt: number | null;
   cid: string | null;
   canCancel: boolean;
-  code: string | null; // 例如 stale-parent、already-pending、retry-expired、delayed-event 與 outbox-full 的名額種類
+  code: string | null; // 例如 stale-parent、already-pending、retry-expired、event-expired、delayed-event 與 outbox-full 的名額種類
   delayedNotice?: LedgerAdmissionNotice; // 較早記下的事件已照常補送；之後每次活動狀態都帶著，直到同種的新提示取代
   retryExpiredNotice?: LedgerAdmissionNotice; // 待送出紀錄超過保留期、移出重送清單；保留方式同上
-  coverageExpiredNotice?: LedgerAdmissionNotice; // 待涵蓋紀錄超過保留期仍無法確認涵蓋、停止追蹤；保留方式同上，與上一欄互不取代
+  eventExpiredNotice?: LedgerAdmissionNotice; // 事件日誌的工作已無法自動確認或重新送出（可能已經入帳，也可能沒有送達）、停止追蹤；保留方式同上，與上一欄互不取代
 }
 
 type LedgerResetUnavailableReason =

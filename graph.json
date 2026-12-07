@@ -3746,6 +3746,49 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261207-02-帳本儲存交接遇持有分頁忙碌時先確認.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本",
+        "前端主題"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261207-03-仲裁票綁定該輪抽籤檢查點.md",
+      "type": "decision",
+      "domain": [
+        "信譽仲裁"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261207-04-評分與仲裁證明的時序守門.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權",
+        "信譽仲裁"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261207-05-UGC維護事件的退役狀態與續租屏障依時序合併.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權",
+        "經濟"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -5965,6 +6008,10 @@
     },
     {
       "from": "decisions/D-20260703-11-仲裁票集合與刷分堵洞.md",
+      "to": "decisions/D-20261207-03-仲裁票綁定該輪抽籤檢查點.md"
+    },
+    {
+      "from": "decisions/D-20260703-11-仲裁票集合與刷分堵洞.md",
       "to": "信譽系統.md"
     },
     {
@@ -7214,6 +7261,10 @@
     {
       "from": "decisions/D-20260816-07-仲裁收件與結果自證責任分層.md",
       "to": "decisions/D-20260703-11-仲裁票集合與刷分堵洞.md"
+    },
+    {
+      "from": "decisions/D-20260816-07-仲裁收件與結果自證責任分層.md",
+      "to": "decisions/D-20261207-03-仲裁票綁定該輪抽籤檢查點.md"
     },
     {
       "from": "decisions/D-20260816-07-仲裁收件與結果自證責任分層.md",
@@ -9185,6 +9236,10 @@
     },
     {
       "from": "decisions/D-20261122-07-仲裁attestation以帳本事件收集.md",
+      "to": "decisions/D-20261207-04-評分與仲裁證明的時序守門.md"
+    },
+    {
+      "from": "decisions/D-20261122-07-仲裁attestation以帳本事件收集.md",
       "to": "信譽系統.md"
     },
     {
@@ -9409,6 +9464,10 @@
     },
     {
       "from": "decisions/D-20261124-04-條目有效性以檢查點切面與確定性時鐘判定.md",
+      "to": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md"
+    },
+    {
+      "from": "decisions/D-20261124-04-條目有效性以檢查點切面與確定性時鐘判定.md",
       "to": "程式架構/ledger-admission.md"
     },
     {
@@ -9458,6 +9517,10 @@
     {
       "from": "decisions/D-20261124-05-以簽章鏈從最新檢查點啟動.md",
       "to": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md"
+    },
+    {
+      "from": "decisions/D-20261124-05-以簽章鏈從最新檢查點啟動.md",
+      "to": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md"
     },
     {
       "from": "decisions/D-20261124-05-以簽章鏈從最新檢查點啟動.md",
@@ -9973,6 +10036,10 @@
     },
     {
       "from": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md",
+      "to": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md"
+    },
+    {
+      "from": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md",
       "to": "程式架構/interfaces.md"
     },
     {
@@ -10013,6 +10080,10 @@
     },
     {
       "from": "decisions/D-20261206-03-准入事件日誌與一般重開路徑的保留至涵蓋.md",
+      "to": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md"
+    },
+    {
+      "from": "decisions/D-20261206-03-准入事件日誌與一般重開路徑的保留至涵蓋.md",
       "to": "程式參數/protocol.md"
     },
     {
@@ -10045,6 +10116,10 @@
     },
     {
       "from": "decisions/D-20261206-04-帳本儲存每條鏈由一個分頁獨占持有.md",
+      "to": "decisions/D-20261207-02-帳本儲存交接遇持有分頁忙碌時先確認.md"
+    },
+    {
+      "from": "decisions/D-20261206-04-帳本儲存每條鏈由一個分頁獨占持有.md",
       "to": "程式架構/interfaces.md"
     },
     {
@@ -10054,6 +10129,130 @@
     {
       "from": "decisions/D-20261206-04-帳本儲存每條鏈由一個分頁獨占持有.md",
       "to": "程式架構/pwa-offline.md"
+    },
+    {
+      "from": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md",
+      "to": "decisions/D-20261124-04-條目有效性以檢查點切面與確定性時鐘判定.md"
+    },
+    {
+      "from": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md",
+      "to": "decisions/D-20261124-05-以簽章鏈從最新檢查點啟動.md"
+    },
+    {
+      "from": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md",
+      "to": "decisions/D-20261206-02-瀏覽器的帳本同步狀態顯示落後處置與清空本機帳本入口.md"
+    },
+    {
+      "from": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md",
+      "to": "decisions/D-20261206-03-准入事件日誌與一般重開路徑的保留至涵蓋.md"
+    },
+    {
+      "from": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md",
+      "to": "decisions/D-20261207-04-評分與仲裁證明的時序守門.md"
+    },
+    {
+      "from": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md",
+      "to": "decisions/D-20261207-05-UGC維護事件的退役狀態與續租屏障依時序合併.md"
+    },
+    {
+      "from": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md",
+      "to": "程式參數/protocol.md"
+    },
+    {
+      "from": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md",
+      "to": "程式架構/interfaces.md"
+    },
+    {
+      "from": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md",
+      "to": "程式架構/ledger-admission.md"
+    },
+    {
+      "from": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md",
+      "to": "程式架構/ledger.md"
+    },
+    {
+      "from": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md",
+      "to": "程式架構/pwa-offline.md"
+    },
+    {
+      "from": "decisions/D-20261207-02-帳本儲存交接遇持有分頁忙碌時先確認.md",
+      "to": "decisions/D-20261206-04-帳本儲存每條鏈由一個分頁獨占持有.md"
+    },
+    {
+      "from": "decisions/D-20261207-02-帳本儲存交接遇持有分頁忙碌時先確認.md",
+      "to": "程式架構/interfaces.md"
+    },
+    {
+      "from": "decisions/D-20261207-02-帳本儲存交接遇持有分頁忙碌時先確認.md",
+      "to": "程式架構/pwa-offline.md"
+    },
+    {
+      "from": "decisions/D-20261207-03-仲裁票綁定該輪抽籤檢查點.md",
+      "to": "decisions/D-20260703-11-仲裁票集合與刷分堵洞.md"
+    },
+    {
+      "from": "decisions/D-20261207-03-仲裁票綁定該輪抽籤檢查點.md",
+      "to": "decisions/D-20260816-07-仲裁收件與結果自證責任分層.md"
+    },
+    {
+      "from": "decisions/D-20261207-03-仲裁票綁定該輪抽籤檢查點.md",
+      "to": "信譽系統.md"
+    },
+    {
+      "from": "decisions/D-20261207-03-仲裁票綁定該輪抽籤檢查點.md",
+      "to": "流程/檢舉與仲裁.md"
+    },
+    {
+      "from": "decisions/D-20261207-03-仲裁票綁定該輪抽籤檢查點.md",
+      "to": "程式架構/moderation.md"
+    },
+    {
+      "from": "decisions/D-20261207-04-評分與仲裁證明的時序守門.md",
+      "to": "decisions/D-20261122-07-仲裁attestation以帳本事件收集.md"
+    },
+    {
+      "from": "decisions/D-20261207-04-評分與仲裁證明的時序守門.md",
+      "to": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md"
+    },
+    {
+      "from": "decisions/D-20261207-04-評分與仲裁證明的時序守門.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261207-04-評分與仲裁證明的時序守門.md",
+      "to": "程式架構/moderation.md"
+    },
+    {
+      "from": "decisions/D-20261207-04-評分與仲裁證明的時序守門.md",
+      "to": "程式架構/ugc-rating.md"
+    },
+    {
+      "from": "decisions/D-20261207-05-UGC維護事件的退役狀態與續租屏障依時序合併.md",
+      "to": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md"
+    },
+    {
+      "from": "decisions/D-20261207-05-UGC維護事件的退役狀態與續租屏障依時序合併.md",
+      "to": "版權.md"
+    },
+    {
+      "from": "decisions/D-20261207-05-UGC維護事件的退役狀態與續租屏障依時序合併.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261207-05-UGC維護事件的退役狀態與續租屏障依時序合併.md",
+      "to": "程式架構/ledger.md"
+    },
+    {
+      "from": "decisions/D-20261207-05-UGC維護事件的退役狀態與續租屏障依時序合併.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "decisions/D-20261207-05-UGC維護事件的退役狀態與續租屏障依時序合併.md",
+      "to": "資料系統.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -11817,6 +12016,26 @@
     },
     {
       "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261207-02-帳本儲存交接遇持有分頁忙碌時先確認.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261207-03-仲裁票綁定該輪抽籤檢查點.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261207-04-評分與仲裁證明的時序守門.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261207-05-UGC維護事件的退役狀態與續租屏障依時序合併.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
       "to": "decisions/README.md"
     },
     {
@@ -13330,6 +13549,10 @@
     {
       "from": "版權.md",
       "to": "程式架構/moderation.md"
+    },
+    {
+      "from": "版權.md",
+      "to": "程式架構/pinning-service.md"
     },
     {
       "from": "版權.md",
@@ -15782,6 +16005,10 @@
     {
       "from": "程式架構/settings.md",
       "to": "程式架構/key-manager.md"
+    },
+    {
+      "from": "程式架構/settings.md",
+      "to": "程式架構/ledger-admission.md"
     },
     {
       "from": "程式架構/settings.md",

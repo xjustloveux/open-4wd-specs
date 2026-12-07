@@ -320,7 +320,7 @@ partition 線性增長，單 partition 容量受時間切片上限。
 
 同一 reconcile 迴圈，從 `DerivedState.ugc.ugcRecords` 掃 `retired: true` 的 CID → 自動 unpin（連帶釋出 global 配額）；單筆失敗 log 警告不中斷。
 
-退役**非黑名單**：任何玩家若仍有 local cache 可重新 `/pin`（個人配額足夠即可）；或寫 `UgcMaintenanceEvent { reason: 'unretire' }` 主動激活，下次檢查點套用後自動恢復 pin。退役 derive 規則（自動條件 + 手動 `UgcMaintenanceEvent reason:'retire'`）與執行邊界見 [ledger.md](ledger.md) · [moderation.md](moderation.md)。
+退役**非黑名單**：任何玩家若仍有 local cache 可重新 `/pin`（個人配額足夠即可）；生效的 `UgcMaintenanceEvent { reason: 'unretire' }`（(時戳, 事件鍵) 位置大於退役順序標記者，[ledger.md](ledger.md) LEDGER-R-070）使 `retired` 回到 false，reconcile 只 unpin `retired: true` 的紀錄；重新取得 pin 經 `/pin`。reconcile 自動 pin 的對象只有檢查點本體、derived state、治理 signer set 與冷分區。退役 derive 規則（自動條件 + 手動 `UgcMaintenanceEvent reason:'retire'`）與執行邊界見 [ledger.md](ledger.md) · [moderation.md](moderation.md)。
 
 ## 9. 下架與拒服務（黑名單 / DMCA；政策權威 [dmca.md §5](dmca.md) / [moderation.md](moderation.md)）
 

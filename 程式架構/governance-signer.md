@@ -252,8 +252,9 @@ ingest failure）；之後連續 `SIGNER_SYNC_QUIET_MS` 毫秒 heads、最新檢
   避免重新同步之後對同一個 previous 再投另一個本體。
 - 完成回 0 並印出清掉的條目數、檢查點庫鍵數與保留的鍵數。清空途中失敗回 4：資料目錄留有「清空進行中」紀錄，`run` 拒絕開庫
   （`ledger-local-reset-incomplete`），排除原因後重跑 `resync` 即可完成。
-- 清空後，待送出的定稿公告不再由本實例送出；已提交而
-  尚未被檢查點涵蓋的本機條目一併清除（〔LEDGER-R-117〕）。
+- 清空後，待送出的定稿公告不再由本實例送出；已提交而尚未被檢查點涵蓋的本機條目隨條目清除，准入事件日誌
+  裡指向它們的待涵蓋紀錄在下次 `run` 開庫、涵蓋依據到位後移除、以同一事件重新送出或轉為 `event-expired`
+  （〔LEDGER-R-117〕、[ledger-admission.md](ledger-admission.md) 〔LEDGER-R-109〕）。
 
 ## 9. 主迴圈
 

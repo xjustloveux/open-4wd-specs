@@ -134,10 +134,12 @@ flowchart TD
     Receive[收到新 heads] --> Cut{每個 parent 都在檢查點切面內<br/>且時鐘恰為 parent 最大值加 1?}
     Cut -->|否| Reject[stale-parent 或 clock-mismatch：整批不落盤]
     Cut -->|是| Merge[合併可達完整 DAG]
-    Merge --> Verify[逐事件驗簽與 timeless fold gate]
-    Verify --> Order[依 canonical total order replay]
-    Order --> Conflict{同一回合 anchor 衝突?}
-    Conflict -->|否| Apply[套用唯一合法事件]
+    Merge --> Order[依 canonical total order replay]
+    Order --> Dedup{單簽事件低於年齡下限<br/>或事件鍵已套用?}
+    Dedup -->|是| Skip[不套用、狀態不變]
+    Dedup -->|否| Verify[逐事件驗簽與 timeless fold gate]
+    Verify --> Conflict{同一回合 anchor 衝突?}
+    Conflict -->|否| Apply[套用唯一合法事件<br/>接受後記下事件鍵]
     Conflict -->|是| Invalid[該回合 consensus-invalid]
     Invalid --> Evidence[RaceAbortEvidenceEvent 可記錄失效證據]
 ```
