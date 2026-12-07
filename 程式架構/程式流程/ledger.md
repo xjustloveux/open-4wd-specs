@@ -135,14 +135,18 @@ flowchart TD
     Cut -->|否| Reject[stale-parent 或 clock-mismatch：整批不落盤]
     Cut -->|是| Merge[合併可達完整 DAG]
     Merge --> Order[依 canonical total order replay]
-    Order --> Dedup{單簽事件低於年齡下限<br/>或事件鍵已套用?}
-    Dedup -->|是| Skip[不套用、狀態不變]
-    Dedup -->|否| Verify[逐事件驗簽與 timeless fold gate]
+    Order --> Dedup{單簽事件低於年齡下限<br/>或事件鍵已在去重集合?}
+    Dedup -->|是| Skip[不套用、不記事件鍵、狀態不變]
+    Dedup -->|否| Guard{foldGuard：符合寫入准入的事件 schema<br/>且簽章通過?}
+    Guard -->|否| Skip
+    Guard -->|是| Verify[規則簿：各 reducer 的 timeless fold 守門]
     Verify --> Conflict{同一回合 anchor 衝突?}
     Conflict -->|否| Apply[套用唯一合法事件<br/>接受後記下事件鍵]
     Conflict -->|是| Invalid[該回合 consensus-invalid]
     Invalid --> Evidence[RaceAbortEvidenceEvent 可記錄失效證據]
 ```
+
+fold 的判定順序、多簽事件低於年齡下限時的處置與記鍵規則見 [../ledger.md](../ledger.md) 〔LEDGER-R-124〕；reducer 判定無效而不改領域欄位的事件仍屬被接受、記下事件鍵。
 
 ## 比賽結果簽章
 

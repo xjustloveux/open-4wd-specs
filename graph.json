@@ -3789,6 +3789,14 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -6373,6 +6381,10 @@
     {
       "from": "decisions/D-20260708-05-foldGuard-timeless形.md",
       "to": "decisions/D-20260710-02-deriveMatchId定式.md"
+    },
+    {
+      "from": "decisions/D-20260708-05-foldGuard-timeless形.md",
+      "to": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md"
     },
     {
       "from": "decisions/D-20260708-05-foldGuard-timeless形.md",
@@ -9360,6 +9372,10 @@
     },
     {
       "from": "decisions/D-20261123-05-deriveStateAt的目標限於檢查點本身與最新檢查點之後.md",
+      "to": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md"
+    },
+    {
+      "from": "decisions/D-20261123-05-deriveStateAt的目標限於檢查點本身與最新檢查點之後.md",
       "to": "程式架構/interfaces.md"
     },
     {
@@ -9689,6 +9705,10 @@
     {
       "from": "decisions/D-20261129-03-檢查點同步的時限以進展計與本機限制不歸咎來源.md",
       "to": "decisions/D-20261204-02-鏈重生後的帳本以來源檢查點證明為起算點經簽章鏈啟動.md"
+    },
+    {
+      "from": "decisions/D-20261129-03-檢查點同步的時限以進展計與本機限制不歸咎來源.md",
+      "to": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md"
     },
     {
       "from": "decisions/D-20261129-03-檢查點同步的時限以進展計與本機限制不歸咎來源.md",
@@ -10156,6 +10176,10 @@
     },
     {
       "from": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md",
+      "to": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md"
+    },
+    {
+      "from": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md",
       "to": "程式參數/protocol.md"
     },
     {
@@ -10253,6 +10277,46 @@
     {
       "from": "decisions/D-20261207-05-UGC維護事件的退役狀態與續租屏障依時序合併.md",
       "to": "資料系統.md"
+    },
+    {
+      "from": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md",
+      "to": "decisions/D-20260708-05-foldGuard-timeless形.md"
+    },
+    {
+      "from": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md",
+      "to": "decisions/D-20261123-05-deriveStateAt的目標限於檢查點本身與最新檢查點之後.md"
+    },
+    {
+      "from": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md",
+      "to": "decisions/D-20261129-03-檢查點同步的時限以進展計與本機限制不歸咎來源.md"
+    },
+    {
+      "from": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md",
+      "to": "decisions/D-20261207-01-fold事件去重與准入事件日誌依涵蓋依據重建.md"
+    },
+    {
+      "from": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md",
+      "to": "程式架構/interfaces.md"
+    },
+    {
+      "from": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md",
+      "to": "程式架構/ledger-admission.md"
+    },
+    {
+      "from": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md",
+      "to": "程式架構/ledger.md"
+    },
+    {
+      "from": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md",
+      "to": "程式架構/pwa-offline.md"
+    },
+    {
+      "from": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md",
+      "to": "程式架構/程式流程/ledger.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -12033,6 +12097,10 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261207-05-UGC維護事件的退役狀態與續租屏障依時序合併.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md"
     },
     {
       "from": "decisions/INDEX.md",

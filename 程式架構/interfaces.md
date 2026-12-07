@@ -463,7 +463,7 @@ export interface Ledger {
   ): Promise<Result<EventId>>; // 標準單簽：自動 stamp＋自動簽章
   readEvents(sinceCheckpoint: CID): AsyncIterable<LedgerEvent>; // 該 checkpoint 之後的事件；checkpoint 不在本機即拋錯，沒有全史讀取（ledger.md §10）。事件自帶 BaseEvent.signature（非 SignedPayload，資料系統 §11）
   getDerivedState(): Promise<DerivedState>;
-  deriveStateAt(logHeadCids: ReadonlyArray<CID>): Promise<DerivedState | null>; // 完整 frontier 純函數；目標須恰為某個檢查點或在最新檢查點之後（ledger.md §11），其餘目標或拉不齊回 null
+  deriveStateAt(logHeadCids: ReadonlyArray<CID>): Promise<DerivedState | null>; // 完整 frontier 純函數；目標須恰為某個檢查點或在最新檢查點之後（ledger.md §11）；空 heads 為創世點：尚無檢查點時回創世狀態，鏈上有 heads 為空的檢查點、且在往回比對範圍內時回它的狀態塊；其餘目標或拉不齊回 null
   getLatestLogHeads(): Promise<ReadonlyArray<CID>>; // 診斷／同步用完整 frontier；空帳本回 []
   onEvent(handler: (event: LedgerEvent) => void): Unsubscribe;
   getRecoveryStatus(): LedgerRecoveryStatus; // 自動復原狀態（ingest recovery／啟動掃描重試）與定稿公告待送出的情形，供介面顯示

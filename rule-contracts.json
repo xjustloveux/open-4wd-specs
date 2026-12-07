@@ -1795,6 +1795,13 @@
       "testContracts": { "fold": "mod-r-057-fold" }
     },
     {
+      "id": "MOD-R-058",
+      "kind": "derive",
+      "requiredLayers": ["fold"],
+      "implementationRepos": ["open-4wd"],
+      "testContracts": { "fold": "mod-r-058-fold" }
+    },
+    {
       "id": "PART-R-001",
       "kind": "reject",
       "requiredLayers": ["finalizer", "admission", "runtime"],
@@ -1861,6 +1868,13 @@
       "requiredLayers": ["service"],
       "implementationRepos": ["open-4wd"],
       "testContracts": { "service": "ugc-r-005-service" }
+    },
+    {
+      "id": "UGC-R-006",
+      "kind": "reject",
+      "requiredLayers": ["fold"],
+      "implementationRepos": ["open-4wd"],
+      "testContracts": { "fold": "ugc-r-006-fold" }
     }
   ]
 }
