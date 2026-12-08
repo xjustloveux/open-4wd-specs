@@ -33,6 +33,11 @@ app 為何必須是 TypeScript：檢查點事件走**帳本自身的 OrbitDB 複
 | `POST /pin`                        | pin 一個 CID        | body＝SignedPayload（[§3](#3-簽章驗證與授權)）、payload `{ type:'pinning-pin', cid, category, sizeHintBytes }`；403 `SIG_INVALID` / `NOT_AUTHORIZED` / `BLACKLISTED` / `REPEAT_INFRINGER`、413 超限、429 逾率、507 超配額                                                       |
 | `POST /unpin`                      | unpin 一個 CID      | body＝SignedPayload、payload `{ type:'pinning-unpin', cid }`；僅原 signer 或白名單成員可 unpin                                                                                                                                                                                  |
 
+`/pin`、`/unpin` payload 的 `cid` 必須是 CIDv1 的 canonical base32 字串、至多 256 字元，不限 codec 與雜湊；canonical 字串的
+定義見 [ledger-admission.md](ledger-admission.md) 〔LEDGER-R-125〕。不符合時，請求在簽章請求的驗證中以 403 `SIG_INVALID` 拒絕；
+伺服器不正規化 `cid`。這項判定與 payload 的欄位形狀一起檢查，排在時戳窗、nonce 重放檢查與簽章核對之前。client 送出 pin、unpin 之前
+以同一判定檢查 `cid`，不合格時在本地回 `invalid-cid`，不簽章也不送出請求（[interfaces.md §7](interfaces.md)）。
+
 公開簽章 API 的 `category` 是封閉詞彙：`'track' | 'part'`；未知值一律以 `SIG_INVALID`
 拒絕。`checkpoint`、`derived-state`、`signer-set`、`cold-partition` 等只屬節點內部
 `source:'auto'` metadata，不得由 `/pin` 客戶端宣告，也不與公開 API 詞彙混用。

@@ -2238,7 +2238,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 237
+          "line": 242
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -2433,7 +2433,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 237
+          "line": 242
         },
         {
           "file": "資料系統.md",
@@ -3980,7 +3980,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 214
+          "line": 219
         }
       ]
     },
@@ -4030,7 +4030,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 237
+          "line": 242
         },
         {
           "file": "資料系統.md",
@@ -4078,7 +4078,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 237
+          "line": 242
         }
       ]
     },
@@ -4342,7 +4342,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 274
+          "line": 279
         }
       ]
     },
@@ -4534,7 +4534,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 243
+          "line": 248
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -4618,7 +4618,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 243
+          "line": 248
         }
       ]
     },
@@ -4714,7 +4714,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 244
+          "line": 249
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -4802,7 +4802,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 278
+          "line": 283
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -4926,7 +4926,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 275
+          "line": 280
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -5138,7 +5138,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 230
+          "line": 235
         },
         {
           "file": "資料系統.md",
@@ -5242,7 +5242,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 247
+          "line": 252
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -5389,8 +5389,16 @@
           "line": 160
         },
         {
+          "file": "程式架構/dmca.md",
+          "line": 122
+        },
+        {
           "file": "程式架構/economy.md",
           "line": 132
+        },
+        {
+          "file": "程式架構/interfaces.md",
+          "line": 677
         },
         {
           "file": "程式架構/ledger-admission.md",
@@ -5427,6 +5435,10 @@
         {
           "file": "程式架構/moderation.md",
           "line": 302
+        },
+        {
+          "file": "程式架構/pinning-service.md",
+          "line": 37
         },
         {
           "file": "資料系統.md",
@@ -6745,7 +6757,7 @@
       },
       "anchor": {
         "file": "版權.md",
-        "line": 268,
+        "line": 269,
         "excerpt": "既得權益的單一政策是歷史 royalty 不回收；retire、仲裁下架與 similarity-pending 都只影響後續"
       },
       "refs": []
