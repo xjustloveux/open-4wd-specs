@@ -34,7 +34,7 @@ interface DMCANotice {
   };
   infringingContent: {
     type: "part" | "track" | "audio" | "creator-profile";
-    cid;
+    cid; // 收件時正規化（§1.2）
     url;
     creatorPeerId?;
     description;
@@ -45,7 +45,7 @@ interface DMCANotice {
   signatureDate; // 法律聲明（必勾）
   submittedAt;
   ipAddress?;
-  userAgent?; // ip/ua 僅伺服器側保存、不公開
+  userAgent?; // ip/ua 不由表單提供，由伺服器觀測後填入；僅伺服器側保存、不公開
 }
 
 interface DMCACounterNoticeV1 {
@@ -55,7 +55,7 @@ interface DMCACounterNoticeV1 {
   uploaderPhone;
   uploaderAddress;
   originalNoticeId; // 系統自動帶
-  takenDownContent: { cid; url; description }[];
+  takenDownContent: { cid; url; description }[]; // cid 收件時正規化（§1.2）
   goodFaithMistakeOrMisidentification: true;
   perjuryStatement: true;
   federalDistrict;
@@ -74,6 +74,65 @@ type CounterNoticeSubmissionV1 =
 全部 affected CID 原上傳者；驗簽成功即受理。沒有該私鑰或 metadata 無法一致對應時，使用
 `manual-review`，案件停在 `pending-identity-review`，維運者明確 accept 後才設定
 `acceptedAt` 並起算等待期。兩種模式的法律 payload 完全相同，差別只在身分證明路徑。
+
+### 1.1 下架通知的請求內容驗證
+
+`POST /api/dmca/notice` 的請求先經 [§2](#2-後端-api) 收件防濫用所述的限流與尺寸上限。請求本體非空而無法解析為 JSON 時回 400
+`{ error: 'invalid_json' }`；本體為空，或解析後的內容不符合下列規則時，回 400 `{ error: 'invalid_body' }`，不建立案卷、不寄信。
+
+- 頂層、`copyrightedWork` 與 `infringingContent` 的每一項都必須是 JSON 物件，鍵集合精確：下表的必填鍵齊全，除表列可選鍵之外
+  沒有其他鍵。可選鍵出現時，值同樣須符合該欄的規則。
+- 表單不帶 `ipAddress` 與 `userAgent`，帶了即不合格。伺服器以觀測到的連線位址填入 `ipAddress`（取不到時為 `unknown`），請求帶
+  `user-agent` 標頭時以其值填入 `userAgent`。
+- 表中「文字」指非空字串、前後沒有空白，長度（以 UTF-16 碼元計）不超過該列上限。
+- 本節與 [§1.2](#12-cid-正規化) 所稱「空白」是 ECMAScript 定義的空白字元與行終止字元，即 JavaScript 字串 `trim` 與正則 `\s`
+  所認的同一組字元。
+
+| 欄位 | 必填 | 規則 |
+| --- | --- | --- |
+| `claimantName` | 必填 | 文字，至多 200 |
+| `claimantEmail` | 必填 | 文字，至多 320；全字串不含空白、恰含一個 `@`，`@` 之前至少一個字元，`@` 之後的部分含有一個不在首位也不在末位的 `.` |
+| `claimantPhone` | 必填 | 文字，至多 100 |
+| `claimantAddress` | 必填 | 文字，至多 2,000 |
+| `claimantOrganization` | 可選 | 文字，至多 200 |
+| `isAuthorizedAgent` | 必填 | 布林值 |
+| `agentName` | `isAuthorizedAgent` 為 true 時必填，否則可選 | 文字，至多 200 |
+| `agentRelationship` | `isAuthorizedAgent` 為 true 時必填，否則可選 | 文字，至多 500 |
+| `copyrightedWork` | 必填 | JSON 物件 |
+| `copyrightedWork.title` | 必填 | 文字，至多 500 |
+| `copyrightedWork.type` | 必填 | `character`、`design`、`name`、`logo`、`music`、`other` 之一 |
+| `copyrightedWork.descriptionOfWork` | 必填 | 文字，至多 4,000 |
+| `copyrightedWork.registrationNumber` | 可選 | 文字，至多 200 |
+| `copyrightedWork.dateOfFirstPublication` | 可選 | 文字，至多 32 |
+| `infringingContent` | 必填 | 陣列，1 到 100 項 |
+| `infringingContent[].type` | 必填 | `part`、`track`、`audio`、`creator-profile` 之一 |
+| `infringingContent[].cid` | 必填 | 依 [§1.2](#12-cid-正規化) 正規化；同一張通知中正規化後不得重複 |
+| `infringingContent[].url` | 必填 | 文字，至多 2,048；可解析為 URL，scheme 為 `http` 或 `https` |
+| `infringingContent[].description` | 必填 | 文字，至多 4,000 |
+| `infringingContent[].creatorPeerId` | 可選 | 文字，至多 128 |
+| `goodFaithStatement` | 必填 | 必須為 `true` |
+| `perjuryStatement` | 必填 | 必須為 `true` |
+| `signature` | 必填 | 文字，至多 200 |
+| `signatureDate` | 必填 | 文字，至多 32 |
+| `submittedAt` | 必填 | 0 以上的安全整數 |
+
+### 1.2 CID 正規化
+
+下架通知的 `infringingContent[].cid` 與反通知的 `takenDownContent[].cid` 在收件時正規化成 CIDv1 的 canonical base32 字串
+（canonical 字串的定義見 [ledger-admission.md](ledger-admission.md) 〔LEDGER-R-125〕）：
+
+1. 值必須是只含 ASCII 字元的字串；去除前後空白後不得為空，長度至多 2,049 字元（1 + 8 × 256）。
+2. 以 `Q` 開頭的字串依不帶前綴的 CIDv0 base58btc 寫法解碼，解出的必須是 CIDv0。其餘字串以第一個字元作為 multibase 前綴，
+   前綴須為 multiformats 函式庫內建的 multibase 之一（例如 `b`、`B`、`z`、`f`、`k`、`m`、`u`）。內建的 multibase 中，
+   base256emoji 的前綴不是 ASCII 字元，依第 1 步的規則不受理。
+3. 由解出的位元組重建 CID；CIDv0 轉成 CIDv1，codec 為 dag-pb。CIDv1 不限 codec 與雜湊。
+4. 結果以 base32 輸出，至多 256 字元。
+
+任何一項無法正規化，或同一張表單中有兩項正規化後相同，回 400 `{ error: 'invalid_body' }`。
+
+案卷保存的表單內容與 `affectedCIDs`、下架與恢復時以 CID 查詢與操作本 provider 的 pin、上傳者收件匣依 CID 對應可信上傳者並回應的
+`affectedCIDs`、管理 API 回傳的案件內容，以及轉寄原權利人的反通知，都使用正規化後的值。`signed-uploader` 模式的反通知以收到的內容
+驗簽，驗簽通過後才正規化，案卷存放正規化後的內容。
 
 ## 2. 後端 API
 

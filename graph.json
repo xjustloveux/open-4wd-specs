@@ -3857,6 +3857,22 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261209-01-pinning管理API的pin與unpin以canonical-CID字串判定.md",
+      "type": "decision",
+      "domain": [
+        "版本部署"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261209-02-DMCA收件的CID正規化與下架通知的請求內容驗證.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -6760,6 +6776,10 @@
     },
     {
       "from": "decisions/D-20260720-01-pinning架構A-prime.md",
+      "to": "decisions/D-20261209-01-pinning管理API的pin與unpin以canonical-CID字串判定.md"
+    },
+    {
+      "from": "decisions/D-20260720-01-pinning架構A-prime.md",
       "to": "程式架構/pinning-service.md"
     },
     {
@@ -7105,6 +7125,10 @@
     {
       "from": "decisions/D-20260803-02-UGC-GLB使用raw-CID.md",
       "to": "資料系統.md"
+    },
+    {
+      "from": "decisions/D-20260803-04-Provider-scoped-DMCA與私有簽章收件匣.md",
+      "to": "decisions/D-20261209-02-DMCA收件的CID正規化與下架通知的請求內容驗證.md"
     },
     {
       "from": "decisions/D-20260804-01-Provider-root-scoped-UGC讀取.md",
@@ -10499,6 +10523,34 @@
       "to": "部署資訊/open-4wd-pinning.md"
     },
     {
+      "from": "decisions/D-20261209-01-pinning管理API的pin與unpin以canonical-CID字串判定.md",
+      "to": "decisions/D-20260720-01-pinning架構A-prime.md"
+    },
+    {
+      "from": "decisions/D-20261209-01-pinning管理API的pin與unpin以canonical-CID字串判定.md",
+      "to": "程式架構/interfaces.md"
+    },
+    {
+      "from": "decisions/D-20261209-01-pinning管理API的pin與unpin以canonical-CID字串判定.md",
+      "to": "程式架構/ledger-admission.md"
+    },
+    {
+      "from": "decisions/D-20261209-01-pinning管理API的pin與unpin以canonical-CID字串判定.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "decisions/D-20261209-02-DMCA收件的CID正規化與下架通知的請求內容驗證.md",
+      "to": "decisions/D-20260803-04-Provider-scoped-DMCA與私有簽章收件匣.md"
+    },
+    {
+      "from": "decisions/D-20261209-02-DMCA收件的CID正規化與下架通知的請求內容驗證.md",
+      "to": "程式架構/dmca.md"
+    },
+    {
+      "from": "decisions/D-20261209-02-DMCA收件的CID正規化與下架通知的請求內容驗證.md",
+      "to": "程式架構/ledger-admission.md"
+    },
+    {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20260428-01-初始企劃骨架與模組化規格基線.md"
     },
@@ -12309,6 +12361,14 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261208-07-pinning開帳本前的資料目錄判定涵蓋路徑不是目錄的情形.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261209-01-pinning管理API的pin與unpin以canonical-CID字串判定.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261209-02-DMCA收件的CID正規化與下架通知的請求內容驗證.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -14788,6 +14848,10 @@
     },
     {
       "from": "程式架構/dmca.md",
+      "to": "程式架構/ledger-admission.md"
+    },
+    {
+      "from": "程式架構/dmca.md",
       "to": "程式架構/pinning-service.md"
     },
     {
@@ -15057,6 +15121,10 @@
     {
       "from": "程式架構/interfaces.md",
       "to": "程式架構/key-manager.md"
+    },
+    {
+      "from": "程式架構/interfaces.md",
+      "to": "程式架構/ledger-admission.md"
     },
     {
       "from": "程式架構/interfaces.md",
@@ -15921,6 +15989,10 @@
     {
       "from": "程式架構/pinning-service.md",
       "to": "程式架構/key-manager.md"
+    },
+    {
+      "from": "程式架構/pinning-service.md",
+      "to": "程式架構/ledger-admission.md"
     },
     {
       "from": "程式架構/pinning-service.md",

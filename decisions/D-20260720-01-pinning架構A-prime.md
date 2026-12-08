@@ -14,6 +14,9 @@ deprecates: [{"item":"pinning Go app 架構","kind":"replaced","replacement":"Ty
 
 # D-20260720-01｜pinning 架構 A′：Go 退場、app 收斂為 TypeScript ledger-peer
 
+> **2026-12-09 關聯追補**：`/pin`、`/unpin` payload 的 `cid` 必須是 CIDv1 的 canonical base32 字串、至多 256 字元，不符合時請求在
+> 簽章請求的驗證中以 403 `SIG_INVALID` 拒絕，見 [D-20261209-01](D-20261209-01-pinning管理API的pin與unpin以canonical-CID字串判定.md)。
+
 ## 背景與驅動力
 
 實作前實查主 repo 程式碼發現三缺口：「OrbitDB peer」職責純 Go 無解——`LedgerCheckpointEvent` 走帳本自身的 OrbitDB 複寫（自訂 heads／entry-fetch 協定、Admission），語意只存在於主 repo TypeScript 碼、kubo 看不懂帳本；bootstrap 門口 kubo 站不了（瀏覽器只會 `/ws`／`/wss` 與自訂 DHT protocol、kubo 走標準 IPFS DHT）；`/pin`／`/unpin` 簽章位元組未定義、無重放防護。

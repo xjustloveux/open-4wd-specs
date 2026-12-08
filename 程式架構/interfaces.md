@@ -673,7 +673,9 @@ HTTP 實作會嚴格解析 `/provider` 與 `/stats`。`isReadable()` 只判斷 d
 聲明，client 永遠不據此推導安全港資格。四個 `policies` 欄位皆為營運者選填的公開 HTTPS
 連結；adapter 拒絕 credentials、query、fragment、非 HTTPS 與未知鍵，但不依內容推導信任或
 合規狀態。`pin()`／`unpin()` 使用 `KeyManager.signPayload()` 產生既有 API 所需的
-canonical DAG-CBOR 簽章。實作見 [pinning-service.md](pinning-service.md)。
+canonical DAG-CBOR 簽章。`pin()`／`unpin()` 簽章之前先檢查 `cid` 是 CIDv1 的 canonical base32 字串、至多 256 字元
+（與事件 schema 的內容 CID 欄位同一判定，[ledger-admission.md](ledger-admission.md) 〔LEDGER-R-125〕），不合格時回
+`code: "invalid-cid"` 的失敗，不送出請求。實作見 [pinning-service.md](pinning-service.md)。
 507 配額失敗維持 `code: "quota-exceeded"`，並只在 server body 通過封閉 shape 驗證時附加
 `reason?: "signer-pins" | "signer-size" | "global-size"`；adapter 不保留原始 error body。
 
