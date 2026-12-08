@@ -15,7 +15,7 @@ slug: null
 > **注意**：本檔「Checkpoint / 檢查點」一律指**帳本檢查點**（≠ [資料系統.md §6](../資料系統.md) 的回合共識錨）。
 > **事件命名以 [資料系統.md §3](../資料系統.md) 為準**；本檔只列 ledger 與跨模組入口必須共用的 current wire 結構，不另複製完整事件 union。
 
-**〔LEDGER-R-022〕** **部署身分**：`open4wd-ledger` 是只供明確 genesis 建立時使用的 database name，`LEDGER_DB_ADDRESS` 必須是該次建立後輸出的 exact OrbitDB address：`/orbitdb/<CIDv1-base58btc>`，不得附加 database name 或其他 path segment；這個位址由部署的信任根（創世治理簽署者、網路標籤、世代）決定，可在建立之前算出，部署檢查會核對兩者相同（[ledger.md](ledger.md) 〔LEDGER-R-122〕）。private/public client 缺 address 必須 fail closed，不得以名稱自動建另一座 island；client 帶著 address 開帳本時，address 必須等於本機由信任根算出的位址，open 後還會逐項核對 address、name、database type、access-controller contract 與 manifest `meta`。實際填值與初期 1 signer 見 [../部署資訊/部署實際值與初始拓撲.md](../部署資訊/部署實際值與初始拓撲.md)；bootstrap 清單硬下限為 0，玩家選取 3 個獨立故障域只屬可用性建議，不是 ledger trust root 或 release gate。
+**〔LEDGER-R-022〕** **部署身分**：`open4wd-ledger` 是只供明確 genesis 建立時使用的 database name，`LEDGER_DB_ADDRESS` 必須是該次建立後輸出的 exact OrbitDB address：`/orbitdb/<CIDv1-base58btc>`（CID 段為 canonical base58btc 字串，〔LEDGER-R-125〕），不得附加 database name 或其他 path segment；這個位址由部署的信任根（創世治理簽署者、網路標籤、世代）決定，可在建立之前算出，部署檢查會核對兩者相同（[ledger.md](ledger.md) 〔LEDGER-R-122〕）。private/public client 缺 address 必須 fail closed，不得以名稱自動建另一座 island；client 帶著 address 開帳本時，address 必須等於本機由信任根算出的位址，open 後還會逐項核對 address、name、database type、access-controller contract 與 manifest `meta`。實際填值與初期 1 signer 見 [../部署資訊/部署實際值與初始拓撲.md](../部署資訊/部署實際值與初始拓撲.md)；bootstrap 清單硬下限為 0，玩家選取 3 個獨立故障域只屬可用性建議，不是 ledger trust root 或 release gate。
 
 **〔LEDGER-R-090〕** **一次性 genesis 邊界**：正式 `open4wd-ledger` 只能由 pinning repo 的獨立 one-shot operator 在專用持久 identity／空資料目錄中建立；正常 service 仍須提供 exact `LEDGER_DB_ADDRESS`，不可共用 command、flag 或缺值 fallback。Operator 的輸入帶部署的信任根（治理 signer、網路標籤、世代）：ordinary genesis 的世代必須是 1，rebirth 的世代必須大於 1。Operator 在任何 storage mutation 前驗證 listen、identity、release commit 與治理 signer（N=1 或 N>=3），並由信任根算出位址（[ledger.md](ledger.md) 〔LEDGER-R-122〕）；以名稱建立時帶入信任根，建立後核對產出的 address 等於算出的位址，再以該 address 重開核對，成功後才原子寫入不含 secret 的 receipt。Receipt 記錄 address、name、type、access contract、治理 signer、`networkLabel` 與 `chainGeneration`，`version` 為 1。Operator 寫入 receipt 之前已關閉它開的節點；其他節點開帳本時在本機由信任根自算 manifest（[ledger.md](ledger.md) 〔LEDGER-R-121〕），不向 genesis 節點取得。正常 pinning service 的資料目錄尚未決定起點時，以檢查點查詢決定起點（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-114〕）：來源有檢查點時由最新檢查點啟動；查詢結果為尚無檢查點、而且這一次啟動中沒有任何來源回報過檢查點時，以創世為起點開庫。它沒有創世例外，指找不到任何來源時不改以創世開庫：時限內沒有來源回答時不開帳本。世代大於 1 的帳本上，正常 pinning service 的設定帶來源檢查點證明的 bundle 路徑與 proof commitment，以驗過的切點狀態為起算點經同一套檢查點查詢決定起點；「以創世為起點」在這種帳本上指以切點狀態開庫（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-123〕、[pinning-service.md 第 7 節](pinning-service.md#7-訂閱帳本檢查點自動-pin)）。上線順序見 [部署實際值與初始拓撲 4.1 節](../部署資訊/部署實際值與初始拓撲.md)；決策見 [D-20260728-05](../decisions/D-20260728-05-Ledger-Genesis-Bring-up.md)、[D-20261202-03](../decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md) 與 [D-20261204-02](../decisions/D-20261204-02-鏈重生後的帳本以來源檢查點證明為起算點經簽章鏈啟動.md)。
 
@@ -97,6 +97,31 @@ interface AssetVersionUpgradeEvent extends BaseEvent { // 未啟用、不得 per
 }
 ```
 
+**〔LEDGER-R-125〕** **CID 的 canonical 字串**：帳本以字串承載 CID 的地方（事件、條目的 `next` 與 `refs`、檢查點本體與憑證、檢查點同步協定、
+初始檢查點證明、部署值、條目儲存與准入事件日誌記下的條目 hash、檢查點相關的本機紀錄、本機資產庫）只接受 canonical 字串：
+字串必須逐字等於該 CID 的位元組以指定 multibase 編碼的標準寫法。multibase 只有兩種：
+
+- base32：`b` 前綴，其後只用 RFC 4648 base32 的小寫字母表（`a`–`z` 與 `2`–`7`），不補 `=`。內容 CID 使用這一種。
+- base58btc：CIDv1 為 `z` 前綴；CIDv0 為不帶前綴、以 `Qm` 開頭的字串。條目 hash 與帳本位址 `/orbitdb/<CID>`
+  的 CID 段使用這一種。
+
+其他寫法不被接受，包括 base32 的大寫或大小寫混用、尾端補 `=`、含該 multibase 字母表以外的字元、前後空白或多餘字元、
+其他 multibase 的寫法。因此在同一類欄位中，同一個 CID 只有一種被接受的字串形式，以字串比較即等同以 CID 比較。
+
+canonical 字串之外，各類欄位對 CID 本身另有限制（「sha2-256」指雜湊為 sha2-256 且摘要恰為 32 bytes）：
+
+| 欄位 | multibase | CID 版本 | codec 與雜湊 |
+| --- | --- | --- | --- |
+| 檢查點的內容 CID：本體的 `previous_checkpoint_cid`、`derived_state_cid`、`signer_set_cid`、`next_signer_set_cid`；憑證的 `checkpoint_cid`；檢查點同步協定請求與回應中的檢查點 CID；簽章鏈驗證起算點的前一代 CID；初始檢查點證明的 `checkpointChainCids`、`checkpointCid`、`checkpointCertificateCids`、`initialStateCid`、`derivedStateCid`、`signerSetCid`，以及產生證明時輸入的 `checkpointCid`；檢查點庫控制紀錄的 `latest`、`effective`、`conflictEvidenceCid`、`journal`，公告待送出清單，讀取憑證與設定最新檢查點時指定的 CID，衝突證據紀錄的 `previousCheckpointCid`、`candidateCids` 與各已驗簽署者集合的 `checkpointCid`、`signerSetCid`；同步中標記；重新啟動到較新一代的待辦紀錄與目標；清空本機帳本時辨識的內容塊鍵 | base32 | 1 | dag-cbor、sha2-256 |
+| 投票鎖定紀錄的 `previous`、`checkpoint` 與已釋放的本體 CID | base32 | 1 | 不限；字串至多 256 字元 |
+| 檢查點的條目 hash：本體的 `log_head_cids`，檢查點同步協定 `entries` 請求的 `have` 與游標 `after` 的 `hash` | base58btc | 1 | dag-cbor、sha2-256 |
+| 事件 schema 的內容 CID 欄位，例如 `cid`、`targetCid`、`childCid`、`parentCid`、`drawCheckpointCid` 與檢查點控制事件的 `checkpointCid` | base32 | 1 | 不限；字串至多 256 字元 |
+| 事件 schema 的條目 CID 欄位：`parentEventCid`、`blacklist-cid` 的 `triggeredBy` | base58btc | 1 | 不限；字串至多 256 字元 |
+| 帳本位址的 CID 段：部署值的帳本位址、`chainId`、開 log 的位址，以及初始檢查點證明的來源帳本位址（證明的 `sourceChainId` 必須等於由它取得的 `chainId`） | base58btc，`z` 開頭 | 1 | 不限 |
+| access-controller 位址的 CID 段 | base58btc | 1 | 不限 |
+| 條目的 `next` 與 `refs`，開庫時收回的「這一批條目正在寫入」紀錄列出的條目 hash，准入事件日誌記下的條目 CID，條目保護的條目 CID | base58btc | 不限 | 不限 |
+| 本機資產庫的鏈上 CID | base32 | 1 | 不限 |
+
 三種檢查點控制事件的准入與即時驗證：`ledger-checkpoint-proposal` 與 `ledger-checkpoint-signature`
 是單簽事件，schema 以 exact 欄位定義（提案的 `checkpoint` 必須通過本體 shape 閘，
 [ledger-checkpoint.md](ledger-checkpoint.md)〔LEDGER-R-037〕），准入驗 base 單簽；提案另驗 `peerId` 等於
@@ -169,7 +194,7 @@ workDigest = SHA-256("open4wd-ledger-admission-work-v1" || baseDigest || workNon
 - **涵蓋依據的內容**：最新已採納檢查點狀態（尚無檢查點時為創世狀態）的 fold 去重集合 `appliedEventKeys`、`derivedAt`，以及那一代的 `log_head_cids`（創世為空），由帳本層經 log 埠 `setAdmissionCoverageBasis(basis | null)` 交給寫入器。寫入器以它判定事件是否已被 fold 接受（事件鍵前 16 bytes 以事件時戳查集合，鍵的定義與 fold 相同，[ledger.md](ledger.md) 〔LEDGER-R-124〕；被接受的事件不必然改變狀態），並推算 fold 的年齡下限。依據的 heads 與本機目前檢查點邊界相同（以 canonical hash 比對集合，邊界為 null 時視為空）時，依據才算「目前這一代」。
 - **交付與撤除時機**：帳本層只在本次開啟期間確認本機沒有落後之後才交出依據：同步狀態最近一次比對的結果為 `current`、`no-checkpoint` 或 `newer`，而且 `behind` 為 null；或本執行期定稿或採納了檢查點。還沒確認而有同步狀態可讀時，每秒重讀一次；沒有同步狀態的節點要等本執行期定稿或採納檢查點。本次開啟第一次交出依據之前，先等檢查點之後的條目拉取閒置一次，至多 30 秒，逾時或拉取失敗也照樣交出（組裝層沒有提供條目拉取時不等）。之後每換上新的一代再交一次，同一代只交一次；進入衝突隔離時撤除（交出 null）；關閉帳本時清除。寫入器每次收到非 null 的依據都排一輪整理與重送，同一代重交或換代時重新判定；撤除不排整理。依據到位之前，條目已不在本機與開庫時才判成孤兒的待涵蓋紀錄只以本機時鐘的下限判定單簽事件是否移出（見下列各項），其餘保留。
 - **推算的年齡下限**：max(本機時鐘 + `P2P_MESSAGE_TIMESTAMP_TOLERANCE_SEC` × 1000 − W, 依據的年齡下限)，依據的年齡下限是 〔LEDGER-R-124〕 以依據的 `derivedAt` 與 `evictedThrough` 算出的值；依據還沒到位時只用前項（只看本機時鐘的下限）。容差往上加：設計上假設其他節點的時鐘與本機相差在即時收件容差（30 秒）之內，fold 的 `derivedAt` 可能比本機時鐘超前到這個容差；這個假設沒有強制的上界，加上容差讓推算值偏向多判為已低於下限。時戳小於推算值即為已低於下限，等於推算值的照常處理。年齡判定只適用於單簽事件；多簽事件一律不以年齡移出，重複由各型別的領域閘維持不生效。
-- **條目已被涵蓋的紀錄**：多簽事件（或沒有數字時戳的值）移除。單簽事件：事件鍵在依據的集合內就移除；依據是目前這一代、鍵卻不在集合內時轉為 `permanent`（`event-expired`）並提示（時戳不低於依據下限時代表條目被涵蓋而 fold 沒有套用，低於下限時集合已修剪或逐出這一段，兩者都不靜默移除）；還沒有目前這一代的依據時，事件已低於只看本機時鐘的下限就轉為 `event-expired`，否則保留，等那一代的依據到位再判定。保留期間條目仍可依 〔LEDGER-R-047〕 淘汰，淘汰後紀錄改依「條目不在本機的紀錄」判定。
+- **條目已被涵蓋的紀錄**：多簽事件，以及事件內容解碼後不是物件或沒有數值型別 `timestamp` 的紀錄，移除。單簽事件：事件鍵在依據的集合內就移除；依據是目前這一代、鍵卻不在集合內時轉為 `permanent`（`event-expired`）並提示（時戳不低於依據下限時代表條目被涵蓋而 fold 沒有套用，低於下限時集合已修剪或逐出這一段，兩者都不靜默移除）；還沒有目前這一代的依據時，事件已低於只看本機時鐘的下限就轉為 `event-expired`，否則保留，等那一代的依據到位再判定。保留期間條目仍可依 〔LEDGER-R-047〕 淘汰，淘汰後紀錄改依「條目不在本機的紀錄」判定。
 - **條目不在本機的紀錄**（例如清空或重新啟動之後）：依據還沒到位時，單簽事件已低於只看本機時鐘的下限就轉為 `event-expired` 並提示，其餘保留。依據到位後：事件鍵在集合內就移除；已低於推算的年齡下限就轉為 `event-expired` 並提示；其餘以同一事件轉回 `pending`（`createdAt` 重設）後送出。轉回後的待送出筆數與位元組，最多到待送出名額減去 `LEDGER_ADMISSION_OUTBOX_REBUILD_RESERVED_ENTRIES`（8）筆與 `LEDGER_ADMISSION_OUTBOX_REBUILD_RESERVED_BYTES`（512 KiB），保留給使用者的新寫入；放不下的在一輪送完之後接著轉回。
 - **條目是孤兒的紀錄**：事件鍵在依據的集合內就移除。本執行期由 S 轉出的孤兒立即以同一事件重新建立。開庫時就已是孤兒的紀錄，依據到位前不重建，這段期間單簽事件已低於只看本機時鐘的下限就轉為 `event-expired` 並提示，多簽事件不移出；依據到位那一輪（不要求依據是目前這一代）再判定：鍵在集合內就移除，其餘重新建立（重建時依推算的年齡下限決定重建或轉為 `event-expired`）。fold 依事件鍵去重與年齡下限，同一單簽事件只套用一次；多簽事件的重複由各型別的領域閘維持沒有領域效果（[ledger.md](ledger.md) 〔LEDGER-R-124〕）。
 - **`event-expired`**：原因碼，表示這筆工作已無法自動確認或重新送出，可能已經入帳，也可能沒有送達。紀錄轉為 `permanent`，以 `eventExpiredNotice` 提示，不轉 `permanent-reject`、不提供取消鍵；事件日誌已有這個事件的 `permanent` 紀錄、使用者再寫入同一事件，前一次其實沒有提交（條目不在 S 也未被涵蓋）而事件已低於推算的年齡下限時，以 `permanent-reject`（原因碼 `event-expired`）回應，不嘗試提交。

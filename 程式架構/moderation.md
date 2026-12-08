@@ -38,7 +38,7 @@ interface ReportRevokeEvent extends BaseEvent {
 interface ArbitrationVoteEvent extends BaseEvent {
   type: "arbitration-vote";
   reportEventId: EventId;
-  drawCheckpointCid: CID; // 該輪抽籤檢查點本體的 CID，受投票者簽章涵蓋；格式為 canonical CIDv1 字串（不限 codec 與雜湊），計票只收與該輪抽籤檢查點 CID 字串完全相等的票（§5.3）
+  drawCheckpointCid: CID; // 該輪抽籤檢查點本體的 CID，受投票者簽章涵蓋；格式為 CIDv1 的 canonical base32 字串（不限 codec 與雜湊；[ledger-admission.md](ledger-admission.md) 〔LEDGER-R-125〕），計票只收與該輪抽籤檢查點 CID 字串完全相等的票（§5.3）
   arbiter: PeerId; // 必須等於 peerId（簽署者本人）
   vote: "pass" | "reject" | "abstain";
 }
@@ -299,7 +299,7 @@ function isQualifiedArbiter(
 
 精確面板與窗口需要檢查點時間線、抽籤點資格快照及重抽缺席集，面板資格不在同步收件驗，**面板過濾由 tally 終判**（上列票集合規則）。
 
-`arbitration-vote` 收件驗證依序：`vote` 不是三個值之一 → `malformed-vote`；`drawCheckpointCid` 不是 canonical CIDv1 字串 → `malformed-vote-round`；`arbiter` 不等於 `peerId` → `impersonated-vote`；案件不存在或未開放 → `no-open-case`；投票者是兩造之一 → `party-to-case`（〔MOD-R-031〕）；timestamp 早於抽籤下界或晚於容許上界 → `outside-vote-window`（〔MOD-R-032〕）。收件只驗綁定值的格式；是否等於該輪抽籤檢查點由票集合規則判定。
+`arbitration-vote` 收件驗證依序：`vote` 不是三個值之一 → `malformed-vote`；`drawCheckpointCid` 不是 CIDv1 的 canonical base32 字串（〔LEDGER-R-125〕）→ `malformed-vote-round`；`arbiter` 不等於 `peerId` → `impersonated-vote`；案件不存在或未開放 → `no-open-case`；投票者是兩造之一 → `party-to-case`（〔MOD-R-031〕）；timestamp 早於抽籤下界或晚於容許上界 → `outside-vote-window`（〔MOD-R-032〕）。收件只驗綁定值的格式；是否等於該輪抽籤檢查點由票集合規則判定。
 
 ```typescript
 // 全整數共識計算：weightX100 = ARBITRATION_WEIGHT_X100_TABLE[rep]（預算表；浮點 log10 跨硬體不一致、禁入共識，算式表 §17）
