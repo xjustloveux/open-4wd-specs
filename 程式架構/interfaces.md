@@ -785,13 +785,13 @@ interface AppRuntime {
   readonly ledgerRebase: Signal<AppLedgerRebaseState>;
   reconnect(): Promise<boolean>;
   cancelAdmissionWork(): Promise<void>;
-  takeOverLedger(options?: { readonly confirmed?: boolean }): Promise<LedgerTakeOverOutcome>; // 「在這裡使用」：先請持有帳本的分頁釋放、逾時才取走，再重新連線；持有的分頁正在比賽或房間中而請求未經確認（confirmed 不為 true）時，它回覆忙碌、不釋放，這裡也不取走；confirmed 為 true 時持有的分頁一律釋放；啟動進行中時等它結束（pwa-offline.md）
+  takeOverLedger(options?: { readonly confirmed?: boolean }): Promise<LedgerTakeOverOutcome>; // 「在這裡使用」：先請持有帳本的分頁釋放、逾時才取走，再重新連線；持有的分頁正在比賽或房間中而請求未經確認（confirmed 不為 true）時，它回覆忙碌、不釋放，這裡也不取走；confirmed 為 true 時持有的分頁一律釋放；等待中另一個交接方先取得並廣播已持有、列出這次請求時放棄、不取走；啟動進行中時等它結束（pwa-offline.md）
   rebaseLedgerNow(): Promise<boolean>; // 鎖定、強制本機、裝置離線、紙本備份驗證中、清空進行中、已在重新啟動中、比賽或房間中、外殼已釋放、連線失敗時為 false
   deferLedgerRebase(): void; // 稍後
 }
 
 // 「在這裡使用」的結果：online＝重新連線後回到線上；holder-busy＝持有的分頁回覆忙碌，停在本機模式（可請使用者確認後以 confirmed 再呼叫）；
-// not-online＝不在本機模式、鎖定、強制本機、裝置離線、紙本備份驗證中、清空進行中、這次啟動被中止或連線失敗
+// not-online＝不在本機模式、鎖定、強制本機、裝置離線、紙本備份驗證中、清空進行中、等待中由另一個交接方先取得（停在 ledger-held-elsewhere）、這次啟動被中止或連線失敗
 type LedgerTakeOverOutcome = 'online' | 'holder-busy' | 'not-online';
 
 // 本機帳本寫入的活動狀態（src/interfaces/ledger.ts）；不含原始錯誤或事件內容，可直接呈現在全域介面

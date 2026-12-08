@@ -14,6 +14,9 @@ deprecates: []
 
 # D-20260731-04｜ledger chain identity 貫穿簽章、mutable storage 與 topic
 
+> **2026-12-08 關聯追補**：[D-20261208-03](D-20261208-03-CID的canonical字串以位元組重新編碼逐字比對.md) 修訂本檔：`chainId` 所用的 canonical CID segment
+> 以該決策的 canonical 字串定義（逐字等於 CID 位元組的 base58btc 標準編碼）。
+
 ## 背景與驅動力
 
 `ledgerAddress` 原本只負責開啟 OrbitDB。ledger 事件簽章摘要不含鏈識別，checkpoint

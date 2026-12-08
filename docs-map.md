@@ -17,7 +17,7 @@ slug: null
 | 來源 \ 目標 | [共識帳本](#共識帳本11-檔) | [經濟](#經濟8-檔) | [UGC版權](#ugc版權17-檔) | [材質](#材質2-檔) | [建模物理](#建模物理12-檔) | [比賽房間](#比賽房間28-檔) | [信譽仲裁](#信譽仲裁8-檔) | [版本部署](#版本部署19-檔) | [資安](#資安6-檔) | [前端主題](#前端主題43-檔) | [治理營運](#治理營運5-檔) | [跨域](#跨域16-檔) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [共識帳本](#共識帳本11-檔) | — | 9 | 6 | 0 | 8 | 14 | 13 | 17 | 2 | 5 | 4 | 8 |
-| [經濟](#經濟8-檔) | 15 | — | 6 | 0 | 4 | 4 | 1 | 3 | 0 | 1 | 2 | 3 |
+| [經濟](#經濟8-檔) | 16 | — | 6 | 0 | 4 | 4 | 1 | 3 | 0 | 1 | 2 | 3 |
 | [UGC版權](#ugc版權17-檔) | 15 | 8 | — | 3 | 24 | 5 | 16 | 6 | 3 | 9 | 1 | 11 |
 | [材質](#材質2-檔) | 2 | 0 | 2 | — | 5 | 2 | 0 | 3 | 0 | 1 | 0 | 0 |
 | [建模物理](#建模物理12-檔) | 9 | 2 | 11 | 7 | — | 12 | 1 | 10 | 0 | 6 | 0 | 9 |
@@ -45,7 +45,7 @@ slug: null
 | [程式架構/程式流程/ledger.md](程式架構/程式流程/ledger.md) | impl-flow | 程式級流程圖：Checkpoint／Partition／Sync |
 | [資料系統.md](資料系統.md) | canon | ledger／IPFS／canonical 序列化／治理事件 |
 
-決策檔 78 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 81 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ```mermaid
 flowchart TB
@@ -637,7 +637,7 @@ flowchart TB
 | [部署資訊/open-4wd-turn.md](部署資訊/open-4wd-turn.md) | deploy | TURN 公版模板 repo 規格（coturn、社群營運者自行部署） |
 | [部署資訊/部署實際值與初始拓撲.md](部署資訊/部署實際值與初始拓撲.md) | deploy | 首次公開 trust root 與社群服務拓撲 |
 
-決策檔 90 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 91 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ### 版本部署依賴圖（1/2）
 
@@ -815,7 +815,7 @@ flowchart TB
 | [美術資源/頁面線框.md](美術資源/頁面線框.md) | art | 各頁面 wireframe／版面結構與互動規則細化 |
 | [語系清單.md](語系清單.md) | meta | i18n 四語系＋社群 PR 流程 |
 
-決策檔 50 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 51 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ### 前端主題依賴圖（1/2）
 

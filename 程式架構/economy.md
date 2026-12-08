@@ -129,7 +129,7 @@ function applyEvent(
 }
 ```
 
-`sponsorPolicyFailure` 是 builder、live receive validator 與 fold 共用的純函式。`paymentIntentDigest` 則由已簽 canonical payload 產生 chain-scoped 64 位 hex，writer、live receive validator 與 fold 共用；它不含 Orbit parents／clock／admission，因此同 payload 換 entry 仍命中。stateless event schema 只驗 exact shape、canonical CID、`payer === peerId` 與簽章；作者、黑名單、record 與治理下限都依 DerivedState 判定。live 遇到已消費 intent 直接 reject、未知 CID 採 defer 等鏡像同步，其餘違規 reject；fold 對任何違規一律 no-op，避免歷史 append 繞過即時面污染榜單。
+`sponsorPolicyFailure` 是 builder、live receive validator 與 fold 共用的純函式。`paymentIntentDigest` 則由已簽 canonical payload 產生 chain-scoped 64 位 hex，writer、live receive validator 與 fold 共用；它不含 Orbit parents／clock／admission，因此同 payload 換 entry 仍命中。stateless event schema 只驗 exact shape、canonical CID 字串（[ledger-admission.md](ledger-admission.md) 〔LEDGER-R-125〕）、`payer === peerId` 與簽章；作者、黑名單、record 與治理下限都依 DerivedState 判定。live 遇到已消費 intent 直接 reject、未知 CID 採 defer 等鏡像同步，其餘違規 reject；fold 對任何違規一律 no-op，避免歷史 append 繞過即時面污染榜單。
 
 - **〔ECON-R-040〕** 付費事件冒名、餘額不足、跳級、費率不符或內容重播時，fold 必須 deterministic no-op，不得扣錯付款人或重複入帳。`ugc-sponsor-burn`／`ugc-maintenance` 成功時才把 `paymentIntentDigest` 原子加入永不逐出的 `processedPaymentIntents`；checkpoint 缺欄 fail-closed。
 - **〔ECON-R-041〕** slot、sponsor 與 maintenance 的 burn amount 必須符合各自治理現值／最低額；零額、負額與低報不得藉 `subBalance` 反向增發。

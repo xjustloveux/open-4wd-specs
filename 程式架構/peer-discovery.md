@@ -36,7 +36,8 @@ async function createNode(opts: {
       identify: identify(),
       // 協定可能在連線之後才登記（開帳本時才登記 bitswap），由 identify-push 通知既有連線中支援推送的對端
       identifyPush: identifyPush(),
-      ping: ping(), // kad-dht 硬性要求的兄弟服務（peer 存活探測）
+      // kad-dht 硬性要求的兄弟服務（peer 存活探測）；每條連線同時外送的 ping 串流上限見下方說明
+      ping: ping({ maxOutboundStreams: 2 }), // PING_MAX_OUTBOUND_STREAMS
       dht: kadDHT({
         protocol: "/open4wd/kad/1.0.0",
         clientMode: false,
@@ -80,6 +81,11 @@ async function createNode(opts: {
 ```
 
 `appSpecificWeight` 接 [§5](#5-peer-scoring信譽--黑名單加權) 的信譽 / 黑名單加權。
+
+**ping 的外送串流上限**：DHT 的存活探測（ping 服務）與 libp2p 的連線監看使用同一個 ping 協定，同一條連線上兩者
+各開一條外送串流。`PING_MAX_OUTBOUND_STREAMS`（2，定義在 `src/peer-discovery/node-config.ts`）是每條連線同時外送的
+ping 串流上限，讓兩者同時探測時都有一條可用；連線監看把開不出串流視為探測失敗並中止整條連線，所以上限不得低於
+同時探測的用途數。這個值也等於對端預設接受的 ping 串流數，外送的串流不會因超過對端預設的接收上限而被拒絕。
 
 **撥號閘（connection gater）**：`buildNodeOptions` 依建置時部署值的 `stage` 決定。`development` 覆寫
 `denyDialMultiaddr`，只多放行一種位址：IP 恰為 `127.0.0.1` 或 `::1`、接 `/tcp/<port>/ws`、之後只能接 `/p2p/<id>`；

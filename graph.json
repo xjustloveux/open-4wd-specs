@@ -3797,6 +3797,32 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261208-01-帳本儲存多個交接方先後取得時由先取得者持有.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本",
+        "前端主題"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261208-02-部署值的治理簽署者名單不得重複.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本",
+        "版本部署"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261208-03-CID的canonical字串以位元組重新編碼逐字比對.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -7011,6 +7037,10 @@
       "to": "decisions/D-20260731-02-GossipSub-topic-namespace契約.md"
     },
     {
+      "from": "decisions/D-20260731-04-ledger-chain-identity貫穿邊界.md",
+      "to": "decisions/D-20261208-03-CID的canonical字串以位元組重新編碼逐字比對.md"
+    },
+    {
       "from": "decisions/D-20260731-05-Bug-Bounty與私密漏洞重現.md",
       "to": "decisions/D-20260703-09-公共池廢除.md"
     },
@@ -10208,6 +10238,10 @@
     },
     {
       "from": "decisions/D-20261207-02-帳本儲存交接遇持有分頁忙碌時先確認.md",
+      "to": "decisions/D-20261208-01-帳本儲存多個交接方先後取得時由先取得者持有.md"
+    },
+    {
+      "from": "decisions/D-20261207-02-帳本儲存交接遇持有分頁忙碌時先確認.md",
       "to": "程式架構/interfaces.md"
     },
     {
@@ -10221,6 +10255,10 @@
     {
       "from": "decisions/D-20261207-03-仲裁票綁定該輪抽籤檢查點.md",
       "to": "decisions/D-20260816-07-仲裁收件與結果自證責任分層.md"
+    },
+    {
+      "from": "decisions/D-20261207-03-仲裁票綁定該輪抽籤檢查點.md",
+      "to": "decisions/D-20261208-03-CID的canonical字串以位元組重新編碼逐字比對.md"
     },
     {
       "from": "decisions/D-20261207-03-仲裁票綁定該輪抽籤檢查點.md",
@@ -10296,6 +10334,10 @@
     },
     {
       "from": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md",
+      "to": "decisions/D-20261208-02-部署值的治理簽署者名單不得重複.md"
+    },
+    {
+      "from": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md",
       "to": "程式架構/interfaces.md"
     },
     {
@@ -10317,6 +10359,62 @@
     {
       "from": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md",
       "to": "程式架構/程式流程/ledger.md"
+    },
+    {
+      "from": "decisions/D-20261208-01-帳本儲存多個交接方先後取得時由先取得者持有.md",
+      "to": "decisions/D-20261207-02-帳本儲存交接遇持有分頁忙碌時先確認.md"
+    },
+    {
+      "from": "decisions/D-20261208-01-帳本儲存多個交接方先後取得時由先取得者持有.md",
+      "to": "程式架構/interfaces.md"
+    },
+    {
+      "from": "decisions/D-20261208-01-帳本儲存多個交接方先後取得時由先取得者持有.md",
+      "to": "程式架構/pwa-offline.md"
+    },
+    {
+      "from": "decisions/D-20261208-02-部署值的治理簽署者名單不得重複.md",
+      "to": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md"
+    },
+    {
+      "from": "decisions/D-20261208-02-部署值的治理簽署者名單不得重複.md",
+      "to": "程式架構/governance-signer.md"
+    },
+    {
+      "from": "decisions/D-20261208-02-部署值的治理簽署者名單不得重複.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261208-02-部署值的治理簽署者名單不得重複.md",
+      "to": "程式架構/ledger.md"
+    },
+    {
+      "from": "decisions/D-20261208-02-部署值的治理簽署者名單不得重複.md",
+      "to": "部署資訊/部署實際值與初始拓撲.md"
+    },
+    {
+      "from": "decisions/D-20261208-03-CID的canonical字串以位元組重新編碼逐字比對.md",
+      "to": "decisions/D-20260731-04-ledger-chain-identity貫穿邊界.md"
+    },
+    {
+      "from": "decisions/D-20261208-03-CID的canonical字串以位元組重新編碼逐字比對.md",
+      "to": "decisions/D-20261207-03-仲裁票綁定該輪抽籤檢查點.md"
+    },
+    {
+      "from": "decisions/D-20261208-03-CID的canonical字串以位元組重新編碼逐字比對.md",
+      "to": "程式架構/ledger-admission.md"
+    },
+    {
+      "from": "decisions/D-20261208-03-CID的canonical字串以位元組重新編碼逐字比對.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261208-03-CID的canonical字串以位元組重新編碼逐字比對.md",
+      "to": "程式架構/ledger.md"
+    },
+    {
+      "from": "decisions/D-20261208-03-CID的canonical字串以位元組重新編碼逐字比對.md",
+      "to": "程式架構/moderation.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -12101,6 +12199,18 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261208-01-帳本儲存多個交接方先後取得時由先取得者持有.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261208-02-部署值的治理簽署者名單不得重複.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261208-03-CID的canonical字串以位元組重新編碼逐字比對.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -14601,6 +14711,10 @@
     {
       "from": "程式架構/economy.md",
       "to": "程式架構/i18n.md"
+    },
+    {
+      "from": "程式架構/economy.md",
+      "to": "程式架構/ledger-admission.md"
     },
     {
       "from": "程式架構/economy.md",

@@ -62,7 +62,9 @@ tools/governance-signer/
 執行期以 `OPEN4WD_PROFILE` 選用一份，並以與瀏覽器相同的 `validateDeployment` 驗證。部署值格式不符或 `stage` 與 profile
 不一致時一律拒絕啟動（退出碼 3）；`validateDeployment` 回報的錯誤在非 development 拒絕啟動（退出碼 3），在 development 降為
 警告記錄。`governanceSigners` 為空時 `run`、`check` 與需要帳本的管理指令（`release-lock`、`config-export`、`config-update`）
-一律回退出碼 3（`governance-signers-empty`）；`clear-halt` 不載入部署值，不受此限。
+一律回退出碼 3（`governance-signers-empty`）；`clear-halt` 不載入部署值，不受此限。development 的 `governanceSigners`
+有重複時，`validateDeployment` 回報的 `governance-signer-count-invalid` 同樣只記為警告；部署值沒有 `initialCheckpointProof` 時，
+`run` 與需要帳本的管理指令開帳本前以這份名單建立創世設定即失敗，帳本不開啟（[部署實際值與初始拓撲](../部署資訊/部署實際值與初始拓撲.md) 第 3 節）。
 
 `SIGNER_DEPLOYMENT_VALUES_FILE` 只在 `development` 接受，供本機測試以檔案覆寫部署值。使用中部署值的 SHA-256
 以 `deploymentValuesSha256` 呈現在 `/status`：內嵌時等於 build-info 中同一 profile 的值，覆寫檔時是該檔 UTF-8
@@ -81,7 +83,7 @@ self-contained bundle（由 pinning repo 的 `pnpm ledger:rebirth-proof` 產生�
 `reason`：`file-unreadable`（檔案不存在或讀取失敗）、`file-too-large`（檔案超過可讀入的大小）、`not-json`（內容不是 JSON）、
 `verification-failed`（離線驗證不過）、`commitment-mismatch`、`signers-mismatch`、`source-same-ledger`（三項核對各一）；`reason` 為
 `file-unreadable` 而讀檔錯誤帶系統代碼時另帶 `code`（例如 `ENOENT`、`EACCES`）。記錄不含路徑與檔案內容。非 development 的
-部署值由 `validateDeployment` 核對簽署者與來源位址兩項（`rebirth-governance-signers-mismatch`、`rebirth-source-ledger-must-differ`），
+部署值由 `validateDeployment` 核對簽署者與來源位址兩項（`rebirth-governance-signers-mismatch`、`rebirth-source-ledger-must-differ`；簽署者依字串排序後逐項比對、不去除重複，有重複的名單另以 `governance-signer-count-invalid` 拒絕，見 [部署實際值與初始拓撲](../部署資訊/部署實際值與初始拓撲.md) 第 3 節），
 不符時以退出碼 3 結束（`run` 與管理指令記錄 `deployment-invalid`，`check` 記錄 `command-failed`，代碼在訊息內）；development 的部署值由 bundle 的核對回報這兩項。bundle 檔整份讀入後解析：可讀入的檔案
 大小以執行環境單一字串的長度為上限（Node 24 為 536,870,888 位元組），超過時不讀入。區塊以 base64 存放，檔案大小約為
 區塊位元組合計的三分之四，所以區塊位元組合計超過約 384 MiB 的 bundle 讀不進來，這低於格式的 512 MiB 上限。讀入與驗證期間的
