@@ -116,8 +116,8 @@ collection。Swagger 是互動 API 文件，不是案件管理儀表板；完整
 ```typescript
 // dmca-notices：_id(ULID); type:'notice'|'counter-notice'; status;
 //   payload: DMCANotice|DMCACounterNoticeV1; affectedCIDs; uploaderByCid（可信 signer）；
-//   pinMetadataByCid（category/source/signer/logicalSizeBytes/physicalSizeBytes，恢復 ownership 與
-//   ingress 歸因用；global quota 於恢復時重算完整 DAG blocks）；
+//   pinMetadataByCid（category/source/signer/logicalSizeBytes/physicalSizeBytes，恢復 ownership 用；
+//   恢復時重新量測完整 DAG，以實量寫入 logicalSizeBytes 與 physicalSizeBytes，global quota 重算完整 DAG blocks）；
 //   resourceAvailability:'available'|'partial'|'missing'; missingCIDs; createdAt; processedAt?;
 //   publicView: { noticeIdShort(前8); claimantOrgRedacted(組織公開/個人遮蔽); cidsAffected; status; timestamps }
 
