@@ -3823,6 +3823,40 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261208-04-pin-metadata的physicalSizeBytes為完整DAG去重總和.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權",
+        "版本部署"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261208-05-pinning服務的埠監聽位址啟動節點與API網址的設定驗證.md",
+      "type": "decision",
+      "domain": [
+        "版本部署"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261208-06-pinning對Cluster與Kubo的請求依操作分級設定時限.md",
+      "type": "decision",
+      "domain": [
+        "版本部署"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261208-07-pinning開帳本前的資料目錄判定涵蓋路徑不是目錄的情形.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本",
+        "版本部署"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -7089,6 +7123,10 @@
       "to": "decisions/D-20260803-03-Pinning無官方節點與開發期baseline-v1.md"
     },
     {
+      "from": "decisions/D-20260804-03-Pinning邏輯實體配額與共同Admission.md",
+      "to": "decisions/D-20261208-04-pin-metadata的physicalSizeBytes為完整DAG去重總和.md"
+    },
+    {
       "from": "decisions/D-20260804-04-PinningTemplate資源政策.md",
       "to": "decisions/D-20260804-01-Provider-root-scoped-UGC讀取.md"
     },
@@ -9866,6 +9904,14 @@
     },
     {
       "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "decisions/D-20261208-05-pinning服務的埠監聽位址啟動節點與API網址的設定驗證.md"
+    },
+    {
+      "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "decisions/D-20261208-07-pinning開帳本前的資料目錄判定涵蓋路徑不是目錄的情形.md"
+    },
+    {
+      "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
       "to": "專案生命週期.md"
     },
     {
@@ -10415,6 +10461,42 @@
     {
       "from": "decisions/D-20261208-03-CID的canonical字串以位元組重新編碼逐字比對.md",
       "to": "程式架構/moderation.md"
+    },
+    {
+      "from": "decisions/D-20261208-04-pin-metadata的physicalSizeBytes為完整DAG去重總和.md",
+      "to": "decisions/D-20260804-03-Pinning邏輯實體配額與共同Admission.md"
+    },
+    {
+      "from": "decisions/D-20261208-04-pin-metadata的physicalSizeBytes為完整DAG去重總和.md",
+      "to": "程式架構/dmca.md"
+    },
+    {
+      "from": "decisions/D-20261208-04-pin-metadata的physicalSizeBytes為完整DAG去重總和.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "decisions/D-20261208-05-pinning服務的埠監聽位址啟動節點與API網址的設定驗證.md",
+      "to": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md"
+    },
+    {
+      "from": "decisions/D-20261208-05-pinning服務的埠監聽位址啟動節點與API網址的設定驗證.md",
+      "to": "部署資訊/open-4wd-pinning.md"
+    },
+    {
+      "from": "decisions/D-20261208-06-pinning對Cluster與Kubo的請求依操作分級設定時限.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "decisions/D-20261208-07-pinning開帳本前的資料目錄判定涵蓋路徑不是目錄的情形.md",
+      "to": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md"
+    },
+    {
+      "from": "decisions/D-20261208-07-pinning開帳本前的資料目錄判定涵蓋路徑不是目錄的情形.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "decisions/D-20261208-07-pinning開帳本前的資料目錄判定涵蓋路徑不是目錄的情形.md",
+      "to": "部署資訊/open-4wd-pinning.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -12211,6 +12293,22 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261208-03-CID的canonical字串以位元組重新編碼逐字比對.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261208-04-pin-metadata的physicalSizeBytes為完整DAG去重總和.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261208-05-pinning服務的埠監聽位址啟動節點與API網址的設定驗證.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261208-06-pinning對Cluster與Kubo的請求依操作分級設定時限.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261208-07-pinning開帳本前的資料目錄判定涵蓋路徑不是目錄的情形.md"
     },
     {
       "from": "decisions/INDEX.md",

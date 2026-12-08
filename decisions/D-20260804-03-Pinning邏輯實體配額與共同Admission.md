@@ -14,6 +14,9 @@ deprecates: []
 
 # D-20260804-03｜Pinning 邏輯／實體配額與共同 Admission
 
+> **2026-12-08 關聯追補**：pin metadata 的 `physicalSizeBytes` 記錄該 root 完整 DAG 逐塊實量依 CID 去重後的總和，供診斷；
+> 管理 API 的配額保留量取提案的最壞情況，見 [D-20261208-04](D-20261208-04-pin-metadata的physicalSizeBytes為完整DAG去重總和.md)。
+
 ## 背景與驅動力
 
 Pinning 的 signer 配額、provider 全域容量、checkpoint reconcile 與即時 pin 流程原先共用單一

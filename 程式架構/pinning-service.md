@@ -121,6 +121,13 @@ block put Kubo（[§7](#7-訂閱帳本檢查點自動-pin)）。公版固定
 Peering；gateway 設 `NoFetch=true`，且不由 Docker host、Kubernetes Service 或 Ingress 公開。
 另行開放 public Kubo／generic Bitswap 的 deployment 不屬本 provider descriptor 的受控供應面。
 
+app 對 Cluster 與 Kubo 的每個請求從送出到讀取回應本體都在內建時限內：Kubo `block/stat` 10 秒、`block/put` 與
+`block/get` 30 秒、`repo/stat` 60 秒；Cluster 單筆操作（`pin`、`unpin`、單一 CID 的查詢）與 `peers` 30 秒、
+`GET /pins` 120 秒。時限不經設定調整。呼叫端帶有中止訊號時與時限合併，任一個先觸發就中止請求。時限到了即中止連線；
+這時仍在等回應，或在讀取需要內容的回應本體時，以點名服務、操作與時限的錯誤失敗。不需要內容的回應本體（Cluster `pin`、
+`unpin` 的 2xx 回應、單一 CID 查詢的 404 回應與 Kubo `block/stat` 的回應）讀到結尾，狀態碼已到而本體在時限內讀不完時
+依狀態碼完成；其餘非 2xx 回應的本體在時限內讀不完時，以帶狀態碼的錯誤失敗。
+
 ## 5. k8s / CI/CD 模板
 
 公版 k8s 範本固定 `replicas: 1`，單一 pod 含 3 容器：`ipfs-kubo`（:5001 API /
@@ -162,8 +169,9 @@ physical 用量則以「目前所有 Cluster roots 引用的唯一 Kubo blocks�
 - provider-global 配額是所有 roots 的 block CID 聯集大小總和；跨 root shared child 只計一次，
   任一 root unpin 不會釋放仍被其他 root 引用的 bytes，最後一個引用解除才扣除。API、checkpoint
   reconcile 與 DMCA restore 共用同一 admission，Cluster pin/unpin 成功後才更新引用索引。
-- metadata `physicalSizeBytes` 保留該 root 當次 ingress 實際新增 bytes 作診斷與恢復 provenance，
-  不作 provider-global quota 權威；同 CID replacement 先移除舊引用再套新實量。
+- metadata `physicalSizeBytes` 是該 root 完整 DAG 逐塊實量依 CID 去重後的總和，同一 root 不論入帳或
+  重試幾次都相同，供診斷，不作 provider-global quota 權威。API pin、checkpoint reconcile 與 DMCA
+  restore 以同一算法寫入；DMCA restore 重新量測完整 DAG 後寫入。同 CID replacement 先移除舊引用再套新實量。
 - `total_size_bytes` 是目前 root logical bytes 合計；`quota_used_bytes`／`quota_limit_bytes` 與
   `accepting_pins` 是 provider-global unique referenced block 帳本。`available_space_bytes` 則是 Kubo
   repo 容量訊號，兩者不可混稱。
@@ -187,9 +195,11 @@ signer 身分限制，故換 IP 不能繞過身分層。兩桶各有獨立 `capa
 逾額皆回 429。
 
 `sizeHintBytes` 是簽章涵蓋的**正整數、完整 DAG logical bytes 硬上限**，不是可低報的估值。
-流程固定為：以 hint 對 signer logical 與 provider-global 最壞新增 physical 做 in-flight
-reservation → 有界搬運 → 以 `logicalDagBytes`、`newPhysicalBytes` 與完整 block 清單實量複查 →
-Cluster pin → reservation 原子轉正式 metadata 與引用索引。不同 CID 的並行 reservation 會互相占額度；同 CID 同時只允許
+流程固定為：以提案的最壞情況做 in-flight reservation（signer logical 為 `sizeHintBytes`，同一 signer 重送時只計超出配額帳中該 CID 已入帳 logical 的部分；physical 為
+該 CID 的 Cluster pin metadata `physicalSizeBytes`（沒有記錄或記錄沒有這個值時為 0）加上 `sizeHintBytes`，provider-global 額度只計這個值
+超出配額帳中該 CID 已入帳值的部分）→ 有界搬運 → 以
+`logicalDagBytes` 與完整 block 清單逐塊實量複查（實量的 logical 與依 CID 去重的 physical 都不得超過
+reservation）→ Cluster pin → reservation 原子轉正式 metadata 與引用索引。不同 CID 的並行 reservation 會互相占額度；同 CID 同時只允許
 一筆。超限、逾時、實量複查或 Cluster 失敗均釋放 reservation，不留下可供應的 Cluster pin；
 先前已寫入但未 pin 的 Kubo blocks 只屬可由 repo GC 淘汰的 cache。
 
@@ -258,8 +268,9 @@ pinning 的定位：只採納與 pin，不提案、不投票、不定稿，`ledg
   這一步以檢查點庫的目錄（每條帳本各占 `checkpoints/<chainId>`）決定要不要檢視條目：資料目錄還沒有設定的這條帳本的檢查點庫，
   或留有其他帳本的檢查點庫時，逐筆檢視全部條目；檢查點庫只有設定的這條帳本時不檢視，這種情形在啟動時帳本開啟失敗而失敗沒有
   固定分類時才檢視，找到時同樣以 `ledger-data-other-chain`、結束碼 3 結束、不清除任何資料，但那時資料目錄的儲存已經開啟過。
-  檢視本身做不完（條目儲存開不起來或列舉失敗）時：開帳本之前的這一次，服務回報 `ledger-data-undetermined`，在建立任何資料
-  之前以一般失敗（結束碼 1）結束、不改動資料目錄；開啟失敗之後的那一次，照帳本開啟的失敗回報。
+  判定本身做不完時：開帳本之前的這一次，服務回報 `ledger-data-undetermined`，在建立任何儲存之前以一般失敗（結束碼 1）結束、
+  不改動資料目錄。開帳本之前的判定做不完的情形是設定的這條帳本的檢查點庫或其上層 `checkpoints` 的路徑存在但不是目錄或讀不到路徑狀態，以及
+  需要檢視條目時條目儲存的路徑存在但不是目錄、讀不到路徑狀態、開不起來或列舉失敗；開啟失敗之後的那一次，照帳本開啟的失敗回報。
 - **回應端**：帳本開啟後，服務回答其他節點的檢查點同步查詢（〔LEDGER-R-112〕）。
 - **同步監看與重新啟動到較新一代**：連線後同步監看定期與對等節點比對最新檢查點（〔LEDGER-R-118〕）。服務每 60 秒讀一次監看的
   狀態；狀態帶 `rebaseAdvised` 時服務自動提出重新啟動到較新一代的要求：關閉目前的世代，以本機最新一代為起點重新開啟。兩次之間
@@ -282,7 +293,9 @@ pinning 的定位：只採納與 pin，不提案、不投票、不定稿，`ledg
 - **訂閱註冊**：reconcile 的訂閱註冊時已有交付過的檢查點，即收到最近一次已交付的那一代，之後收到其後的每一次交付。
 - **未完成時重試**：一次 reconcile 沒有完成時，服務對同一代重試，直到完成或有更新的一代取代它。讀不出帳本狀態、reconcile
   途中丟出例外，或回報裡有任何一筆 pin、unpin 失敗（含配額拒絕），都算沒有完成；全部成功才記為這一代已處理。重試間隔由 2 秒起
-  每次加倍、上限 60 秒，沒有次數上限；每次沒有完成的嘗試都留下一行摘要，沒有完成的原因只在與同一代上一次嘗試不同時輸出。
+  每次加倍、上限 60 秒，沒有次數上限；每次沒有完成的嘗試都留下一行摘要，帶這一代的 cid、第幾次、警告筆數與下一次重試的間隔（已有更新的一代取代這一代時則註明此事）；
+  這次嘗試丟出例外時另帶「執行失敗」字樣，reconcile 有回報時另帶這一次成功的 pin 與 unpin 筆數（Cluster 操作成功並記入配額帳的
+  項目）；沒有完成的原因只在與同一代上一次嘗試不同時輸出。
   同一時間只執行一次 reconcile，重試再執行的是整個 reconcile，已成功的項目不重複計入配額。配額帳不可用時
   （[§6](#6-配額與-rate-limit)），每次嘗試開始前先重建配額帳；重建失敗時這次 reconcile 仍執行：這次嘗試的每一筆 pin 被
   配額檢查拒絕、記為警告，unpin 照常進行；重建失敗的這次嘗試不論有沒有 pin 被拒都算沒有完成、照常重試。

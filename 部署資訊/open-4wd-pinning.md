@@ -91,7 +91,7 @@ GHCR package 的寫入權是逐 repository 授權，而不是只看 workflow 宣
 | `IMAGE_OWNER`                                                      | GitHub variable               | **必填**；公版 GHCR image owner，須符合 GitHub owner 字元規則；workflow 轉小寫後渲染 `ghcr.io/<owner>/open-4wd-pinning-app`                                                                   |
 | `IMAGE_TAG`                                                        | GitHub variable               | **必填**；已通過公版 CI／provenance gate 的明確 image tag；不得依賴未審核的隱含預設值                                                                                                       |
 | `CONFIG_PATH`                                                      | service env                   | 選填 YAML 路徑；未設時讀 `config/config.yaml`。env 仍覆寫 YAML，YAML 再覆寫內建預設                                                                                                           |
-| `PORT` / `DATA_DIR` / `LISTEN_WS` / `BOOTSTRAP`                    | config / env                  | 管理 API port（設為 0 時由系統配發一個空埠，實際的埠見啟動記錄 `api 就緒` 一行的 `port=`）、持久資料根、libp2p WebSocket listen multiaddr 與 bootstrap multiaddr 清單；`LISTEN_WS`／`BOOTSTRAP` 多值以逗號分隔。`BOOTSTRAP` 填啟動時要連的已在線節點（治理簽署工具或其他已同步的節點）：資料目錄尚未決定起點的服務由它們取得檢查點查詢的來源（[§3.5](#35-帳本信任根上線順序重新同步與結束碼)） |
+| `PORT` / `DATA_DIR` / `LISTEN_WS` / `BOOTSTRAP`                    | config / env                  | 管理 API port（由數字組成、0 到 65535 的值，規則見 [§3.5](#35-帳本信任根上線順序重新同步與結束碼)；設為 0 時由系統配發一個空埠，實際的埠見啟動記錄 `api 就緒` 一行的 `port=`）、持久資料根、libp2p WebSocket listen multiaddr 與 bootstrap multiaddr 清單；`LISTEN_WS`／`BOOTSTRAP` 多值以逗號分隔。`BOOTSTRAP` 填啟動時要連的已在線節點（治理簽署工具或其他已同步的節點）：資料目錄尚未決定起點的服務由它們取得檢查點查詢的來源（[§3.5](#35-帳本信任根上線順序重新同步與結束碼)） |
 | `AUTHORIZED_SIGNERS`                                               | config.yaml（CI 注入）        | 授權 pin/unpin 的 peer_id 白名單（或信譽閾值模式，[pinning-service.md §3](../程式架構/pinning-service.md)）——填**公開 PeerId**、非機密（產生見 [§3.3](#33-金鑰token-產生runbook)）                    |
 | `REPUTATION_THRESHOLD`                                             | config / env                  | 選填正整數；未設即停用信譽授權，只認 `AUTHORIZED_SIGNERS` 白名單                                                                                                                               |
 | `GOVERNANCE_SIGNERS`                                               | config / env                  | **必填**；帳本信任根的創世治理簽署者（公開 PeerId，逗號分隔），與 receipt 的 `governanceSigners` 一致：它與網路標籤、世代一起決定帳本位址，也是 checkpoint 多簽採納的起始 signer set；清單是空的即拒絕啟動                                |
@@ -100,7 +100,7 @@ GHCR package 的寫入權是逐 repository 授權，而不是只看 workflow 宣
 | `LEDGER_INITIAL_CHECKPOINT_BUNDLE_PATH`                           | config / env                  | 來源檢查點證明的 version-1 self-contained bundle 檔路徑（yaml 鍵 `ledger_initial_checkpoint_bundle_path`）；`LEDGER_CHAIN_GENERATION` 大於 1 時**必填**，等於 1 時不得設定；服務每次啟動離線驗完整份 bundle 後把區塊寫入內容儲存（[§3.5](#35-帳本信任根上線順序重新同步與結束碼)） |
 | `LEDGER_INITIAL_CHECKPOINT_PROOF_COMMITMENT`                       | config / env                  | 來源檢查點證明的 commitment（yaml 鍵 `ledger_initial_checkpoint_proof_commitment`），64 個小寫十六進位字元，逐字取自 rebirth receipt 的 `initialCheckpointProof.commitment`；`LEDGER_CHAIN_GENERATION` 大於 1 時**必填**，等於 1 時不得設定；bundle 描述的 commitment 必須與它相同（[§3.5](#35-帳本信任根上線順序重新同步與結束碼)） |
 | `CLUSTER_SECRET`                                                   | secret → cluster-service.json | IPFS Cluster 叢集共享密鑰（每叢集自產、不可沿用他人；[§3.3](#33-金鑰token-產生runbook)）                                                                                                              |
-| `CLUSTER_API_URL` / `KUBO_API_URL`                                 | config / env                  | app 連往 Cluster／Kubo 管理 API 的內部 URL；預設為 `http://127.0.0.1:9094`／`http://127.0.0.1:5001`，不得公開成玩家 gateway；必須是 http 或 https 網址，而且不得帶帳號或密碼（只帶帳號也算），不符合即以設定錯誤結束（[§3.5](#35-帳本信任根上線順序重新同步與結束碼)）                                                                     |
+| `CLUSTER_API_URL` / `KUBO_API_URL`                                 | config / env                  | app 連往 Cluster／Kubo 管理 API 的內部 URL；預設為 `http://127.0.0.1:9094`／`http://127.0.0.1:5001`，不得公開成玩家 gateway；必須是 http 或 https 網址，而且不得帶帳號或密碼（只帶帳號也算）、query 或 fragment，不符合即以設定錯誤結束（[§3.5](#35-帳本信任根上線順序重新同步與結束碼)）                                                                     |
 | `DOMAIN` / TLS                                                     | ingress                       | policy-aware API 端點域名——**與主站 origin 解耦**（[部署資訊.md §8.4](../部署資訊.md) CI 不變式）；不公開 Kubo gateway                                                                                   |
 | `CORS_ALLOWED_ORIGINS`                                             | config / env                  | 可呼叫管理 API 的瀏覽器 origin 逗號清單；維運者只填明確允許的完整 origin（scheme＋host＋選填 port）。空值＝不開放跨來源；拒絕 `*`、credentials、path、query、fragment                                 |
 | `QUOTA_*`／`KUBO_STORAGE_MAX`／PVC 大小                             | config / manifests            | 三者依實際資源一起調整，固定維持 app global quota < Kubo StorageMax < volume/filesystem capacity 並留 GC headroom（範本 64GiB < 80GB < 100Gi）；公版 Deployment 固定 `replicas: 1`，不能直接調高 replicas |
@@ -122,7 +122,7 @@ GHCR package 的寫入權是逐 repository 授權，而不是只看 workflow 宣
 | `SMTP_URL` / `DMCA_AGENT_EMAIL`                                    | secret / config               | DMCA email 確認、反通知轉寄與私有維運信箱；個資不得寫入公開 inbox，僅 `DMCA_ENABLE` 開啟時需要                                                                                                        |
 | `DMCA_DELIVERY_RETRY_BASE_MS` / `DMCA_DELIVERY_RETRY_MAX_MS`       | config / env                  | 寄送重試的正整數下限／上限，預設 60 秒／24 小時；依序採有界退避，max 不得小於 base                                                                                                                   |
 | `DMCA_BUSINESS_DAY_HOLIDAYS`                                       | config / env                  | 營運地適用的 `YYYY-MM-DD` 逗號清單；納入反通知工作日計算，空值表示只排除週末                                                                                                                        |
-| `METRICS_ENABLE` / `METRICS_HOST` / `METRICS_PORT`                 | config / env                  | Prometheus listener 選配，預設關且綁 `127.0.0.1:9464`；跨容器抓取才改 host 並以網路政策限制來源，port 不得與管理 API 共用                                                                             |
+| `METRICS_ENABLE` / `METRICS_HOST` / `METRICS_PORT`                 | config / env                  | Prometheus listener 選配，預設關且綁 `127.0.0.1:9464`；跨容器抓取才改 host 並以網路政策限制來源，port 不得與管理 API 共用；`METRICS_PORT` 的規則同 `PORT`，設為 0 時由系統配發，實際的埠見啟動記錄 `private metrics 就緒` 一行的 `port=`                                                                             |
 
 image 一律引用公版 GHCR（public、**免 registry secret、免 imagePullSecrets**）；要用私有 registry（如自架 Harbor）＝ 自行 mirror、非必要。
 
@@ -368,16 +368,28 @@ pnpm ledger:resync -- --confirm "resync <chainId>"
 | 結束碼 | 意義 |
 | ------ | ---- |
 | 0      | 收到 SIGINT／SIGTERM，依序收攤後結束 |
-| 1      | 一般失敗；含以簽章鏈啟動失敗（例如時限內沒有來源回答）、以來源檢查點證明為起算點失敗（`ledger-initial-checkpoint-proof-unavailable`：開帳本時內容儲存交不出證明引用的某一塊，可重試；`ledger-initial-checkpoint-proof-rejected`：區塊都取得而證明驗不過，重新啟動結果相同）、資料目錄被另一個行程占用（`ledger-data-dir-in-use`）、開帳本之前判定資料目錄是否屬於另一條帳本的檢視做不完（`ledger-data-undetermined`：條目儲存開不起來或列舉失敗；服務在建立任何資料之前結束，不改動資料目錄） |
+| 1      | 一般失敗；含以簽章鏈啟動失敗（例如時限內沒有來源回答）、以來源檢查點證明為起算點失敗（`ledger-initial-checkpoint-proof-unavailable`：開帳本時內容儲存交不出證明引用的某一塊，可重試；`ledger-initial-checkpoint-proof-rejected`：區塊都取得而證明驗不過，重新啟動結果相同）、資料目錄被另一個行程占用（`ledger-data-dir-in-use`）、開帳本之前判定資料目錄是否屬於另一條帳本的檢視做不完（`ledger-data-undetermined`：設定的這條帳本的檢查點庫或其上層 `checkpoints` 的路徑存在但不是目錄或讀不到路徑狀態，或需要檢視條目時條目儲存的路徑存在但不是目錄、讀不到路徑狀態、開不起來或列舉失敗；服務在建立任何儲存之前結束，不改動資料目錄） |
 | 3      | 設定錯誤：缺必填設定，或設定值不合法而被設定載入拒絕；`LEDGER_DB_ADDRESS` 與信任根不符（`ledger-trust-root-mismatch`）；信任根不合格式而算不出位址（`ledger-address-uncomputable`）；世代與 `GENESIS_TIMESTAMP`、`LEDGER_INITIAL_CHECKPOINT_BUNDLE_PATH`、`LEDGER_INITIAL_CHECKPOINT_PROOF_COMMITMENT` 的對應不符（由設定載入拒絕）；來源檢查點證明的 bundle 讀不到或驗不過（`ledger-initial-checkpoint-bundle-invalid`）、bundle 描述的 commitment 與設定的不同（`ledger-initial-checkpoint-commitment-mismatch`）、目標簽署者與 `GOVERNANCE_SIGNERS` 不同（`ledger-initial-checkpoint-signers-mismatch`）、來源位址與 `LEDGER_DB_ADDRESS` 相同（`ledger-initial-checkpoint-source-same-ledger`）；帳本節點回報世代與來源檢查點證明不對應（`ledger-chain-generation-proof-mismatch`，服務的設定經設定載入核對後不會走到這一項）；資料目錄的條目屬於另一條帳本（`ledger-data-other-chain`，判定條件見 [程式架構/pinning-service.md §7](../程式架構/pinning-service.md#7-訂閱帳本檢查點自動-pin)） |
 | 4      | 本機帳本資料必須清空後重新同步（`ledger-resync-required`） |
 
-`LISTEN_WS` 的每一項必須是含 `/ws`、`/wss` 或 `/p2p-circuit` 的合法 multiaddr，`BOOTSTRAP` 的每一項必須是以 `/p2p/<PeerId>`
-結尾的合法 multiaddr，`BOOTSTRAP_PEER_PRIVKEY` 有設定時必須是 Ed25519 私鑰的 protobuf base64，`DATA_DIR` 指向的路徑已存在時
-必須是目錄、尚不存在時它最近的既有上層必須是目錄；不符合時都屬於設定錯誤，訊息點名變數而不回顯內容。設定載入的錯誤（含世代與
-`GENESIS_TIMESTAMP`、`LEDGER_INITIAL_CHECKPOINT_BUNDLE_PATH`、`LEDGER_INITIAL_CHECKPOINT_PROOF_COMMITMENT` 的對應）、位址與
-信任根的錯誤、來源檢查點證明 bundle 的錯誤與這四種錯誤，都在服務於資料目錄建立任何資料之前回報。`CLUSTER_API_URL` 與 `KUBO_API_URL` 必須是 http 或 https 網址，
-而且不得帶帳號或密碼（URL 的 userinfo；只帶帳號也算）；不符合時由設定載入拒絕，屬於設定載入的錯誤（結束碼 3），訊息點名變數而不回顯內容。pinning 的結束碼與治理簽署工具的退出碼表
+`PORT` 與 `METRICS_PORT` 只接受由數字組成、0 到 65535 的值，0 表示由系統配發，實際的埠見啟動記錄 `api 就緒` 或
+`private metrics 就緒` 一行；採用的值不合法即以設定錯誤結束，不退回下一層。yaml 的值是字串時，去除前後空白後只由數字組成
+才接受；是數值時依檔案中的原始寫法判定，只由數字組成的十進位寫法（例如 `8000`）才接受，`0x1F90`、`1e3`、`8000.0` 這類寫法
+即使 YAML 讀成數值也拒絕；其他型別的值拒絕。經別名帶入的值，以及在以 `%YAML 1.1` 宣告的檔案中經合併鍵 `<<` 帶入的值，同樣依這些規則判定。這兩個埠的環境變數或 yaml 鍵
+留空、寫成空字串或只有空白時視為未設定。
+
+`LISTEN_WS` 的每一項必須是 `/ip4` 或 `/ip6` 位址接 `/tcp/<埠>/ws`（服務監聽明文 WebSocket，TLS 由 ingress 或反向代理終止）、
+單獨的 `/p2p-circuit`，或一個本身不含 `/p2p-circuit` 的合法中繼位址（條件同 `BOOTSTRAP`）之後接 `/p2p-circuit`；`BOOTSTRAP`
+的每一項必須以 PeerId 可解析的 `/p2p/<PeerId>` 結尾，並含 `/ws`、`/wss` 或 `/p2p-circuit`；`BOOTSTRAP_PEER_PRIVKEY` 有設定時
+必須是 Ed25519 私鑰的 protobuf base64；`DATA_DIR` 指向的路徑已存在時必須是目錄、尚不存在時它最近的既有上層必須是目錄；
+`CLUSTER_API_URL` 與 `KUBO_API_URL` 必須是 http 或 https 網址，而且不得帶帳號或密碼（URL 的 userinfo；只帶帳號也算）、query
+或 fragment。不符合時都屬於設定錯誤（結束碼 3），訊息點名變數而不回顯內容。deploy workflow 要求 `BOOTSTRAP` 有值（服務本身
+容許留空），對它只核對字元（每一項以 `/p2p/` 接英數字結尾），位址結構與 PeerId 以服務啟動時的驗證為準。
+
+`BOOTSTRAP_PEER_PRIVKEY` 在位址與信任根的核對、來源檢查點證明 bundle 的驗證之後讀取；前兩段的其餘設定，以及世代與
+`GENESIS_TIMESTAMP`、`LEDGER_INITIAL_CHECKPOINT_BUNDLE_PATH`、`LEDGER_INITIAL_CHECKPOINT_PROOF_COMMITMENT` 的對應都由設定載入
+檢查。設定載入的錯誤、位址與信任根的錯誤、來源檢查點證明 bundle 的錯誤與 `BOOTSTRAP_PEER_PRIVKEY` 的錯誤，都在服務於資料目錄
+建立任何資料之前回報。pinning 的結束碼與治理簽署工具的退出碼表
 （[程式架構/governance-signer.md 第 7 節](../程式架構/governance-signer.md#7-指令與退出碼)）各自獨立，判讀時各看各的表。
 
 ## 4. CI（公版）與營運者部署
