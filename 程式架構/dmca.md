@@ -80,6 +80,10 @@ type CounterNoticeSubmissionV1 =
 `POST /api/dmca/notice` 的請求先經 [§2](#2-後端-api) 收件防濫用所述的限流與尺寸上限。請求本體非空而無法解析為 JSON 時回 400
 `{ error: 'invalid_json' }`；本體為空，或解析後的內容不符合下列規則時，回 400 `{ error: 'invalid_body' }`，不建立案卷、不寄信。
 
+請求內容通過下列規則之後，provider 依序檢查通知列出的每個 CID：遇到屬於服務自動 pin 的內容（[pinning-service.md §7](pinning-service.md#7-訂閱帳本檢查點自動-pin)）
+時回 422 `{ error: 'service_managed_content' }`；暫時無法完成某一個 CID 的檢查時回 503 `{ error: 'content_check_unavailable' }`。
+兩者都不建立案卷、不寄信。
+
 - 頂層、`copyrightedWork` 與 `infringingContent` 的每一項都必須是 JSON 物件，鍵集合精確：下表的必填鍵齊全，除表列可選鍵之外
   沒有其他鍵。可選鍵出現時，值同樣須符合該欄的規則。
 - 表單不帶 `ipAddress` 與 `userAgent`，帶了即不合格。伺服器以觀測到的連線位址填入 `ipAddress`（取不到時為 `unknown`），請求帶
@@ -138,14 +142,14 @@ type CounterNoticeSubmissionV1 =
 
 | 端點                                                        | 用途                                                                                                                                                                                                                             |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/dmca/notice`                                     | 提交 Notice → `{ noticeId(ULID), status:'pending-email-confirm' }`；claimantEmail 確認後保存可信 uploader metadata、自動 unpin／停止本 provider 供應並轉 `taken_down`，另通知私有維運信箱；暫時失敗保留 `received` 供 sweep 重試 |
-| `GET /api/dmca/notice/:id`                                  | 查狀態 `DMCANoticeStatus`（`pending-email-confirm` / `received` / `taken_down` / `rejected_by_admin` / `restored_after_counter`）                                                                                                |
+| `POST /api/dmca/notice`                                     | 提交 Notice → `{ noticeId(ULID), status:'pending-email-confirm' }`；列出服務自動 pin 的內容回 422、內容檢查暫時無法完成回 503（[§1.1](#11-下架通知的請求內容驗證)）；claimantEmail 確認後把 CID 加入下架集合、保存可信 uploader metadata、自動 unpin／停止本 provider 供應並轉 `taken_down`，另通知私有維運信箱；暫時失敗保留 `received` 供 sweep 重試（[§5](#5-下架--恢復--repeat-infringer)） |
+| `GET /api/dmca/notice/:id`                                  | 查狀態 → `{ id, type, status, waitingPeriodEndDate?, resourceAvailability? }`；`status` 為 `DMCANoticeStatus`（`pending-email-confirm` / `pending-identity-review` / `received` / `taken_down` / `rejected_by_admin` / `restored_after_counter`）；notice 的案卷有資源狀態時帶 `resourceAvailability`（[§5.3](#53-恢復法律狀態與資源狀態)） |
 | `POST /api/dmca/counter-notice`                             | 嚴格接收 `CounterNoticeSubmissionV1`。可信原 uploader 簽章即回 `received` 與等待期；`manual-review` 回 `pending-identity-review`，尚不起算                                                                                       |
 | `POST /api/dmca/inbox`                                      | 原上傳 PeerId 簽章查詢此 provider；回傳 provider 簽章的最小案件清單，不含通知雙方個資                                                                                                                                            |
 | `GET /api/dmca/transparency`                                | 透明度報告（年度 notices / removed / counter / restored / repeatInfringersTerminated / topClaimants 去識別化）                                                                                                                   |
 | `GET /api/dmca/admin/notices?status=&cursor=&limit=`        | **維運者**有界列案；只回 `DmcaAdminCaseSummary` 與下一頁 cursor，不回原始 payload、confirm token 或 decision reason                                                                                                              |
 | `GET /api/dmca/admin/notices/:id`                           | **維運者**單案詳情 `DmcaAdminCaseView`；可回審查所需 PII 與 decision log，但永不回 confirm token                                                                                                                                 |
-| `POST /api/dmca/admin/notice/:id/decision`                  | **維運者**裁決 `{ action: 'take_down' \| 'reject' \| 'restore' \| 'hold' \| 'release_hold', reason, evidence? }`；`hold` 必須附可驗證法院／CCB 程序證據；`restore` 只 re-pin 本地仍有 exact bytes 的 CID                         |
+| `POST /api/dmca/admin/notice/:id/decision`                  | **維運者**裁決 `{ action: 'take_down' \| 'reject' \| 'restore' \| 'hold' \| 'release_hold', reason, evidence? }`；`hold` 必須附可驗證法院／CCB 程序證據；成功時回重新讀取的單案詳情 `DmcaAdminCaseView`。`restore` 在法律狀態與各 CID 的 `restoring` 一起存檔後回應，各 CID 的恢復由排程器進行（[§5.3](#53-恢復法律狀態與資源狀態)） |
 | `POST /api/dmca/admin/counter-notice/:id/identity-decision` | **維運者**只處理 `pending-identity-review`：`accept` 設定一次性的 `acceptedAt` 並啟動轉寄／等待期；`reject` 結案且不起算                                                                                                         |
 
 **收件防濫用（兩支公開 POST 皆適用）**：per-IP rate limit（掛 pinning 管理 API 既有 token bucket 骨架、**於寄信之前**，[pinning-service.md §6](pinning-service.md)）＋payload 尺寸上限（逾限 413）。Notice 另有 email 確認關、同信箱冷卻與全域寄信速率上限；未確認 Notice 72h 自動清除。Counter-Notice 不寄確認信：簽章模式使用五分鐘 freshness 與 nonce 防重放，人工模式由私有 Admin 身分審查關卡承擔。CAPTCHA 不採用（第三方 script 違 CSP 自 host 鐵則，[../資安規範.md §4](../資安規範.md)）。
@@ -176,8 +180,8 @@ collection。Swagger 是互動 API 文件，不是案件管理儀表板；完整
 // dmca-notices：_id(ULID); type:'notice'|'counter-notice'; status;
 //   payload: DMCANotice|DMCACounterNoticeV1; affectedCIDs; uploaderByCid（可信 signer）；
 //   pinMetadataByCid（category/source/signer/logicalSizeBytes/physicalSizeBytes，恢復 ownership 用；
-//   恢復時重新量測完整 DAG，以實量寫入 logicalSizeBytes 與 physicalSizeBytes，global quota 重算完整 DAG blocks）；
-//   resourceAvailability:'available'|'partial'|'missing'; missingCIDs; createdAt; processedAt?;
+//   DMCA 恢復嘗試呼叫 Cluster pin 時重新量測完整 DAG，以量測結果寫入 metadata 的 logicalSizeBytes 與 physicalSizeBytes）；
+//   resourceByCid?（各 CID 的資源狀態 DmcaCidResource，notice 下架開始時建立，§5.3）; createdAt; processedAt?;
 //   publicView: { noticeIdShort(前8); claimantOrgRedacted(組織公開/個人遮蔽); cidsAffected; status; timestamps }
 
 interface BlacklistEntry {
@@ -226,6 +230,8 @@ interface DmcaAdminCaseView {
   counterDeliveredAt?;
   litigationNoticedAt?;
   litigationHoldEvidence?;
+  resourceAvailability?; // 由 resourceByCid 彙總；案卷沒有資源狀態時省略（§5.3）
+  resourceByCid; // 各 CID 的 DmcaCidResource；下架開始之前與反通知為空物件
   decisionLog;
   // 永遠沒有 confirmToken / confirmMailSentAt
 }
@@ -261,6 +267,7 @@ interface ProviderDmcaInbox {
     affectedCIDs;
     legalStatus;
     resourceAvailability;
+    resourceByCid; // 鍵與 affectedCIDs 相同，值為 DmcaCidResourceStatus
     waitingPeriodEndDate?;
     litigationHold;
     updatedAt;
@@ -271,7 +278,8 @@ interface ProviderDmcaInbox {
 Request signer 必須等於 subject，且 provider 必須符合目前端點；request／response 都採專案既有
 `SignedPayload` wire、64 KiB 上限、五分鐘 freshness 與 nonce 防重放。Response signer 必須是
 descriptor 的 provider PeerId。Entries 由下架前保存的可信 pin metadata 建立，不採信 claimant
-表單的 `creatorPeerId`，也不包含任一方姓名、email、電話、地址、人類簽名或敘述。
+表單的 `creatorPeerId`，也不包含任一方姓名、email、電話、地址、人類簽名或敘述。每個 entry 的 `affectedCIDs` 只含案件中可信上傳者為
+subject 的 CID；`resourceByCid` 是這些 CID 的資源狀態，`resourceAvailability` 由它們依 [§5.3](#53-恢復法律狀態與資源狀態) 的規則彙總。
 
 Live response 通過 exact schema、provider／subject、簽章、freshness 與共用 replay guard 後，才可
 寫入 `InboxCoordinator`。本機保留 provider signed envelope＋`receivedAt` 供離線重驗；cache 驗證
@@ -323,20 +331,21 @@ async function checkBlacklist(input: {
 ## 5. 下架 / 恢復 / Repeat Infringer
 
 ```typescript
-// notice email 確認後：
-//   先從 provider 自己的 pin metadata 保存 uploaderByCid 與最小雙計量 metadata；
-//   再逐 CID cluster unpin；每筆成功後同步 QuotaLedger.recordUnpin，全部完成才轉 taken_down；
+// notice email 確認後（狀態轉 received、存檔），下架開始：
+//   先把 affectedCIDs 加入下架集合（§5.1），各 CID 的資源狀態記為 withdrawn；
+//   從 provider 自己的 pin metadata 保存 uploaderByCid 與最小雙計量 metadata，存檔；
+//   再逐 CID cluster unpin（Cluster 回應 CID 不在 pinset 時視為已取消），每筆之後同步
+//   QuotaLedger.recordUnpin，全部完成才轉 taken_down；
 //   失敗時保持 received，由每日 sweep 重試，不把單一 provider 決定寫帳本或全域 client gate。
 
 // 反通知通過身分關卡後：acceptedAt 固定一次；完整法律 payload 私密轉寄 claimant；
 //   轉寄暫時失敗只重試 delivery，不改 acceptedAt 或期限。
 //   restorationEligibleAt = +13 工作日，waitingPeriodEndDate = +14 工作日；週末與設定的假日不計。
 //   sweep 自第 13 工作日起、未被 hold 時解除法律阻擋；最晚不得超過第 14 工作日；
-//   exact bytes 尚在本地才重走完整 DAG 驗證／logical 實量，以原 physical attribution
-//   做 quota reservation；cluster pin 成功才 commit。缺檔則 resourceAvailability=missing。
+//   解除法律阻擋與各 CID 的恢復分開進行，各 CID 由恢復排程器逐一恢復（§5.3）。
 
 // Repeat Infringer（REPEAT_INFRINGER_THRESHOLD，pinning 維運政策常數、非治理 config）：
-//   查該 peer notRestored 的 takedown 數；達門檻 → 該 pinning 節點拒 pin 該創作者新上傳
+//   計數為可信上傳者含該 peer、狀態為 taken_down 的 notice 數；達門檻 → 該 pinning 節點拒 pin 該創作者新上傳
 //   （DMCA safe harbor §512(i) 累犯終止政策；不動 client、不動帳本、不動信譽）
 ```
 
@@ -348,8 +357,12 @@ provider 各自負責。這是供應責任邊界，不保證網路上所有副�
 
 案件保存的 pin metadata 是 provider-local 操作資料，不新增 uploader 聯絡資訊，也不進公開
 inbox／透明度 API。多 CID 下架部分成功後的重試必須 merge 舊 metadata，不得因已 unpin 的 CID
-查無 Cluster record 而覆寫遺失。恢復保留原 category、source 與 signer；若資源存在但目前
-signer/global quota 不允許，保持尚未恢復並由 sweep 重試，不得繞過配額或寫零計量 metadata。
+查無 Cluster record 而覆寫遺失。恢復保留原 category、source 與 signer；配額保留被拒時該 CID
+維持 `restoring`，依 [§5.3](#53-恢復法律狀態與資源狀態) 的間隔重試，不繞過配額，也不寫零計量 metadata。
+
+每次執行下架（含巡檢的重試）時，Cluster 沒有某個 CID 完整的 pin 記錄、案卷也還沒有保存它的 pin metadata 時，provider 由保存了
+該 CID pin metadata 的其他 notice 取得上傳者與 pin metadata：優先取目前在下架集合中擋住該 CID 的案件，其次取該 CID 資源狀態為 `restoring` 的案件；
+同類中取建立時間最晚的一張。
 
 **權利人訴訟通知（`hold`）＝帶外人工驗核**：反通知受理時系統寄信告知原權利人期限與
 攔停方式。權利人若已提起訴訟，將可識別的法院行動資料寄至該 provider 私有維運信箱；
@@ -358,6 +371,121 @@ signer/global quota 不允許，保持尚未恢復並由 sweep 重試，不得�
 無限期阻擋恢復；無有效 hold 時 sweep 自動恢復，所有人工動作寫 `decisionLog`。
 
 對應 [版權.md §6.5](../版權.md)（每次成立 = 下架 + 通知；≥ 3 = pinning 拒服務；全程不動信譽）。
+
+### 5.1 下架期間的 CID
+
+provider 在記憶體維護下架期間的 CID 集合，每個 CID 記下擋住它的 notice：
+
+- notice 的狀態為 `received`（信箱已確認、下架已開始，取消 pin 進行中或待 sweep 重試）或 `taken_down`（下架完成，含有 hold 的
+  案件）時，它的 `affectedCIDs` 在集合內。反通知不擋任何 CID。
+- 下架開始時先把 CID 加入集合，再取消任何 pin。
+- notice 轉為 `restored_after_counter` 或 `rejected_by_admin` 並存檔成功後，解除這張案件對其 CID 的阻擋；同一 CID 被多張 notice
+  擋住時，全部解除才移出集合。
+- `DMCA_ENABLE` 開啟時，服務啟動時由案卷重建集合，排在 DMCA 巡檢、checkpoint 追蹤與管理 API 開始收件之前；讀不出案卷時服務啟動
+  失敗。`DMCA_ENABLE` 關閉時集合為空。
+
+集合內的 CID：
+
+- 管理 API 的 `/pin` 回 403 `DMCA_TAKEN_DOWN`，不分 signer 與 category；`cluster.pin` 完成後、配額提交之前再查一次，命中時取消
+  這次 pin、不入帳（[pinning-service.md §2](pinning-service.md#2-管理-api)）。
+- checkpoint reconcile 不 pin 這些 CID，並取消 Cluster 現況中這類 CID 的 pin、同步配額帳
+  （[pinning-service.md §9](pinning-service.md#9-下架與拒服務黑名單--dmca政策權威-dmcamd-5--moderationmd)）。
+- UGC block 讀取 `GET /api/ugc/<root>/blocks/<cid>` 不供應以這些 CID 為 root 的 block，回 404。
+- 每日巡檢對仍為 `received` 的 notice 重新執行下架；對 `taken_down` 的 notice 逐 CID 查 Cluster，仍有 pin 時取消並同步配額帳。
+
+### 5.2 同一案件的操作順序
+
+同一案件（一張 notice 與以它為 `originalNoticeId` 的反通知）的下列操作依序執行：
+
+- 提交通知後記錄確認信的寄送時刻；
+- 信箱確認；
+- 反通知的受理，以及營運者對反通知的身分裁決；
+- 營運者裁決；
+- 巡檢中的下架重試、已下架案件的 Cluster 確認、自動恢復、反通知向權利人轉寄的重試，以及未確認案件的清除；
+- 恢復排程器對自動恢復的再試，以及各 CID 的恢復嘗試。
+
+每個操作開始時重新讀取案卷，依當時的狀態判斷是否仍適用。
+
+### 5.3 恢復：法律狀態與資源狀態
+
+案件的法律狀態（`status`）與各 CID 的資源狀態（`resourceByCid`）分開記錄。
+
+**解除法律阻擋**：恢復條件成立時，provider 解除案件的法律阻擋。
+
+- 自動恢復：DMCA 巡檢（服務啟動時一次，之後每日）對狀態為 `taken_down`、已有反通知等待期、沒有 hold 的 notice，在
+  `restorationEligibleAt`（沒有時為 `waitingPeriodEndDate`）已到時解除；`decisionLog` 的 `operatorId` 為 `system:auto-restore`。
+- 營運者 `restore`：只接受 `taken_down` 的 notice（[§2](#2-後端-api) 裁決狀態機）。
+
+解除時案件轉為 `restored_after_counter`，`decisionLog` 附加一筆 `restore`，各 CID 的資源狀態記為 `restoring`（`restoreAttempts`
+為 0、`retryReason` 為 `not-attempted`、下一次嘗試時刻為當下），一起存檔；存檔成功後才解除這張案件在下架集合的阻擋，再由恢復
+排程器進行各 CID 的恢復。存檔失敗時案件維持 `taken_down`，集合維持阻擋。營運者 `restore` 在法律狀態與各 CID 的 `restoring`
+一起存檔後回應，回應為重新讀取的單案詳情。各 CID 的恢復結果不改變案件的法律狀態。Repeat Infringer 的計數只計狀態為 `taken_down` 的案件。
+
+**資源狀態**：
+
+| 狀態 | 意義 | 終態 |
+| --- | --- | --- |
+| `withdrawn` | 下架開始時記錄的狀態 | 否 |
+| `restoring` | 法律阻擋已解除，恢復未完成；排程器在 `nextAttemptAt` 嘗試 | 否 |
+| `restored` | 已恢復供應。`repinned`：恢復嘗試完成入帳；`already-pinned`：Cluster 上已有該 CID 已入帳，或擁有者、source、category 與案卷保存的不同的 pin 記錄，沿用該記錄、不入帳 | 是 |
+| `absent` | 無法由本機恢復：Kubo 回報有塊不在本機（`not-found-locally`），或內容不合格（`invalid-content`） | 是 |
+| `unrestorable` | 案卷沒有保存該 CID 完整的 pin metadata（`pin-metadata-missing`） | 是 |
+
+```typescript
+type DmcaCidResourceStatus = "withdrawn" | "restoring" | "restored" | "absent" | "unrestorable";
+interface DmcaCidResource {
+  status: DmcaCidResourceStatus;
+  updatedAt; // 狀態最後一次變更或嘗試的時刻
+  restoreAttempts; // 已進行的恢復嘗試次數；withdrawn 時為 0
+  nextAttemptAt?; // restoring 時下一次嘗試的時刻
+  retryReason?: // restoring 時最近一次嘗試沒有完成的原因
+    | "not-attempted" // 解除法律阻擋後、第一次嘗試之前
+    | "blocked-by-other-notice" // 仍在其他 notice 的下架期間
+    | "pin-record-check-failed" // 查詢 Cluster 的 pin 記錄失敗
+    | "content-check-failed" // 從本機 Kubo 量測內容時發生「不在本機」以外的錯誤
+    | "quota-rejected" // 配額保留被拒（判定見下方第 6 步）
+    | "pin-failed"; // Cluster pin 或入帳失敗
+  outcome?: // 終態的結果
+    "repinned" | "already-pinned" | "not-found-locally" | "invalid-content" | "pin-metadata-missing";
+}
+type DmcaResourceAvailability = "withdrawn" | "restoring" | "available" | "partial" | "missing";
+```
+
+**彙總**：案件的 `resourceAvailability` 由 `affectedCIDs` 各 CID 的資源狀態判定，收件匣 entry 以該上傳者的 CID 判定。下列條件
+依序檢查，取第一個成立者：有 `withdrawn` → `withdrawn`；有 `restoring` → `restoring`；全部為 `restored` → `available`；沒有任何
+`restored` → `missing`；其餘 → `partial`。案卷沒有資源狀態（下架開始之前、反通知）時沒有 `resourceAvailability`。
+
+**恢復排程器**：
+
+- 計時器在下列時點對準下一次的時刻：解除法律阻擋之後對準當下；服務啟動時與每次每日巡檢之後依案卷對準；每一輪結束時依案卷與
+  待重試的項目重新對準；存檔失敗而延後時對準延後的時刻。計時器每次等待至少 1 秒、至多 1 小時。
+- 每一輪先再試已到再試時刻的自動恢復，再對已到下一次嘗試時刻的 `restoring` CID 各嘗試一次；同一案件依
+  [§5.2](#52-同一案件的操作順序) 依序處理，同一 CID 的恢復嘗試依序進行。
+- 一次嘗試沒有完成時，CID 維持 `restoring`，記下原因與下一次嘗試時刻；重試間隔自 30 秒起每次加倍、上限 1 小時，沒有次數上限。
+- 自動恢復的法律狀態存檔失敗時，案件維持 `taken_down`，由計時器依同一退避間隔（依連續失敗次數）再試；每日巡檢也照常處理。
+- 一個案件的資源狀態存檔失敗時，依同一退避間隔（依連續失敗次數）再處理這個案件。
+- 一輪讀取案卷失敗時，計時器依同一退避間隔（依連續失敗次數）再對準。
+
+**一次恢復嘗試的判定順序**：
+
+1. 案卷沒有保存該 CID 的 pin metadata → `unrestorable`（`pin-metadata-missing`）。
+2. CID 仍在下架集合內（其他 notice 仍在下架期間）→ 維持 `restoring`（`blocked-by-other-notice`）。
+3. 保存的 pin metadata 不完整 → `unrestorable`（`pin-metadata-missing`）。完整是指：`category` 為字串；`source` 為 `api` 或
+   `auto`；`logicalSizeBytes` 與 `physicalSizeBytes` 為 0 以上的安全整數；有 `signer` 時為字串；`source` 為 `api` 時有 `signer`。
+4. 查 Cluster 的 pin 記錄：查詢失敗 → 維持 `restoring`（`pin-record-check-failed`）；有記錄，而且配額帳已有該 CID，或記錄的
+   擁有者（signer）、source、category 與案卷保存的不同 → `restored`（`already-pinned`），不入帳。
+5. 從本機 Kubo 以離線語意讀取並量測完整 DAG，不從網路抓取：有塊不在本機 → `absent`（`not-found-locally`）；內容不合格 →
+   `absent`（`invalid-content`）；其他錯誤 → 維持 `restoring`（`content-check-failed`）。
+6. 以量測結果保留配額，source 為 `api` 時計入保存的 signer：配額帳不可用、同一 CID 已有進行中的保留，或保留後會超過該 signer
+   的 pin 數上限、該 signer 的容量上限或 provider 全域容量上限 → 維持 `restoring`（`quota-rejected`）。
+7. 保留之後再查一次 Cluster 的 pin 記錄：查詢失敗 → 維持 `restoring`（`pin-record-check-failed`）；符合第 4 步已恢復的條件 →
+   `restored`（`already-pinned`）；記錄的擁有者、source、category 與案卷保存的相同而配額帳沒有該 CID 時，不呼叫
+   Cluster pin；沒有記錄時以保存的 category、source、signer 與量測的計量呼叫 Cluster pin，失敗 → 維持 `restoring`（`pin-failed`）。
+8. 入帳之前再查一次下架集合：命中 → 取消該 CID 的 pin、同步配額帳，維持 `restoring`（`blocked-by-other-notice`）。
+9. 入帳：成功 → `restored`（`repinned`）；失敗 → 取消該 CID 的 pin、同步配額帳，維持 `restoring`（`pin-failed`）。
+
+「有塊不在本機」的判定：Kubo 以離線語意讀取區塊（`block/get` 帶 `offline=true`）時回 HTTP 500，而且回應本體 JSON 的 `Message`
+欄位以 `block was not found locally` 開頭。這個判定依據部署釘選的 Kubo v0.42.0 對本機不存在區塊的回應形式。
 
 ## 6. 營運者聲明與安全港邊界
 

@@ -678,6 +678,12 @@ canonical DAG-CBOR 簽章。`pin()`／`unpin()` 簽章之前先檢查 `cid` 是 
 `code: "invalid-cid"` 的失敗，不送出請求。實作見 [pinning-service.md](pinning-service.md)。
 507 配額失敗維持 `code: "quota-exceeded"`，並只在 server body 通過封閉 shape 驗證時附加
 `reason?: "signer-pins" | "signer-size" | "global-size"`；adapter 不保留原始 error body。
+403 的 body 恰為 `{ error: "DMCA_TAKEN_DOWN" }` 時失敗代碼為 `"dmca-taken-down"`（CID 在該 provider 的 DMCA 下架期間，
+[dmca.md §5.1](dmca.md#51-下架期間的-cid)）；其餘 403，以及 body 缺席或無法解析時，為 `"forbidden"`。
+
+Provider DMCA client 的 `submitNotice()` 送出下架通知被拒時：422 的 body 恰為 `{ error: "service_managed_content" }` 時
+失敗代碼為 `"service-managed-content"`，503 的 body 恰為 `{ error: "content_check_unavailable" }` 時為
+`"content-check-unavailable"`；422／503 的 body 不符或無法解析時為 `"http-error"`。錯誤 body 不保留。
 
 `PinningProvider` 不提供遠端 pin inventory 列舉；節點內部的 cluster list 只供配額、stats 與
 reconcile。線上 UGC 讀取會先嘗試本機快取與 Helia／Bitswap，短 timeout 後才以同一 UGC root

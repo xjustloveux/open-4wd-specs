@@ -14,6 +14,9 @@ deprecates: []
 
 # D-20260804-01｜Provider root-scoped UGC 讀取與通用供應面隔離
 
+> **2026-12-09 關聯追補**：root 在 DMCA 下架期間時，root-scoped 讀取不供應它的 block，見
+> [D-20261209-03](D-20261209-03-DMCA下架期間的CID不受理pin與同一案件的操作依序執行.md)。
+
 ## 背景與驅動力
 
 既有 provider descriptor 能宣告 UGC read disabled，DMCA 流程也能 unpin root，但公開 Kubo
