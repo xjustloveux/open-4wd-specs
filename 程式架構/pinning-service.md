@@ -29,14 +29,18 @@ app 為何必須是 TypeScript：檢查點事件走**帳本自身的 OrbitDB 複
 | ---------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /provider`                    | 節點能力描述        | UGC read/write、legal notice、counter-notice、transparency 各自分欄；指定代理人登記為營運者自聲明，`safe_harbor_eligibility` 固定 `not-asserted`；可附 UGC／legal／privacy／retention 四類公開政策 HTTPS URL                                                                    |
 | `GET /stats`                       | 節點狀態            | `node_id` / `version` / `uptime` / `total_pinned_count` / `total_size_bytes`（logical root bytes）/ `accepting_pins` / `quota_used_bytes` / `quota_limit_bytes`（Cluster roots 引用的唯一 block bytes）/ `available_space_bytes` / `ipfs_cluster_peers` / `last_sync_timestamp` |
-| `GET /api/ugc/<root>/blocks/<cid>` | 受控 UGC block 讀取 | `ugc_read` 啟用、root 未 deny、root 仍 pin 且 traversal index 包含 cid 才回 raw block；invalid CID＝400，其餘 policy deny／missing＝404；`Cache-Control: private, no-store`                                                                                                     |
-| `POST /pin`                        | pin 一個 CID        | body＝SignedPayload（[§3](#3-簽章驗證與授權)）、payload `{ type:'pinning-pin', cid, category, sizeHintBytes }`；403 `SIG_INVALID` / `NOT_AUTHORIZED` / `BLACKLISTED` / `REPEAT_INFRINGER`、413 超限、429 逾率、507 超配額                                                       |
+| `GET /api/ugc/<root>/blocks/<cid>` | 受控 UGC block 讀取 | `ugc_read` 啟用、root 未 deny、root 不在 DMCA 下架期間、root 仍 pin 且 traversal index 包含 cid 才回 raw block；invalid CID＝400，其餘 policy deny／missing＝404；`Cache-Control: private, no-store`                                                                                                     |
+| `POST /pin`                        | pin 一個 CID        | body＝SignedPayload（[§3](#3-簽章驗證與授權)）、payload `{ type:'pinning-pin', cid, category, sizeHintBytes }`；403 `SIG_INVALID` / `NOT_AUTHORIZED` / `BLACKLISTED` / `REPEAT_INFRINGER` / `DMCA_TAKEN_DOWN`、413 超限、429 逾率、507 超配額                                                       |
 | `POST /unpin`                      | unpin 一個 CID      | body＝SignedPayload、payload `{ type:'pinning-unpin', cid }`；僅原 signer 或白名單成員可 unpin                                                                                                                                                                                  |
 
 `/pin`、`/unpin` payload 的 `cid` 必須是 CIDv1 的 canonical base32 字串、至多 256 字元，不限 codec 與雜湊；canonical 字串的
 定義見 [ledger-admission.md](ledger-admission.md) 〔LEDGER-R-125〕。不符合時，請求在簽章請求的驗證中以 403 `SIG_INVALID` 拒絕；
 伺服器不正規化 `cid`。這項判定與 payload 的欄位形狀一起檢查，排在時戳窗、nonce 重放檢查與簽章核對之前。client 送出 pin、unpin 之前
 以同一判定檢查 `cid`，不合格時在本地回 `invalid-cid`，不簽章也不送出請求（[interfaces.md §7](interfaces.md)）。
+
+`/pin` 對 DMCA 下架期間的 CID（[dmca.md §5.1](dmca.md#51-下架期間的-cid)）回 403 `{ error:'DMCA_TAKEN_DOWN' }`，不分 signer 與
+category。這項檢查在驗章、signer 限流與授權之後，接在仲裁黑名單（`BLACKLISTED`）之後、既有 pin 記錄的冪等短路之前。`cluster.pin`
+完成後、配額提交之前再查一次，命中時取消這次 pin、同步配額帳、不入帳，同樣回 403 `DMCA_TAKEN_DOWN`。
 
 公開簽章 API 的 `category` 是封閉詞彙：`'track' | 'part'`；未知值一律以 `SIG_INVALID`
 拒絕。`checkpoint`、`derived-state`、`signer-set`、`cold-partition` 等只屬節點內部
@@ -75,7 +79,8 @@ GET／POST 回應逐 request 回顯同一 origin，preflight 只允許 GET／POS
 
 client 只有在 507 body 同時符合 exact shape、`error:'QUOTA_EXCEEDED'` 與上述封閉 reason
 時才保留 `PinningHttpError.reason`；未知、畸形或超過 64 KiB 的 error body 一律只留下
-`code:'quota-exceeded'`，不暴露上游 body。其他 HTTP status 不讀取錯誤 body。
+`code:'quota-exceeded'`，不暴露上游 body。403 只在 body 恰為 `{ error:'DMCA_TAKEN_DOWN' }` 時對應
+`code:'dmca-taken-down'`，其餘 403 為 `code:'forbidden'`（[interfaces.md §7](interfaces.md)）。其他 HTTP status 不讀取錯誤 body。
 
 ## 3. 簽章驗證與授權
 
@@ -176,7 +181,8 @@ physical 用量則以「目前所有 Cluster roots 引用的唯一 Kubo blocks�
   reconcile 與 DMCA restore 共用同一 admission，Cluster pin/unpin 成功後才更新引用索引。
 - metadata `physicalSizeBytes` 是該 root 完整 DAG 逐塊實量依 CID 去重後的總和，同一 root 不論入帳或
   重試幾次都相同，供診斷，不作 provider-global quota 權威。API pin、checkpoint reconcile 與 DMCA
-  restore 以同一算法寫入；DMCA restore 重新量測完整 DAG 後寫入。同 CID replacement 先移除舊引用再套新實量。
+  restore 以同一算法寫入；DMCA 恢復嘗試呼叫 Cluster pin 時重新量測完整 DAG，以量測結果寫入 metadata。
+  同 CID replacement 先移除舊引用再套新實量。
 - `total_size_bytes` 是目前 root logical bytes 合計；`quota_used_bytes`／`quota_limit_bytes` 與
   `accepting_pins` 是 provider-global unique referenced block 帳本。`available_space_bytes` 則是 Kubo
   repo 容量訊號，兩者不可混稱。
@@ -200,13 +206,14 @@ signer 身分限制，故換 IP 不能繞過身分層。兩桶各有獨立 `capa
 逾額皆回 429。
 
 `sizeHintBytes` 是簽章涵蓋的**正整數、完整 DAG logical bytes 硬上限**，不是可低報的估值。
-流程固定為：以提案的最壞情況做 in-flight reservation（signer logical 為 `sizeHintBytes`，同一 signer 重送時只計超出配額帳中該 CID 已入帳 logical 的部分；physical 為
+流程固定為：仲裁黑名單與 DMCA 下架期間的檢查 → 既有 pin 記錄的冪等短路 → 以提案的最壞情況做 in-flight reservation（signer logical 為 `sizeHintBytes`，同一 signer 重送時只計超出配額帳中該 CID 已入帳 logical 的部分；physical 為
 該 CID 的 Cluster pin metadata `physicalSizeBytes`（沒有記錄或記錄沒有這個值時為 0）加上 `sizeHintBytes`，provider-global 額度只計這個值
 超出配額帳中該 CID 已入帳值的部分）→ 有界搬運 → 以
 `logicalDagBytes` 與完整 block 清單逐塊實量複查（實量的 logical 與依 CID 去重的 physical 都不得超過
-reservation）→ Cluster pin → reservation 原子轉正式 metadata 與引用索引。不同 CID 的並行 reservation 會互相占額度；同 CID 同時只允許
+reservation）→ Cluster pin → 再查一次 DMCA 下架期間 → reservation 原子轉正式 metadata 與引用索引。不同 CID 的並行 reservation 會互相占額度；同 CID 同時只允許
 一筆。超限、逾時、實量複查或 Cluster 失敗均釋放 reservation，不留下可供應的 Cluster pin；
 先前已寫入但未 pin 的 Kubo blocks 只屬可由 repo GC 淘汰的 cache。
+Cluster pin 之後的 DMCA 複查命中時，取消這次 pin、同步配額帳並釋放 reservation，回 403 `DMCA_TAKEN_DOWN`。
 
 所有 `raw`／`dag-cbor` 搬運（含 checkpoint reconcile）共用硬界：預設 logical bytes 2 GiB、
 4,096 blocks、graph depth 128、每 block 1,024 links、decoded IPLD container nesting 64；API
@@ -346,10 +353,13 @@ partition 線性增長，單 partition 容量受時間切片上限。
 
 - **仲裁黑名單 CID**（`DerivedState.moderation.blacklist`，[ledger-checkpoint.md §2](ledger-checkpoint.md)）→ 自動 unpin（同退役機制）；**拒絕重新 `/pin`**（與退役不同——黑名單 = 下架，退役可復活）。
 - **DMCA 下架**：`unpin(cid)` 由各 provider 自己的 DMCA 處理流程觸發（notice 受理 → 下架，[dmca.md §5](dmca.md)）；案件不建立 client-wide 清單或全網 use-gate。
+- **DMCA 下架期間的 CID 與 reconcile**：reconcile 不 pin 下架期間的 CID（見 [dmca.md §5.1](dmca.md#51-下架期間的-cid)）；清理階段取消
+  Cluster 現況中這類 CID 的 pin，並同步配額帳。
 - **DMCA 與 quota 同帳**：下架前把原 category/source/signer 與雙計量存入 provider 私有案卷；
-  每筆 Cluster unpin 成功才釋放 quota。恢復重新驗完整 DAG／量 logical bytes，以原 physical
-  attribution reserve，Cluster pin 成功才 commit，不建立缺 metadata 或零計量的恢復 pin。
-- **Repeat Infringer 拒服務**：takedown 未恢復數達 `REPEAT_INFRINGER_THRESHOLD` → 拒 pin 該創作者新上傳。它是 **pinning 維運政策常數、非治理 config**；值只由 [protocol.md §5](../程式參數/protocol.md#5-protocolledger鏈與多簽) 定義，流程見 [dmca.md §5](dmca.md)。
+  每筆 Cluster unpin 成功才釋放 quota。恢復由排程器逐 CID 進行（[dmca.md §5.3](dmca.md#53-恢復法律狀態與資源狀態)）：重新驗完整
+  DAG 並量測，以保存的 source 與 signer 保留配額，保留之後再查一次 Cluster 的 pin 記錄，Cluster pin 完成、再查一次下架期間的 CID
+  之後才 commit，不建立缺 metadata 或零計量的恢復 pin。
+- **Repeat Infringer 拒服務**：可信上傳者為該 signer、狀態為 `taken_down` 的 DMCA notice 數達 `REPEAT_INFRINGER_THRESHOLD` → 拒 pin 該創作者新上傳。它是 **pinning 維運政策常數、非治理 config**；值只由 [protocol.md §5](../程式參數/protocol.md#5-protocolledger鏈與多簽) 定義，流程見 [dmca.md §5](dmca.md)。
 - **DMCA notice 後端 API（可選，`DMCA_ENABLE` 預設關）**：app 同行程掛 dmca-notices 受理 / publicView / admin 裁決（[dmca.md §2](dmca.md)；notices 存**節點本地 level 儲存**（app-pvc、可真刪除 ／ 歸檔抹除、絕不進 content-addressed 供應面——[dmca.md §3](dmca.md)）、email 確認關走 SMTP；**僅限單一實例掛載**（`replicas>1` 以 ingress 固定路由）；[../部署資訊.md §3.4](../部署資訊.md)）。
 
 ## 10. 可觀測性與告警

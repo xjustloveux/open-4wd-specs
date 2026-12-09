@@ -23,7 +23,7 @@ flowchart TD
     D --> E["（可選）原上傳者對同一 provider<br/>提交 Counter-Notice"]
     E --> F["簽章驗證或人工身分接受<br/>轉寄權利人・等待法定期間"]
     F --> G{"期限內權利人<br/>提起訴訟？"}
-    G -->|"否・屆滿未攔停"| H["自動解除法律阻擋<br/>有 exact bytes 才 re-pin"]
+    G -->|"否・屆滿未攔停"| H["自動解除法律阻擋<br/>各 CID 排程恢復"]
     G -->|"是・帶外通知"| I["有法院／CCB 證據才 hold<br/>失效後 release_hold"]
 
     classDef local fill:#e8f3ec,stroke:#3f8f5f,stroke-width:1.4px,color:#173525;
@@ -40,15 +40,23 @@ flowchart TD
 1. **版權方提交 Notice**——Client 只列玩家已設定且宣告 `legal_notice`
    的 provider；表單直送該 provider，不經主 repo 或共同信箱。
 2. **後端受理與自動下架**——per-IP rate limit＋64 KiB 尺寸上限＋email
-   確認關。確認後從 provider pin metadata 保存可信 uploader PeerId 與恢復所需的最小
+   確認關。列出的 CID 屬於服務自動 pin 的內容時回 422 `service_managed_content`，暫時無法完成
+   內容檢查時回 503 `content_check_unavailable`，兩者不建立案卷、不寄信。確認後先把列出的 CID
+   加入下架期間的 CID 集合：下架期間該 provider 的 `/pin`（通過驗章、限流、授權與仲裁黑名單檢查之後）回 403
+   `DMCA_TAKEN_DOWN`，checkpoint
+   reconcile 不 pin，UGC 讀取不供應（[../程式架構/dmca.md §5.1](../程式架構/dmca.md#51-下架期間的-cid)）。
+   再從 provider pin metadata 保存可信 uploader PeerId 與恢復所需的最小
    category/source/logical/physical 計量，逐 CID unpin 並同步釋放 provider quota，再轉寄私有
    維運信箱；不採信 claimant 自報 PeerId。
-3. **失敗可重試**——unpin 失敗保持 `received`，背景 sweep 重試；不得在副作用
-   失敗時假報 `taken_down`。
+3. **失敗可重試**——unpin 失敗保持 `received`，CID 留在下架期間的集合內，背景 sweep 重試；
+   不得在副作用失敗時假報 `taken_down`。同一案件的確認信寄送時刻記錄、信箱確認、反通知的受理
+   與身分裁決、營運者裁決、巡檢（下架重試、已下架案件的 Cluster 確認、自動恢復、反通知轉寄的
+   重試、未確認案件的清除），以及恢復排程器的自動恢復再試與各 CID 的恢復嘗試依序執行，每個
+   操作開始時重新讀取案卷（[../程式架構/dmca.md §5.2](../程式架構/dmca.md#52-同一案件的操作順序)）。
 4. **通知原上傳者**——Client 解鎖後對玩家已設定或已有案件 watch target 的 provider 簽章
    查詢；只接受該 provider 簽章的最小 inbox，不取得權利人個資或通知全文。通過驗證的結果
-   進第一層 `/inbox?tab=dmca`；最後 signed envelope 可留在該 PeerId 本機，離線重驗後只標示
-   stale，不當成即時 provider 狀態。
+   進第一層 `/inbox?tab=dmca`，開啟案件時顯示資源可用性與各 CID 的資源狀態；最後 signed envelope
+   可留在該 PeerId 本機，離線重驗後只標示 stale，不當成即時 provider 狀態。
 5. **（可選）原上傳者提交 Counter-Notice**——Inbox row 只有 `taken_down`、provider 仍可用且
    沒有 litigation hold 時提供準備入口；deep link 固定原 provider
    與 notice id。持有原 uploader 私鑰者簽署整份 payload；否則提交人工身分審查，不能自報
@@ -57,11 +65,17 @@ flowchart TD
    accept 後才固定 `acceptedAt`。完整反通知只轉寄原權利人並留在 provider 私有案卷，不進
    inbox、透明度聚合或 Ledger。寄送失敗排程重試，但不重設期限。第 13 個工作日起可恢復，
    第 14 個工作日為最晚界線；週末與營運者設定的假日不計。
-7. **期限內未攔停 → 自動恢復**——背景 sweep 自第 13 個工作日起解除本 provider 的法律阻擋；
-   exact-CID bytes 仍在才重新完整驗 CID/DAG、量 logical bytes，並以保存的 physical attribution
-   通過 signer/global quota reservation 後 re-pin；Cluster 成功才提交 quota。缺檔時記
-   `restored_after_counter + missing`，等任一持有者依一般 exact-CID 流程補件，不建假 pin；
-   配額暫時拒絕則保持未恢復供 sweep 重試，不以零計量繞過。
+7. **期限內未攔停 → 自動恢復**——背景 sweep 自第 13 個工作日起解除本 provider 的法律阻擋：
+   案件轉 `restored_after_counter`、各 CID 記為 `restoring` 並存檔後，解除下架期間的阻擋。各 CID
+   由恢復排程器逐一恢復：Cluster 已有該 CID 的 pin 記錄，且配額帳已有該 CID 或記錄的擁有者／
+   source／category 與保存的不同時，沿用該記錄、轉 `restored`；記錄與保存的相同而配額帳沒有
+   該 CID 時，經量測與配額保留後補入帳。沒有記錄時，本機 Kubo 有完整 DAG 才重新
+   完整驗 CID/DAG、量測，以保存的 category／source／signer 通過 signer/global quota reservation
+   後 re-pin，再確認 CID 不在其他案件的下架期間才提交 quota，CID 轉 `restored`。Kubo 回報有塊
+   不在本機或內容不合格時轉 `absent`，案卷沒有保存該 CID 完整的 pin metadata 時轉 `unrestorable`，等任一
+   持有者依一般 exact-CID 流程補件，不建假 pin。配額拒絕、仍在其他案件的下架期間或其他未完成
+   的情形維持 `restoring`，依退避間隔重試，不以零計量繞過。案件的 `resourceAvailability` 由各 CID
+   彙總（[../程式架構/dmca.md §5.3](../程式架構/dmca.md#53-恢復法律狀態與資源狀態)）。
 8. **權利人期限內提起程序 → 攔停（hold）**——帶外路徑：可識別的美國聯邦法院或 Copyright
    Claims Board 程序資料寄 DMCA 維運信箱；維運者驗核後以 admin `hold` 保存程序種類、reference
    與收件時間。無證據不得 hold；程序失效或結束時以 `release_hold` 解除，再由 sweep／人工
@@ -129,7 +143,7 @@ flowchart TD
   有證據的法院／CCB hold，不要求營運者日常裁判著作權實體歸屬。
 - **決策記錄**：provider 私有案卷的 `decisionLog`；不建立全域下架清單 PR。
 - **不設鏈上 DMCA 多簽 / 不選社群代表**：出 client 版本的人本來就擁有終極權力，鏈上多簽只是把維運層權力演成分散的樣子；且匿名 PeerId 無法承擔法律身分。
-- **決策執行**＝公開 notice／counter API 加背景 sweep；Admin API 只負責可信人工例外與 hold。
+- **決策執行**＝公開 notice／counter API 加背景 sweep 與恢復排程器；Admin API 只負責可信人工例外與 hold。
 - **訴訟通知處理**：維運信箱收到可識別的聯邦法院／CCB 程序資料 → 驗核 → admin API
   `hold` 保存 evidence 並攔停；失效／終結後 `release_hold`。此路徑**刻意無專屬頁面 ／ 公開
   API**，且失效方向 fail-safe：沒有有效 hold ＝ 依期限恢復；所有動作經 Bearer 與 decisionLog
@@ -296,7 +310,8 @@ Access user token 有效期由 Access policy 決定；過期就重新 `access lo
 | 每次成立                                                         | 該 UGC 下架 + 通知創作者（不動信譽）                                                          |
 | 達 `REPEAT_INFRINGER_THRESHOLD` | **該 provider 拒服務**：拒 pin 該可信 uploader 的新上傳；不擴散到其他 provider、client 或信譽 |
 
-計數只採 provider pin metadata 保存的可信 uploader，不採信權利人表單自報 PeerId；不動信譽、
+計數為可信 uploader 含該 PeerId、狀態為 `taken_down` 的 notice 數；案件解除法律阻擋
+（`restored_after_counter`）後不計入。計數只採 provider pin metadata 保存的可信 uploader，不採信權利人表單自報 PeerId；不動信譽、
 不進鏈上三振。公版提供此政策工具但不因此替營運者主張 17 U.S.C. 512(i) 資格。
 門檻值只由 [protocol.md §5](../程式參數/protocol.md#5-protocolledger鏈與多簽) 定義。
 
@@ -343,7 +358,7 @@ TEXT_BLACKLIST_VERSION: 'v1'         # 格式版本；庫資料隨 client minor 
 - 通過數 / 拒絕數
 - Counter-Notice 收件數
 - Repeat Infringer 偵測案件
-- restored + missing 資源狀態
+- 恢復（解除法律阻擋）的案件數
 
 只公開聚合值；姓名、聯絡資料、IP／UA、案件敘述與可回推個人的明細不出 provider 私有面。
 主 client 可顯示玩家設定 provider 自願提供的統計，缺少即忽略，不集中形成全域統計。
@@ -356,7 +371,7 @@ TEXT_BLACKLIST_VERSION: 'v1'         # 格式版本；庫資料隨 client minor 
 | 被指控者離線無法接通知       | Provider 保留最小案件；client 解鎖後查詢選定 provider，本機已驗 snapshot 只作 stale 顯示 |
 | Counter-Notice 後再被反駁    | 進入法律程序（超出系統可介入範圍）                                                  |
 | 其他 pinning provider 仍供應 | 各 provider 是獨立責任主體；本案只停止被通知 provider 的供應，client 不冒充全域裁決 |
-| 恢復時 bytes 已被 GC         | 法律狀態 restored、資源狀態 missing；等待 exact-CID 補件，不假造內容或建立新 UGC    |
+| 恢復時 bytes 已被 GC         | 法律狀態 `restored_after_counter`；該 CID 為 `absent`，案件的 `resourceAvailability` 依各 CID 彙總；等待 exact-CID 補件，不假造內容或建立新 UGC |
 | 不同 jurisdiction 認定不同   | Provider 營運者依其適用法律與自行取得的法律意見處理，不由主專案代為判定              |
 
 ## 12. DMCA Policy 全文

@@ -48,11 +48,11 @@ open-4wd-pinning/
 │   └── vendor/                   # 主 repo 逐字 vendored：ledger / bootstrap（組裝層）/ peer-discovery / key-manager ＋傳遞依賴（MANIFEST.json 記 sha256）
 ├── app/                          # main.ts（service 組合根）＋啟動與停機決策、採納通知到 reconcile 的接線
 ├── node/                         # Node 端 ports、libp2p runtime（ws listener / 自訂 DHT / 選配 relay）、identity 與帳本節點
-├── subscriber/                   # 帳本檢查點採納 → reconcile：pin / 退役 unpin / 黑名單 / repeat-infringer（pinning-service.md §7–§9）
+├── subscriber/                   # 帳本檢查點採納 → reconcile：pin / 退役 unpin / 黑名單 / DMCA 下架期間的 CID / repeat-infringer（pinning-service.md §7–§9）
 ├── pinning/                      # kubo（block put）／cluster（pin / unpin / list）客戶端＋metadata 記帳與配額彙算
 ├── api/                          # /provider /stats /pin /unpin（schema 見 pinning-service.md §2）＋簽章 middleware＋rate limit
 ├── auth/                         # SignedPayload 驗章（vendored key-manager）＋授權：白名單 ∪ 信譽閾值（§3）
-├── dmca/                         # provider-scoped notice／counter／簽章 inbox／Admin API
+├── dmca/                         # provider-scoped notice／counter／簽章 inbox／Admin API／下架期間的 CID 集合／恢復排程
 ├── dmca/openapi.ts               # OpenAPI 3.1 契約；Swagger UI 選配且預設關閉
 ├── metrics/                      # Prometheus adapter＋no-op adapter；獨立 listener、預設關閉
 ├── config/

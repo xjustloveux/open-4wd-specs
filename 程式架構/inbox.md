@@ -90,6 +90,10 @@ response 必須通過：
 4. Ed25519 簽章、payload 與 wire timestamp 五分鐘 freshness。
 5. 共用 `ProviderDmcaReplayGuard` 的 signer＋nonce 防重放。
 
+Exact schema 包含每筆 entry 的資源欄位：`resourceAvailability` 為 `withdrawn`、`restoring`、`available`、`partial`、`missing`
+之一；`affectedCIDs` 各項不重複，`resourceByCid` 的鍵與它一一對應，每個值為 `withdrawn`、`restoring`、`restored`、`absent`、
+`unrestorable` 之一。任何一筆 entry 不合格時，整份 response 以 `invalid-response` 不採用。
+
 `verifyCachedProviderDmcaInbox()` 走同一 exact schema、signer、subject 與簽章驗證，但刻意不套
 live freshness，也不寫入 live replay guard。通過後只產生 `cacheState: "stale"` 的顯示資料；
 不得用 cache 假報即時案件、提交成功或 provider 可用。成功 live response 取代該 provider
@@ -132,12 +136,15 @@ offline 或未解鎖時不輪詢。
 | `received` | actionable | 查看案件，不提供反通知按鈕 |
 | `taken_down` | actionable | provider 可用且沒有 `litigationHold` 時提供準備 Counter-Notice |
 | `pending-email-confirm`／`pending-identity-review` | pending | 顯示等待進度 |
-| `rejected_by_admin`／`restored_after_counter` | resolved | 顯示結案；資源仍可是 `missing` |
+| `rejected_by_admin`／`restored_after_counter` | resolved | 顯示結案，資源可用性與各 CID 的資源狀態照常顯示 |
 
 排序固定為未讀 actionable、已讀 actionable、pending、resolved；各層以 `updatedAt` 新到舊。
 開啟個別 row 才呼叫 `openItem(key)` 寫入 read marker；dismiss toast、進入 Inbox 或切 tab 都不
 批次標記已讀。Stale、provider unavailable、resource availability 與 litigation hold 分開顯示，
 hold 絕不暗示自動恢復或可提交反通知。
+
+開啟的案件顯示 `resourceAvailability` 的五個值之一，並逐 CID 列出 `resourceByCid` 的資源狀態。有 CID 為 `restoring` 時顯示恢復中的
+提示：這些內容由 provider 自動重試恢復；有 CID 為 `absent` 或 `unrestorable` 時顯示需重新上傳的提示。
 
 ## 8. 摘要通知與無障礙
 

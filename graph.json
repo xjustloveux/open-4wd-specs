@@ -3873,6 +3873,22 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261209-03-DMCA下架期間的CID不受理pin與同一案件的操作依序執行.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -6296,6 +6312,10 @@
     },
     {
       "from": "decisions/D-20260706-04-DMCA維運補強包.md",
+      "to": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md"
+    },
+    {
+      "from": "decisions/D-20260706-04-DMCA維運補強包.md",
       "to": "流程/DMCA.md"
     },
     {
@@ -6780,6 +6800,14 @@
     },
     {
       "from": "decisions/D-20260720-01-pinning架構A-prime.md",
+      "to": "decisions/D-20261209-03-DMCA下架期間的CID不受理pin與同一案件的操作依序執行.md"
+    },
+    {
+      "from": "decisions/D-20260720-01-pinning架構A-prime.md",
+      "to": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md"
+    },
+    {
+      "from": "decisions/D-20260720-01-pinning架構A-prime.md",
       "to": "程式架構/pinning-service.md"
     },
     {
@@ -7129,6 +7157,18 @@
     {
       "from": "decisions/D-20260803-04-Provider-scoped-DMCA與私有簽章收件匣.md",
       "to": "decisions/D-20261209-02-DMCA收件的CID正規化與下架通知的請求內容驗證.md"
+    },
+    {
+      "from": "decisions/D-20260803-04-Provider-scoped-DMCA與私有簽章收件匣.md",
+      "to": "decisions/D-20261209-03-DMCA下架期間的CID不受理pin與同一案件的操作依序執行.md"
+    },
+    {
+      "from": "decisions/D-20260803-04-Provider-scoped-DMCA與私有簽章收件匣.md",
+      "to": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md"
+    },
+    {
+      "from": "decisions/D-20260804-01-Provider-root-scoped-UGC讀取.md",
+      "to": "decisions/D-20261209-03-DMCA下架期間的CID不受理pin與同一案件的操作依序執行.md"
     },
     {
       "from": "decisions/D-20260804-01-Provider-root-scoped-UGC讀取.md",
@@ -10492,6 +10532,10 @@
     },
     {
       "from": "decisions/D-20261208-04-pin-metadata的physicalSizeBytes為完整DAG去重總和.md",
+      "to": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md"
+    },
+    {
+      "from": "decisions/D-20261208-04-pin-metadata的physicalSizeBytes為完整DAG去重總和.md",
       "to": "程式架構/dmca.md"
     },
     {
@@ -10544,11 +10588,87 @@
     },
     {
       "from": "decisions/D-20261209-02-DMCA收件的CID正規化與下架通知的請求內容驗證.md",
+      "to": "decisions/D-20261209-03-DMCA下架期間的CID不受理pin與同一案件的操作依序執行.md"
+    },
+    {
+      "from": "decisions/D-20261209-02-DMCA收件的CID正規化與下架通知的請求內容驗證.md",
       "to": "程式架構/dmca.md"
     },
     {
       "from": "decisions/D-20261209-02-DMCA收件的CID正規化與下架通知的請求內容驗證.md",
       "to": "程式架構/ledger-admission.md"
+    },
+    {
+      "from": "decisions/D-20261209-03-DMCA下架期間的CID不受理pin與同一案件的操作依序執行.md",
+      "to": "decisions/D-20260720-01-pinning架構A-prime.md"
+    },
+    {
+      "from": "decisions/D-20261209-03-DMCA下架期間的CID不受理pin與同一案件的操作依序執行.md",
+      "to": "decisions/D-20260803-04-Provider-scoped-DMCA與私有簽章收件匣.md"
+    },
+    {
+      "from": "decisions/D-20261209-03-DMCA下架期間的CID不受理pin與同一案件的操作依序執行.md",
+      "to": "decisions/D-20260804-01-Provider-root-scoped-UGC讀取.md"
+    },
+    {
+      "from": "decisions/D-20261209-03-DMCA下架期間的CID不受理pin與同一案件的操作依序執行.md",
+      "to": "decisions/D-20261209-02-DMCA收件的CID正規化與下架通知的請求內容驗證.md"
+    },
+    {
+      "from": "decisions/D-20261209-03-DMCA下架期間的CID不受理pin與同一案件的操作依序執行.md",
+      "to": "流程/DMCA.md"
+    },
+    {
+      "from": "decisions/D-20261209-03-DMCA下架期間的CID不受理pin與同一案件的操作依序執行.md",
+      "to": "程式架構/dmca.md"
+    },
+    {
+      "from": "decisions/D-20261209-03-DMCA下架期間的CID不受理pin與同一案件的操作依序執行.md",
+      "to": "程式架構/interfaces.md"
+    },
+    {
+      "from": "decisions/D-20261209-03-DMCA下架期間的CID不受理pin與同一案件的操作依序執行.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "decisions/D-20261209-03-DMCA下架期間的CID不受理pin與同一案件的操作依序執行.md",
+      "to": "部署資訊/open-4wd-pinning.md"
+    },
+    {
+      "from": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md",
+      "to": "decisions/D-20260706-04-DMCA維運補強包.md"
+    },
+    {
+      "from": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md",
+      "to": "decisions/D-20260720-01-pinning架構A-prime.md"
+    },
+    {
+      "from": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md",
+      "to": "decisions/D-20260803-04-Provider-scoped-DMCA與私有簽章收件匣.md"
+    },
+    {
+      "from": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md",
+      "to": "decisions/D-20261208-04-pin-metadata的physicalSizeBytes為完整DAG去重總和.md"
+    },
+    {
+      "from": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md",
+      "to": "流程/DMCA.md"
+    },
+    {
+      "from": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md",
+      "to": "版權.md"
+    },
+    {
+      "from": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md",
+      "to": "程式架構/dmca.md"
+    },
+    {
+      "from": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md",
+      "to": "程式架構/inbox.md"
+    },
+    {
+      "from": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md",
+      "to": "程式架構/pinning-service.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -12369,6 +12489,14 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261209-02-DMCA收件的CID正規化與下架通知的請求內容驗證.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261209-03-DMCA下架期間的CID不受理pin與同一案件的操作依序執行.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -15117,6 +15245,10 @@
     {
       "from": "程式架構/interfaces.md",
       "to": "版本規範.md"
+    },
+    {
+      "from": "程式架構/interfaces.md",
+      "to": "程式架構/dmca.md"
     },
     {
       "from": "程式架構/interfaces.md",

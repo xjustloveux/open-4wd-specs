@@ -16,6 +16,9 @@ deprecates: [{"item":"pinning Go app 架構","kind":"replaced","replacement":"Ty
 
 > **2026-12-09 關聯追補**：`/pin`、`/unpin` payload 的 `cid` 必須是 CIDv1 的 canonical base32 字串、至多 256 字元，不符合時請求在
 > 簽章請求的驗證中以 403 `SIG_INVALID` 拒絕，見 [D-20261209-01](D-20261209-01-pinning管理API的pin與unpin以canonical-CID字串判定.md)。
+> DMCA 下架期間的 CID 由 `/pin` 以 403 `DMCA_TAKEN_DOWN` 拒絕、checkpoint reconcile 不 pin，見
+> [D-20261209-03](D-20261209-03-DMCA下架期間的CID不受理pin與同一案件的操作依序執行.md)；反通知恢復由每日巡檢解除法律阻擋，各 CID 的 re-pin 由恢復排程器進行，見
+> [D-20261209-04](D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md)。
 
 ## 背景與驅動力
 
