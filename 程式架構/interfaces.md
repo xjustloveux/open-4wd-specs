@@ -614,7 +614,23 @@ export interface PinningProviderDescriptor {
   schemaVersion: 1;
   providerId: string;
   capabilities: {
-    ugcRead: { enabled: boolean };
+    ugcRead: {
+      enabled: boolean;
+      contentProfile: {
+        id: string; // Protocol.ugc.UGC_CONTENT_PROFILE_ID
+        rootCodecs: readonly string[]; // UGC_CONTENT_ROOT_CODECS
+        multihash: string; // UGC_CONTENT_MULTIHASH
+        chunkBytes: number; // UGC_CHUNK_BYTES
+        maxLogicalBytes: number; // UGC_LOGICAL_MAX_BYTES
+        maxBlocks: number; // UGC_MAX_BLOCKS
+      };
+      retrieval: {
+        rootScopedBlockApi: true;
+        pathTemplate: "/api/ugc/{rootCid}/blocks/{blockCid}"; // PINNING_UGC_BLOCK_PATH_TEMPLATE
+        carV1: boolean;
+        cors: "operator-allowlist"; // PINNING_UGC_READ_CORS_MODES
+      };
+    };
     ugcWrite: { enabled: boolean; authorization: "operator-policy" };
     legalNotice: { enabled: boolean };
     counterNotice: { enabled: boolean };
@@ -632,6 +648,14 @@ export interface PinningProviderDescriptor {
   };
 }
 export const PIN_REQUEST_CATEGORIES = ["part", "track"] as const;
+export const PINNING_QUOTA_REASONS = [
+  "signer-pins",
+  "signer-size",
+  "global-size",
+  "in-flight",
+  "reservation-exceeded",
+  "accounting-unavailable",
+] as const;
 export type PinRequestCategory = (typeof PIN_REQUEST_CATEGORIES)[number];
 
 export interface PinRequest {
@@ -663,6 +687,21 @@ export interface PinningWriteReadiness {
 }
 ```
 
+`GET /provider` 的 wire 鍵為 snake_case（`schema_version`、`provider_id`、`capabilities.ugc_read`、`ugc_write`、
+`legal_notice`、`counter_notice`、`transparency`、`declarations.designated_agent_registration`、`safe_harbor_eligibility`、
+`policies`），HTTP 實作解析後轉成上列 camelCase 型別。本段是 descriptor 形狀與 client 接受條件的權威，provider 實作見
+[pinning-service.md §2](pinning-service.md#2-管理-api)。`capabilities.ugc_read` 的 wire 形狀與 client 的接受條件：
+
+| 層 | wire 鍵（鍵集合精確） | provider 送出的值 | client 接受的值 |
+| --- | --- | --- | --- |
+| `ugc_read` | `enabled`、`content_profile`、`retrieval` | `enabled` 依營運者設定 | `enabled` 為布林 |
+| `content_profile` | `id`、`root_codecs`、`multihash`、`chunk_bytes`、`max_logical_bytes`、`max_blocks` | `Protocol.ugc` 的 `UGC_CONTENT_PROFILE_ID`、`UGC_CONTENT_ROOT_CODECS`、`UGC_CONTENT_MULTIHASH`、`UGC_CHUNK_BYTES`、`UGC_LOGICAL_MAX_BYTES`、`UGC_MAX_BLOCKS`（[protocol.md](../程式參數/protocol.md)） | 每個值等於 client 的同名常數；`root_codecs` 的長度與各位置的元素都相同 |
+| `retrieval` | `root_scoped_block_api`、`path_template`、`car_v1`、`cors` | `true`、`/api/ugc/{rootCid}/blocks/{blockCid}`、`false`、`operator-allowlist` | `root_scoped_block_api` 為 `true`；`path_template` 等於 `PINNING_UGC_BLOCK_PATH_TEMPLATE`；`car_v1` 為布林；`cors` 為 `PINNING_UGC_READ_CORS_MODES` 之一 |
+
+任何一層缺鍵、多鍵或值不符時，整份 descriptor 以 `invalid-response` 不採用。`ugc_write` 的鍵集合恰為 `enabled`（布林）與
+`authorization`（`operator-policy`）；`legal_notice`、`counter_notice`、`transparency` 的鍵集合恰為 `enabled`（布林）；
+`designated_agent_registration` 為 `not-declared` 或 `registered`，`safe_harbor_eligibility` 為 `not-asserted`。
+
 HTTP 實作會嚴格解析 `/provider` 與 `/stats`。`isReadable()` 只判斷 descriptor 合法、
 `ugcRead.enabled` 且 root-scoped read API 健康，不得因沒有 write、stats 或可用容量而把 read-only provider
 判為不可讀。`getWriteReadiness()` 是獨立的寫入閘門：玩家設定必須對該 provider 明示
@@ -676,8 +715,8 @@ HTTP 實作會嚴格解析 `/provider` 與 `/stats`。`isReadable()` 只判斷 d
 canonical DAG-CBOR 簽章。`pin()`／`unpin()` 簽章之前先檢查 `cid` 是 CIDv1 的 canonical base32 字串、至多 256 字元
 （與事件 schema 的內容 CID 欄位同一判定，[ledger-admission.md](ledger-admission.md) 〔LEDGER-R-125〕），不合格時回
 `code: "invalid-cid"` 的失敗，不送出請求。實作見 [pinning-service.md](pinning-service.md)。
-507 配額失敗維持 `code: "quota-exceeded"`，並只在 server body 通過封閉 shape 驗證時附加
-`reason?: "signer-pins" | "signer-size" | "global-size"`；adapter 不保留原始 error body。
+507 配額失敗維持 `code: "quota-exceeded"`，並只在 server body 恰為 `{ error: "QUOTA_EXCEEDED", reason }` 且 `reason` 為
+`PINNING_QUOTA_REASONS` 之一時附加 `reason`（各值的意義見 [pinning-service.md §2](pinning-service.md#2-管理-api)）；adapter 不保留原始 error body。
 403 的 body 恰為 `{ error: "DMCA_TAKEN_DOWN" }` 時失敗代碼為 `"dmca-taken-down"`（CID 在該 provider 的 DMCA 下架期間，
 [dmca.md §5.1](dmca.md#51-下架期間的-cid)）；其餘 403，以及 body 缺席或無法解析時，為 `"forbidden"`。
 

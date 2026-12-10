@@ -1,8 +1,7 @@
 {
   "family": "ledger/derive-match-id",
   "spec": [
-    "資料系統.md",
-    "程式架構/ledger-admission.md"
+    "程式架構/matchmaking.md"
   ],
   "formatVersion": 1,
   "encoding": {

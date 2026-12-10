@@ -105,7 +105,7 @@ GHCR package 的寫入權是逐 repository 授權，而不是只看 workflow 宣
 | `CORS_ALLOWED_ORIGINS`                                             | config / env                  | 可呼叫管理 API 的瀏覽器 origin 逗號清單；維運者只填明確允許的完整 origin（scheme＋host＋選填 port）。空值＝不開放跨來源；拒絕 `*`、credentials、path、query、fragment                                 |
 | `QUOTA_*`／`KUBO_STORAGE_MAX`／PVC 大小                             | config / manifests            | 三者依實際資源一起調整，固定維持 app global quota < Kubo StorageMax < volume/filesystem capacity 並留 GC headroom（範本 64GiB < 80GB < 100Gi）；公版 Deployment 固定 `replicas: 1`，不能直接調高 replicas |
 | `KUBO_ROUTING_TYPE`                                                | kubo env                      | 預設 `none`＝只用明示 Peering、不參與 public DHT；明示改成 production routing mode 即恢復 public bootstrap，須重做 sizing 並揭露 generic block 供應、root-policy 旁路與隱私邊界                    |
-| `RATE_LIMIT_*` / `SIGNER_RATE_LIMIT_*`                             | config / env                  | 管理 API 的 per-IP 預驗章桶與 per-signer 驗章後桶；兩者同時生效且各自設定 capacity／refill，避免單靠換 IP 繞過身分限流                                                                                |
+| `RATE_LIMIT_*` / `SIGNER_RATE_LIMIT_*`                             | config / env                  | 管理 API 的 per-IP 預驗章桶與 per-signer 授權後桶；兩者同時生效且各自設定 capacity／refill，身分層與來源 IP 無關                                                                                |
 | `BOOTSTRAP_PEER_PRIVKEY`                                           | secret                        | **app 容器**的固定 libp2p identity（僅在營運者選擇兼任 bootstrap 時需要；公開 multiaddr 可提交 community `bootstrap.json`，listing 不授權 relay）；選擇性（產生見 [§3.3](#33-金鑰token-產生runbook)） |
 | `BOOTSTRAP_PEER_ID` / `KUBO_PEERING_APP_MULTIADDR`                 | deploy env                    | 固定 app identity 的公開 PeerId 與 Kubo 撥向 app 的內部 multiaddr；兩者都存在才寫入 Kubo `Peering.Peers`，任一缺席即略過                                                                       |
 | `LEDGER_DB_ADDRESS`                                                | config / env                  | **必填**；帳本 OrbitDB address（`/orbitdb/<CIDv1-base58btc>`）——app 作為帳本 peer 同步事件鏈的目標（與主專案部署值一致）；必須等於由 `GOVERNANCE_SIGNERS`、`LEDGER_NETWORK_LABEL`、`LEDGER_CHAIN_GENERATION` 算出的位址，不符即以設定錯誤結束（[§3.5](#35-帳本信任根上線順序重新同步與結束碼)） |
@@ -192,7 +192,7 @@ pnpm ledger:rebirth-proof -- --source-data-dir <副本目錄> --cut <切點檢�
 - 另一份 pinning 資料目錄（有 `ledger-blocks/` 或 `checkpoints/`）：讀法與主要來源相同；沒有這條鏈的檢查點庫時只讀區塊。
 - 治理簽署工具的資料目錄（有 `content-blocks/`）：讀 `content-blocks/` 與 `entry-blocks/` 兩個 Level 庫
   （[open-4wd-signer.md 第 6.4 節](open-4wd-signer.md)）。
-- 區塊目錄：每塊一個 `<CID>.block` 檔，與下方 `--blocks-dir` 相同的排法。
+- 區塊目錄：每塊一個 `<CID>.block` 檔；檔名可用該塊 CIDv1 的 canonical base32 字串或 canonical base58btc 字串，兩種都找。
 
 同時符合兩種資料目錄，或都不符合且目錄內沒有 `.block` 檔時，以 `source-unrecognized` 結束。
 
@@ -223,7 +223,9 @@ pnpm ledger:rebirth-proof -- --source-data-dir <副本目錄> --cut <切點檢�
 | 8      | `output-exists`                                                                                                                                           |
 | 1      | 其他失敗（例如寫檔失敗）                                                                                                                                  |
 
-另有兩個模式：由描述與區塊目錄（每塊一個 `<CID>.block` 檔）組裝 bundle，以及獨立驗證 bundle；組裝同樣拒絕覆寫既有輸出：
+另有兩個模式：由描述與區塊目錄組裝 bundle，以及獨立驗證 bundle；組裝同樣拒絕覆寫既有輸出。組裝用的區塊目錄每塊一個
+`<CID>.block` 檔，檔名是驗證讀取該塊時用的 CID 字串：檢查點的 log head 條目為 CIDv1 的 canonical base58btc 字串，其餘區塊為
+CIDv1 的 canonical base32 字串（〔LEDGER-R-125〕，[ledger-admission.md](../程式架構/ledger-admission.md)）：
 
 ```sh
 pnpm ledger:rebirth-proof -- --proof <proof.json> --blocks-dir <blocks-dir> --output <bundle.json>
@@ -417,8 +419,8 @@ pnpm ledger:resync -- --confirm "resync <chainId>"
     sweep 與人工 hold。確認 notice 會自動 unpin；Kubo 在 blocks 無其他引用時由 repo GC 清除，
     不逐 block 強刪共用 DAG。此能力與 UGC read/write 分離；關閉 DMCA 不關閉 UGC。Admin
     Bearer 必要，Access／Tunnel／Swagger 選配；SMTP 是 email 確認及私有轉寄依賴。
-  - 原上傳者通知走 `POST /api/dmca/inbox`：requester 以自己的 PeerId 簽章，provider 以固定
-    identity 簽章回應。部署若要讓重啟前後的 inbox 可驗證，必須持久保存
+  - 原上傳者通知走 `POST /api/dmca/inbox`（分頁的案件摘要）與 `POST /api/dmca/inbox/notice`（單一案件明細）：requester
+    以自己的 PeerId 簽章，provider 以固定 identity 簽章回應（[dmca.md §3.1](../程式架構/dmca.md#31-provider-scoped-簽章收件匣)）。部署若要讓重啟前後的 inbox 可驗證，必須持久保存
     `BOOTSTRAP_PEER_PRIVKEY`；臨時 identity 只適合開發。
   - Metrics：已有 Prometheus 才啟用；不得直接把 `/metrics` 暴露到公網，至少以內網、loopback、NetworkPolicy 或反向代理 ACL 限制抓取者。
 

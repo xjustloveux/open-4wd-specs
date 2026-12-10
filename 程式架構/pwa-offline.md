@@ -497,9 +497,9 @@ late close failure 也納入同一彙整。
 | 類別                                           | 規則                                                                              | unpin 時機                                                     |
 | ---------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | `builtin:*` 公版資產                           | **隨版靜態檔＋SW cache-first**（非 Helia pin、不入 LRU 記帳；離線效果等價永 pin） | —（隨版本快取汰換）                                            |
-| 玩家自己上傳的 UGC                             | 永 pin；active takedown 時移除 `mine` 永久來源                                    | 玩家明確刪除，或 takedown 後依 LRU 自然衰減                    |
-| 身份資產庫中的 UGC                             | 永 pin；`library` 與其他 ownership 獨立                                            | 最後一個身份移除入庫，或身份成功刪除後                         |
-| 當前 loadout 引用的 UGC（`carRotation`、N 台） | 永 pin；active takedown 時移除 `loadout` 永久來源                                 | 切換 loadout 或 takedown 後降「最近使用」                      |
+| 玩家自己上傳的 UGC                             | 永 pin；命中仲裁黑名單時移除 `mine` 永久來源                                      | 玩家明確刪除，或命中仲裁黑名單後依 LRU 自然衰減                |
+| 身份資產庫中的 UGC                             | 永 pin；`library` 與其他 ownership 獨立；命中仲裁黑名單時移除 `library` 永久來源   | 最後一個身份移除入庫、身份成功刪除後，或命中仲裁黑名單後依 LRU 自然衰減 |
+| 當前 loadout 引用的 UGC（`carRotation`、N 台） | 永 pin；命中仲裁黑名單時移除 `loadout` 永久來源                                   | 切換 loadout 或命中仲裁黑名單後降「最近使用」                  |
 | 當前房間他人 loadout UGC                       | 永 pin（**race lock**）                                                           | 比賽結束後降「最近使用」                                       |
 | 最近使用過的 UGC                               | LRU 候選                                                                          | 超過目前平台／貢獻等級的 trigger 後依 LRU 順序 unpin 至 target |
 
@@ -510,9 +510,10 @@ conservative flag，不保存 owner mapping。刪除 profile 時先以 PIN 驗�
 準備差異，profile／container 成功刪除後才減少引用。加密備份匯入無法在鎖定狀態得知名單內容，故
 先標記 conservative，寧可暫時過度保留，不可讓 GC 低估保護集。
 
-Takedown 規則高於 `mine`／`loadout` 永久來源：active DMCA／moderation takedown
-在 ownership normalization 移除這兩類來源，之後只按一般 LRU 自然衰減；仍有效的 race lease 不受
-影響。現行契約不要求立即 purge。
+仲裁黑名單高於 `mine`／`loadout`／`library` 永久來源：CID 命中仲裁黑名單時，ownership
+normalization 移除這三類來源，之後只按一般 LRU 自然衰減；仍有效的 race lease 不受影響。仲裁黑名單
+變動後重新排程 reconciliation。現行契約不要求立即 purge。Provider 範圍的 DMCA 下架不影響本機
+永久來源（[D-20260803-04](../decisions/D-20260803-04-Provider-scoped-DMCA與私有簽章收件匣.md)）。
 
 ### 離線組裝與本機測試
 

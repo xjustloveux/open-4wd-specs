@@ -77,7 +77,7 @@ type CounterNoticeSubmissionV1 =
 
 ### 1.1 下架通知的請求內容驗證
 
-`POST /api/dmca/notice` 的請求先經 [§2](#2-後端-api) 收件防濫用所述的限流與尺寸上限。請求本體非空而無法解析為 JSON 時回 400
+`POST /api/dmca/notice` 的請求先經 [§2](#2-後端-api) 收件限流與上限所述的限流與請求本體上限。請求本體非空而無法解析為 JSON 時回 400
 `{ error: 'invalid_json' }`；本體為空，或解析後的內容不符合下列規則時，回 400 `{ error: 'invalid_body' }`，不建立案卷、不寄信。
 
 請求內容通過下列規則之後，provider 依序檢查通知列出的每個 CID：遇到屬於服務自動 pin 的內容（[pinning-service.md §7](pinning-service.md#7-訂閱帳本檢查點自動-pin)）
@@ -145,14 +145,18 @@ type CounterNoticeSubmissionV1 =
 | `POST /api/dmca/notice`                                     | 提交 Notice → `{ noticeId(ULID), status:'pending-email-confirm' }`；列出服務自動 pin 的內容回 422、內容檢查暫時無法完成回 503（[§1.1](#11-下架通知的請求內容驗證)）；claimantEmail 確認後把 CID 加入下架集合、保存可信 uploader metadata、自動 unpin／停止本 provider 供應並轉 `taken_down`，另通知私有維運信箱；暫時失敗保留 `received` 供 sweep 重試（[§5](#5-下架--恢復--repeat-infringer)） |
 | `GET /api/dmca/notice/:id`                                  | 查狀態 → `{ id, type, status, waitingPeriodEndDate?, resourceAvailability? }`；`status` 為 `DMCANoticeStatus`（`pending-email-confirm` / `pending-identity-review` / `received` / `taken_down` / `rejected_by_admin` / `restored_after_counter`）；notice 的案卷有資源狀態時帶 `resourceAvailability`（[§5.3](#53-恢復法律狀態與資源狀態)） |
 | `POST /api/dmca/counter-notice`                             | 嚴格接收 `CounterNoticeSubmissionV1`。可信原 uploader 簽章即回 `received` 與等待期；`manual-review` 回 `pending-identity-review`，尚不起算                                                                                       |
-| `POST /api/dmca/inbox`                                      | 原上傳 PeerId 簽章查詢此 provider；回傳 provider 簽章的最小案件清單，不含通知雙方個資                                                                                                                                            |
-| `GET /api/dmca/transparency`                                | 透明度報告（年度 notices / removed / counter / restored / repeatInfringersTerminated / topClaimants 去識別化）                                                                                                                   |
+| `POST /api/dmca/inbox`                                      | 上傳者收件匣的一頁案件摘要：原上傳 PeerId 簽章請求，provider 簽章回應，不含通知雙方個資（[§3.1](#31-provider-scoped-簽章收件匣)）                                                                                               |
+| `POST /api/dmca/inbox/notice`                               | 上傳者收件匣的單一案件明細：請求與回應的簽章同清單（[§3.1](#31-provider-scoped-簽章收件匣)）                                                                                                                                     |
+| `GET /api/dmca/transparency`                                | 透明度報告（[§2.1](#21-透明度報告)）                                                                                                                                                                                             |
 | `GET /api/dmca/admin/notices?status=&cursor=&limit=`        | **維運者**有界列案；只回 `DmcaAdminCaseSummary` 與下一頁 cursor，不回原始 payload、confirm token 或 decision reason                                                                                                              |
 | `GET /api/dmca/admin/notices/:id`                           | **維運者**單案詳情 `DmcaAdminCaseView`；可回審查所需 PII 與 decision log，但永不回 confirm token                                                                                                                                 |
 | `POST /api/dmca/admin/notice/:id/decision`                  | **維運者**裁決 `{ action: 'take_down' \| 'reject' \| 'restore' \| 'hold' \| 'release_hold', reason, evidence? }`；`hold` 必須附可驗證法院／CCB 程序證據；成功時回重新讀取的單案詳情 `DmcaAdminCaseView`。`restore` 在法律狀態與各 CID 的 `restoring` 一起存檔後回應，各 CID 的恢復由排程器進行（[§5.3](#53-恢復法律狀態與資源狀態)） |
 | `POST /api/dmca/admin/counter-notice/:id/identity-decision` | **維運者**只處理 `pending-identity-review`：`accept` 設定一次性的 `acceptedAt` 並啟動轉寄／等待期；`reject` 結案且不起算                                                                                                         |
 
-**收件防濫用（兩支公開 POST 皆適用）**：per-IP rate limit（掛 pinning 管理 API 既有 token bucket 骨架、**於寄信之前**，[pinning-service.md §6](pinning-service.md)）＋payload 尺寸上限（逾限 413）。Notice 另有 email 確認關、同信箱冷卻與全域寄信速率上限；未確認 Notice 72h 自動清除。Counter-Notice 不寄確認信：簽章模式使用五分鐘 freshness 與 nonce 防重放，人工模式由私有 Admin 身分審查關卡承擔。CAPTCHA 不採用（第三方 script 違 CSP 自 host 鐵則，[../資安規範.md §4](../資安規範.md)）。
+**收件限流與上限**：`POST /api/dmca/notice` 與 `POST /api/dmca/counter-notice` 合用一個固定窗限流，每個連線位址每分鐘
+5 次，在讀取請求本體與寄信之前檢查，逾額回 429 `{ error: 'rate_limited' }`；請求本體有位元組上限，逾限回 413
+`{ error: 'payload_too_large' }`。收件匣兩個端點另有自己的限流與本體上限（[§3.1](#31-provider-scoped-簽章收件匣)）。`/api/dmca/*`
+不經管理 API 的 token bucket（[pinning-service.md §6](pinning-service.md)）。Notice 另有 email 確認關、同信箱冷卻與全域寄信速率上限；未確認 Notice 72h 自動清除。Counter-Notice 不寄確認信：簽章模式使用五分鐘 freshness 與 nonce 防重放，人工模式由私有 Admin 身分審查關卡承擔。CAPTCHA 不採用（第三方 script 違 CSP 自 host 鐵則，[../資安規範.md §4](../資安規範.md)）。
 
 **Admin 安全契約**：`DMCA_ENABLE=true` 時 `DMCA_ADMIN_TOKEN` 必填，缺席即中止啟動，不得
 生成無法交付維運者的隨機 token。所有 Admin API 先驗
@@ -166,11 +170,29 @@ collection。Swagger 是互動 API 文件，不是案件管理儀表板；完整
 [DMCA 流程 §5.3](../流程/DMCA.md)。
 
 **裁決狀態機**：`take_down`／`reject` 只接受 `type=notice,status=received`；`restore` 只接受
-`type=notice,status=taken_down`；`hold` 只接受已下架且已有受理反通知等待期的 notice，並要求
+`type=notice,status=taken_down`；`hold` 只接受 `type=notice,status=taken_down`、已有受理反通知等待期（`waitingPeriodEndDate`）
+且尚無 hold 的 notice，並要求
 `proceeding` 為美國聯邦法院或 Copyright Claims Board、非空有界 `reference` 與不晚於現在的
-`receivedAt`。`release_hold` 只接受已有 hold 的 notice。`reason` 去空白後必須非空且有長度上限；非法組合
+`receivedAt`。`release_hold` 只接受 `type=notice,status=taken_down` 且已有 hold 的 notice。`reason` 去空白後必須非空且有長度上限；非法組合
 回 409，不執行部分副作用。每筆 decision log 寫可信 `operatorId`；自動恢復固定為
 `system:auto-restore`。
+
+### 2.1 透明度報告
+
+`GET /api/dmca/transparency` 只在 provider 宣告 `transparency` 能力時提供，未宣告時回 404。回應以伺服器當下的 UTC 年份為
+`year`，只統計建立時間落在該年的案卷：
+
+| 欄位 | 內容 |
+| --- | --- |
+| `year` | 統計年份（UTC） |
+| `notices` | 當年建立的 notice 數，含狀態為 `pending-email-confirm` 者 |
+| `removed` | 當年 notice 中 `decisionLog` 有 `take_down` 的數量（確認後的自動下架、下架重試完成或營運者 `take_down`） |
+| `counter` | 當年建立的反通知數 |
+| `restored` | 當年 notice 中 `decisionLog` 有 `restore` 的數量（自動恢復或營運者 `restore`） |
+| `repeatInfringersTerminated` | 當年 notice 的可信上傳者中，可信上傳者含其 PeerId、狀態為 `taken_down` 的 notice 數（不限年份）達 `REPEAT_INFRINGER_THRESHOLD` 的人數 |
+| `topClaimants` | 當年 notice 依 `publicView.claimantOrgRedacted`（有填組織時為組織名，沒有時為通用的個人標籤）分組的 `{ claimantOrgRedacted, count }`，依數量由多到少取前 10 組 |
+
+回應只含上列聚合值，不含姓名、聯絡資料、IP／UA、案件敘述或案號。
 
 ## 3. notice 記錄 schema（pinning 節點本地儲存）
 
@@ -182,6 +204,7 @@ collection。Swagger 是互動 API 文件，不是案件管理儀表板；完整
 //   pinMetadataByCid（category/source/signer/logicalSizeBytes/physicalSizeBytes，恢復 ownership 用；
 //   DMCA 恢復嘗試呼叫 Cluster pin 時重新量測完整 DAG，以量測結果寫入 metadata 的 logicalSizeBytes 與 physicalSizeBytes）；
 //   resourceByCid?（各 CID 的資源狀態 DmcaCidResource，notice 下架開始時建立，§5.3）; createdAt; processedAt?;
+//   legalStateChangedAt（status、hold 的有無或 waitingPeriodEndDate 最後一次改變的時刻；建立時等於 createdAt）;
 //   publicView: { noticeIdShort(前8); claimantOrgRedacted(組織公開/個人遮蔽); cidsAffected; status; timestamps }
 
 interface BlacklistEntry {
@@ -224,6 +247,10 @@ interface DmcaAdminCaseView {
   restorationEligibleAt?;
   acceptedAt?;
   counterIdentityStatus?;
+  counterSignerPeerId?; // 簽章模式反通知的 signer
+  counterIdentityDecisionAt?; // 以下三欄：營運者對人工模式反通知的身分裁決
+  counterIdentityDecisionReason?;
+  counterIdentityDecisionOperatorId?;
   counterDeliveryStatus?;
   counterDeliveryAttemptCount?;
   counterDeliveryNextAttemptAt?;
@@ -248,44 +275,99 @@ interface DecisionLogEntry {
 ### 3.1 Provider-scoped 簽章收件匣
 
 Client 不隨版攜帶全域 DMCA 下架清單，也不把一個 provider 的案件送入全域
-`canUseUgc`。上傳者通知採逐 provider 的 authenticated inbox；第一層頁面、本機快照、
-已讀與更新生命週期見 [inbox.md](inbox.md)：
+`canUseUgc`。上傳者通知採逐 provider 的簽章收件匣：分頁的摘要清單列出案件，單一案件的明細另以案號取得。本節是 provider
+端 wire 契約的權威；client 的接受條件、翻頁、本機保存、已讀與更新生命週期見 [inbox.md](inbox.md)。
 
 ```typescript
-interface ProviderDmcaInboxRequest {
+// 請求 payload（上傳者簽章）
+interface DmcaInboxPageRequest {
   type: "open4wd-provider-dmca-inbox-request";
+  providerId: PeerId; // 本 provider
+  subjectPeerId: PeerId; // 等於請求的 signer
+  before: string | null; // 只列案號字串小於它的案件（不含它本身）；null 從最新的開始
+}
+interface DmcaInboxNoticeRequest {
+  type: "open4wd-provider-dmca-inbox-notice-request";
   providerId: PeerId;
   subjectPeerId: PeerId;
+  noticeId: string; // 案號（ULID）
 }
-interface ProviderDmcaInbox {
-  type: "open4wd-provider-dmca-inbox";
+
+// 回應 payload（provider 簽章）
+interface DmcaInboxPage {
+  type: "open4wd-provider-dmca-inbox-page";
   providerId: PeerId;
   subjectPeerId: PeerId;
   generatedAt: number;
-  entries: {
-    noticeId;
-    affectedCIDs;
-    legalStatus;
-    resourceAvailability;
-    resourceByCid; // 鍵與 affectedCIDs 相同，值為 DmcaCidResourceStatus
-    waitingPeriodEndDate?;
-    litigationHold;
-    updatedAt;
-  }[];
+  requestNonceHex: string; // 這次請求外層的 nonceHex
+  before: string | null; // 請求的 before
+  entries: ProviderDmcaInboxSummary[]; // 依案號字串倒序
+  nextBefore: string | null; // 不是最後一頁時為本頁最後一筆的案號；最後一頁為 null
+}
+interface DmcaInboxNotice {
+  type: "open4wd-provider-dmca-inbox-notice";
+  providerId: PeerId;
+  subjectPeerId: PeerId;
+  generatedAt: number;
+  requestNonceHex: string;
+  entry: ProviderDmcaInboxEntry;
+}
+
+interface ProviderDmcaInboxSummary {
+  noticeId: string;
+  legalStatus: DMCANoticeStatus;
+  resourceAvailability: DmcaResourceAvailability;
+  cidCount: number; // 屬於 subject 的 CID 數
+  resourceCounts: Record<DmcaCidResourceStatus, number>; // 五個鍵齊全，總和等於 cidCount
+  waitingPeriodEndDate?: number;
+  litigationHold: boolean;
+  updatedAt: number;
+}
+interface ProviderDmcaInboxEntry {
+  noticeId: string;
+  affectedCIDs: string[]; // 屬於 subject 的 CID，依案卷 affectedCIDs 的順序
+  legalStatus: DMCANoticeStatus;
+  resourceAvailability: DmcaResourceAvailability;
+  resourceByCid: Record<string, DmcaCidResourceStatus>; // 鍵與 affectedCIDs 相同
+  waitingPeriodEndDate?: number;
+  litigationHold: boolean;
+  updatedAt: number;
 }
 ```
 
-Request signer 必須等於 subject，且 provider 必須符合目前端點；request／response 都採專案既有
-`SignedPayload` wire、64 KiB 上限、五分鐘 freshness 與 nonce 防重放。Response signer 必須是
-descriptor 的 provider PeerId。Entries 由下架前保存的可信 pin metadata 建立，不採信 claimant
-表單的 `creatorPeerId`，也不包含任一方姓名、email、電話、地址、人類簽名或敘述。每個 entry 的 `affectedCIDs` 只含案件中可信上傳者為
-subject 的 CID；`resourceByCid` 是這些 CID 的資源狀態，`resourceAvailability` 由它們依 [§5.3](#53-恢復法律狀態與資源狀態) 的規則彙總。
+**Wire**：請求與回應的本體都是 `{ payload, timestamp, nonceHex, signer, signatureHex }`，鍵集合精確；`timestamp` 為安全整數，
+`nonceHex` 是 16 bytes、`signatureHex` 是 64 bytes 的小寫十六進位字串，簽章訊息與專案的 `SignedPayload` 相同
+（[key-manager.md](key-manager.md)）。回應的 signer 是 provider 的 PeerId（descriptor 的 `provider_id`）。
 
-Live response 通過 exact schema、provider／subject、簽章、freshness 與共用 replay guard 後，才可
-寫入 `InboxCoordinator`。本機保留 provider signed envelope＋`receivedAt` 供離線重驗；cache 驗證
-不套 live freshness、不寫 replay guard，只能產生 stale 顯示。Snapshot 不含 provider URL；URL
-只存在玩家設定或獨立 watch target 的本機傳輸設定。所有通知與反通知 deep link 仍固定回原
-provider，不因本機保存而形成全域 authority。
+**請求的檢查**，依序：
+
+1. 限流：清單與明細兩個端點合用一個固定窗，每個連線位址每分鐘 30 次，與 notice、counter-notice 的限流互不影響；逾額回 429
+   `{ error: 'rate_limited' }`。
+2. 請求本體上限 4 KiB（4,096 bytes），逾限回 413 `{ error: 'payload_too_large' }`；本體非空而無法解析為 JSON 時回 400
+   `{ error: 'invalid_json' }`。
+3. Wire 形狀、簽章、`timestamp` 與伺服器時間相差不超過五分鐘，以及同一 signer 與 nonce 在五分鐘內沒有用過（與 `signed-uploader`
+   反通知共用同一份紀錄）；不符合時回 401 `{ error: 'invalid_signature' }`。
+4. Payload 的鍵集合精確、`type` 相符、`providerId` 與 `subjectPeerId` 為字串、`before` 為 null 或 ULID、`noticeId` 為 ULID
+   （Crockford base32 大寫 26 字元）；不符合時回 400 `{ error: 'invalid_body' }`。
+5. Payload 的 `providerId` 等於本 provider、`subjectPeerId` 等於 signer；不符合時回 401 `{ error: 'invalid_signature' }`。
+
+**清單**：列出有 CID 的可信上傳者為 subject 的 notice（反通知不列），依案號字串倒序，`before` 不是 null 時只列案號小於它的案件。
+每頁至多 100 筆；之後還有案件時本頁恰為 100 筆、`nextBefore` 為本頁最後一筆的案號；之後沒有案件時 `nextBefore` 為 null。client 以
+`nextBefore` 作為下一次請求的 `before`。沒有任何案件時回 `entries` 為空陣列、`nextBefore` 為 null 的一頁。
+
+**明細**：案件不存在、不是 notice，或沒有可信上傳者為 subject 的 CID 時，一律回 404 `{ error: 'not_found' }`，不區分這三種情形。
+
+**欄位的值**：
+
+- 摘要與明細只計案件中可信上傳者為 subject 的 CID。`resourceCounts`、`resourceByCid` 取這些 CID 的資源狀態，案卷沒有某個 CID 的
+  資源狀態時記為 `withdrawn`；`resourceAvailability` 由這些 CID 依 [§5.3](#53-恢復法律狀態與資源狀態) 的規則彙總。
+- `litigationHold` 為案件是否有 hold；`waitingPeriodEndDate` 只在案卷有值時出現。
+- `updatedAt` 是 subject 可見內容最後一次改變的時刻：案卷的 `legalStateChangedAt` 與這些 CID 各自 `statusChangedAt`
+  （[§5.3](#53-恢復法律狀態與資源狀態)）中最晚者。恢復嘗試之後資源狀態不變時不改變 `updatedAt`。
+- 回應的 `requestNonceHex` 是這次請求外層的 `nonceHex`；清單回應的 `before` 是請求的 `before`。
+
+Entries 由下架前保存的可信 pin metadata 建立，不採信 claimant 表單的 `creatorPeerId`，也不包含任一方姓名、email、電話、地址、
+人類簽名或敘述。所有通知與反通知 deep link 固定回原 provider，client 本機保存的內容不形成全域 authority。
 
 ## 4. 上傳時黑名單 pre-check
 
@@ -436,6 +518,7 @@ type DmcaCidResourceStatus = "withdrawn" | "restoring" | "restored" | "absent" |
 interface DmcaCidResource {
   status: DmcaCidResourceStatus;
   updatedAt; // 狀態最後一次變更或嘗試的時刻
+  statusChangedAt; // 狀態最後一次改變的時刻；嘗試之後狀態不變時維持原值
   restoreAttempts; // 已進行的恢復嘗試次數；withdrawn 時為 0
   nextAttemptAt?; // restoring 時下一次嘗試的時刻
   retryReason?: // restoring 時最近一次嘗試沒有完成的原因

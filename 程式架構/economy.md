@@ -310,7 +310,7 @@ function computeRoyaltyShares(
     });
   const residual = totalAmount - shares.reduce((s, x) => s + x.amount, 0n);
   if (residual > 0n) shares[0].amount += residual; // 缺層份額（無 parent / grandparent）與整除殘留皆歸當前作者——原創作品實拿 100%（無公共池，經濟系統 §8.1）
-  return shares.filter((share) => share.amount > 0n); // bigint 整除為 0 的層不進 canonical event
+  return shares.filter((share) => share.amount > 0n); // bigint 整除為 0 的層不列入 fold 重算的結算結果
 }
 ```
 
@@ -318,7 +318,7 @@ function computeRoyaltyShares(
 
 ### 整除截斷尾數抹零
 
-`computeMatchPrize` / `computeRoyaltyForUgc` 一律 bigint 整除，截斷的小數**抹零消失**（不發、不累 `monthMinted`、不另存滯留池）；三層拆分後金額為 0 的 share 也不序列化進 canonical event。理由：跨 peer「應發總額」須完全一致才能簽章通過，補回邏輯任一歧異 → 共識炸裂；月初係數 100 無截斷，僅月中跨界後出現、單名次截斷 <1 minor。
+`computeMatchPrize` / `computeRoyaltyForUgc` 一律 bigint 整除，截斷的小數**抹零消失**（不發、不累 `monthMinted`、不另存滯留池）；三層拆分後金額為 0 的 share 也不列入 fold 重算的結算結果。每一筆整除截斷的尾數不足 1 minor。
 
 ## 5. 消耗入口 builder
 

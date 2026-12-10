@@ -86,7 +86,7 @@ Cloudflare 營運值（account、route、custom domain、API Token、`INTERNAL_H
 | `PORT`               | 8080     | 監聽埠                                                                                                                                                                  | 可調                                         |
 | `TRUST_PROXY`        | `false`  | 是否採信反向代理的 client IP 標頭。**預設關閉**——無條件採信＝任何人可偽造標頭繞過限流；僅在代理確定會覆寫該標頭時設 `true`                                              | 視部署拓撲                                   |
 | `RATE_LIMIT_PER_MIN` | 60       | 每 IP 每分鐘連線上限，逾額 429（[程式架構/signaling-service.md §5](../程式架構/signaling-service.md)）                                                                  | 可調                                         |
-| `PEER_TIMEOUT_MS`    | 90000    | 成員存活逾時（**唯一時窗旋鈕**；ping 間隔自動派生＝本值 1/3）                                                                                                           | 可調                                         |
+| `PEER_TIMEOUT_MS`    | 90000    | 成員存活逾時（**唯一時窗旋鈕**；ping 間隔自動派生＝本值 1/3）。只有 Node adapter 讀此變數；Cloudflare Worker adapter 固定使用內建值 90000                               | 可調                                         |
 | `TURN_SHARED_SECRET` | （未設） | TURN token 簽發密鑰——**跨 repo 耦合：與 `open-4wd-turn` 部署變數同值**；輪換須兩邊同步。與 `TURN_URLS` 皆備才掛 `POST /turn-token`，任一缺席（含空值）＝端點不掛（404） | 必改（與自架 turn 配對；無自架 turn 則不設） |
 | `TURN_URLS`          | （未設） | 簽發 token 時原樣下發的 TURN URL 清單（逗號分隔、僅接受 `turn:`／`turns:` 前綴）                                                                                        | 同上                                         |
 

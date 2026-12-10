@@ -1801,7 +1801,12 @@
         "line": 215,
         "excerpt": "`matchId` 必須綁定 `ranking ∪ disconnects` 的 original active roster、`startedAt`、`mat"
       },
-      "refs": []
+      "refs": [
+        {
+          "file": "流程/比賽結算.md",
+          "line": 192
+        }
+      ]
     },
     {
       "id": "LEDGER-R-028",
@@ -2238,7 +2243,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 249
+          "line": 251
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -2433,7 +2438,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 249
+          "line": 251
         },
         {
           "file": "資料系統.md",
@@ -3980,7 +3985,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 226
+          "line": 228
         }
       ]
     },
@@ -4030,7 +4035,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 249
+          "line": 251
         },
         {
           "file": "資料系統.md",
@@ -4078,7 +4083,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 249
+          "line": 251
         }
       ]
     },
@@ -4342,7 +4347,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 286
+          "line": 288
         }
       ]
     },
@@ -4534,7 +4539,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 255
+          "line": 257
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -4546,7 +4551,7 @@
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
-          "line": 316
+          "line": 318
         },
         {
           "file": "部署資訊/部署實際值與初始拓撲.md",
@@ -4618,7 +4623,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 255
+          "line": 257
         }
       ]
     },
@@ -4714,7 +4719,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 256
+          "line": 258
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -4802,7 +4807,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 290
+          "line": 292
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -4814,7 +4819,7 @@
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
-          "line": 338
+          "line": 340
         }
       ]
     },
@@ -4926,7 +4931,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 287
+          "line": 289
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -5138,7 +5143,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 242
+          "line": 244
         },
         {
           "file": "資料系統.md",
@@ -5154,7 +5159,7 @@
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
-          "line": 246
+          "line": 248
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
@@ -5242,7 +5247,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 259
+          "line": 261
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -5254,7 +5259,7 @@
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
-          "line": 268
+          "line": 270
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
@@ -5398,7 +5403,7 @@
         },
         {
           "file": "程式架構/interfaces.md",
-          "line": 677
+          "line": 716
         },
         {
           "file": "程式架構/ledger-admission.md",
@@ -5443,6 +5448,10 @@
         {
           "file": "資料系統.md",
           "line": 28
+        },
+        {
+          "file": "部署資訊/open-4wd-pinning.md",
+          "line": 228
         },
         {
           "file": "部署資訊/部署實際值與初始拓撲.md",
