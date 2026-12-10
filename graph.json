@@ -13380,6 +13380,10 @@
     },
     {
       "from": "流程/UGC上傳.md",
+      "to": "程式架構/interfaces.md"
+    },
+    {
+      "from": "流程/UGC上傳.md",
       "to": "程式架構/moderation.md"
     },
     {
@@ -14976,6 +14980,10 @@
     },
     {
       "from": "程式架構/dmca.md",
+      "to": "程式架構/key-manager.md"
+    },
+    {
+      "from": "程式架構/dmca.md",
       "to": "程式架構/ledger-admission.md"
     },
     {
@@ -15239,12 +15247,20 @@
       "to": "程式架構/dmca.md"
     },
     {
+      "from": "程式架構/inbox.md",
+      "to": "程式架構/key-manager.md"
+    },
+    {
       "from": "程式架構/interfaces.md",
       "to": "材質表.md"
     },
     {
       "from": "程式架構/interfaces.md",
       "to": "版本規範.md"
+    },
+    {
+      "from": "程式架構/interfaces.md",
+      "to": "程式參數/protocol.md"
     },
     {
       "from": "程式架構/interfaces.md",
@@ -16165,6 +16181,10 @@
     {
       "from": "程式架構/player-favorites.md",
       "to": "程式架構/room-runtime.md"
+    },
+    {
+      "from": "程式架構/pwa-offline.md",
+      "to": "decisions/D-20260803-04-Provider-scoped-DMCA與私有簽章收件匣.md"
     },
     {
       "from": "程式架構/pwa-offline.md",
@@ -18768,6 +18788,10 @@
     },
     {
       "from": "部署資訊/open-4wd-pinning.md",
+      "to": "程式架構/dmca.md"
+    },
+    {
+      "from": "部署資訊/open-4wd-pinning.md",
       "to": "程式架構/governance-signer.md"
     },
     {
@@ -18777,6 +18801,10 @@
     {
       "from": "部署資訊/open-4wd-pinning.md",
       "to": "程式架構/key-manager.md"
+    },
+    {
+      "from": "部署資訊/open-4wd-pinning.md",
+      "to": "程式架構/ledger-admission.md"
     },
     {
       "from": "部署資訊/open-4wd-pinning.md",

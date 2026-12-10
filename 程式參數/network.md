@@ -153,7 +153,7 @@ slug: null
 | 常數                         | 值      | 說明                                                                                                    |
 | ---------------------------- | ------- | ------------------------------------------------------------------------------------------------------- |
 | `RATE_LIMIT_PER_MIN`         | 60      | 每 IP 每分鐘連線級限流，逾額 429（預設值；部署 env 可調）                                               |
-| `PEER_TIMEOUT_MS`            | 90_000  | 成員存活逾時（**唯一時窗旋鈕**、部署 env 可調）；ping 間隔派生＝本值 1/3（「容許連丟兩次 pong」不變量） |
+| `PEER_TIMEOUT_MS`            | 90_000  | 成員存活逾時（**唯一時窗旋鈕**）。Node adapter 可由部署 env 調整，ping 間隔派生＝本值 1/3（「容許連丟兩次 pong」不變量）；Cloudflare Worker adapter 不讀 env、固定使用本值，runtime 的 socket 清單中沒有該連線、且距最後存活逾此時窗時回收 |
 | `REGISTER_DEADLINE_MS`       | 10_000  | 連線須在此窗內完成 register 否則關閉（固定常數、不開放 env）                                            |
 | `MESSAGE_RATE_LIMIT_PER_MIN` | 1_200   | 已註冊連線的訊息級限流（每連線每分鐘）；逾額靜默丟棄不斷線                                              |
 | `MAX_PEERS`                  | 64      | 單一 signaling room 的已註冊連線上限；觀戰者 register 亦短暫佔一席，超額回 `room-full`                  |

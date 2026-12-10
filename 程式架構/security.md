@@ -151,10 +151,11 @@ async function sanitizeMesh(req: SanitizeRequest): Promise<SanitizeResult> {
   // 4. 退化三角形（面積 < min(PART_DEGENERATE_TRIANGLE_AREA_MIN_M2,
   //    PART_DEGENERATE_TRIANGLE_AREA_DIAGONAL_RATIO × 世界 AABB 對角線²)〔protocol.md §3〕，> 5% 拒收；
   //    大型零件與場地落在絕對值，小零件依尺寸放寬）
-  const diagonal = Math.hypot(...sizeM);
+  const diagonalSquared =
+    sizeM[0] * sizeM[0] + sizeM[1] * sizeM[1] + sizeM[2] * sizeM[2];
   const minAreaM2 = Math.min(
     PART_DEGENERATE_TRIANGLE_AREA_MIN_M2,
-    PART_DEGENERATE_TRIANGLE_AREA_DIAGONAL_RATIO * diagonal * diagonal,
+    PART_DEGENERATE_TRIANGLE_AREA_DIAGONAL_RATIO * diagonalSquared,
   );
   let degenerate = 0;
   for (const tri of mesh.triangles)
@@ -379,9 +380,9 @@ signature、PeerId、URL path／query／fragment 與未知欄位一律不落記�
 
 ## 8. CVE 通報
 
-`SECURITY.md`（通報 channel = GitHub Security Advisories + PGP email）：
+`SECURITY.md`（通報 channel：GitHub Security Advisories 優先、email 備援）：
 
-CVE 等級 / 回應時限見 [資安規範.md §10](../資安規範.md)。
+CVE 等級 / 收件確認目標見 [資安規範.md §10](../資安規範.md)。
 
 漏洞通報、協調揭露時限與獎勵政策的唯一權威見 [資安規範.md §11](../資安規範.md)。未修補漏洞的重現資料只在該節指定的私密通報管道中交換，不得以公開 issue／PR 提交；修復或協調揭露後才可加入去敏 regression test。
 

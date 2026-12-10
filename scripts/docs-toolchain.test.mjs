@@ -1036,20 +1036,35 @@ test("ledger signature canon uses the chain-bound digest", () => {
 });
 
 test("live canon keeps match settlement inside canonical fold", () => {
+  const listMarkdown = (dir, pattern) =>
+    readdirSync(join(REPO_ROOT, dir))
+      .filter((name) => pattern.test(name))
+      .sort()
+      .map((name) => `${dir}/${name}`);
   const paths = [
-    "資料系統.md",
-    "經濟系統.md",
-    "賽內機制.md",
-    "程式參數.md",
-    "版本規範.md",
-    "資安規範.md",
-    "流程/比賽進行.md",
-    "流程/治理事件.md",
-    "程式架構/economy.md",
-    "程式架構/ledger.md",
-    "程式架構/security.md",
-    "程式架構/程式流程/matchmaking.md",
+    ...new Set([
+      "資料系統.md",
+      "經濟系統.md",
+      "賽內機制.md",
+      "程式參數.md",
+      "版本規範.md",
+      "資安規範.md",
+      "流程/比賽進行.md",
+      "流程/比賽結算.md",
+      "流程/治理事件.md",
+      "程式架構/economy.md",
+      "程式架構/security.md",
+      "程式架構/程式流程/matchmaking.md",
+      ...listMarkdown("程式架構", /^ledger.*\.md$/u),
+      ...listMarkdown("程式參數", /\.md$/u),
+    ]),
   ];
+  assert.ok(
+    paths.includes("程式架構/ledger-settlement.md") &&
+      paths.includes("程式架構/ledger-admission.md") &&
+      paths.includes("程式參數/protocol.md"),
+    "settlement guard must cover the split ledger and parameter files",
+  );
   const liveCanon = paths
     .map((path) => readFileSync(join(REPO_ROOT, path), "utf8"))
     .join("\n");

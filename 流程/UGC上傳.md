@@ -63,14 +63,17 @@ flowchart TD
 6. **出口 C：匯出可編輯 GLB**——完成 canonical finalizer 後才做非 canonical 轉換並下載；不產生 CID、不寫本機資產或 ledger。轉換失敗不下載部分檔；再次匯入時視為一般外部 GLB，重走 Stage 1–3。
 7. **完成**——CID 鎖死，GLB extras 與 admission metadata immutable。`UgcUploadEvent.presentation` 建立 revision 0，`presentationUpdatedAt` 取 upload 套用時的 canonical `state.derivedAt`；後續顯示名稱／描述／tags 由原作者在詳情頁另簽 `UgcMetadataUpdateEvent` 作 full replacement，不改 CID 或原 upload 簽章。只接受 exact CID 的下一 revision、並以事件套用時的 canonical `state.derivedAt` 計算至少 1 小時的成功更新間隔；live 以 `max(mirrorHead.derivedAt, event.timestamp)` 投影該 effective time，事件 `timestamp` 不直接作冷卻鐘。UI 採 single-flight，失敗保留表單；append 回傳不算成功，provider 必須等待 ledger 工作佇列、刷新 mirror，並確認權威 detail 已到目標 revision 才關閉表單。GLB 本身或結構性 metadata 必須走 fork 流程重新上鏈。完整界限見 [../UGC機制.md §4.4](../UGC機制.md#44-上鏈後可變欄位)。
 
-若玩家對自己選定且已啟用寫入的 pinning provider 發出保存請求，`507` 的三種封閉
-`reason` 必須分開呈現，且不得自動改送未經玩家選擇的節點：
+若玩家對自己選定且已啟用寫入的 pinning provider 發出保存請求，`507` 的封閉 `reason`（集合見
+[../程式架構/interfaces.md §7](../程式架構/interfaces.md)）必須分開呈現，且不得自動改送未經玩家選擇的節點：
 
 | reason        | 玩家訊息語意                 | 可執行後續動作                                                |
 | ------------- | ---------------------------- | ------------------------------------------------------------- |
 | `signer-pins` | 你在此節點的保存件數已達上限 | 移除自己在該節點不再需要的 pin，或由玩家另選已設定的 provider |
 | `signer-size` | 你在此節點的個人保存容量已滿 | 釋出自己的舊內容、縮小未來作品，或由玩家另選已設定的 provider |
 | `global-size` | 此節點的整體容量已滿         | 稍後重試／聯絡該節點營運者，或由玩家自行選擇其他 provider     |
+| `in-flight` | 同一內容的保存請求處理中 | 稍後重試 |
+| `reservation-exceeded` | 內容的實際大小超過這次請求宣告的大小 | 以正確的大小重新送出保存請求 |
+| `accounting-unavailable` | 此節點暫時無法計算配額 | 稍後重試，或由玩家自行選擇其他 provider |
 
 reason 缺失或不在封閉集合時只顯示一般「所選節點配額不足」；不顯示原始 response body。
 這些結果只描述該 provider 的保存請求，不建立「官方節點」或預設 provider，也不回滾已完成的
@@ -118,7 +121,7 @@ reason 缺失或不在封閉集合時只顯示一般「所選節點配額不足�
 | Mount 位置違反 `MOUNT_AABB_REJECT_M`                                                | 拒收；門檻權威見 [protocol.md §3](../程式參數/protocol.md#3-protocolugcugc-規格約束)                                                                                                                                                                           |
 | chassis 原點超出 AABB 的距離大於 `CHASSIS_ORIGIN_AABB_TOLERANCE_M` | 拒收；門檻權威同上 |
 | Mount 間距違反 `MOUNT_GAP_REJECT_M`                                                 | 拒收；門檻權威同上                                                                                                                                                                                                                |
-| Tire / roller mount 軸違反 `HINGE_AXIS_REJECT_SIN`                                  | 拒收；門檻權威同上                                                                                                                                                                                                                |
+| Tire mount 軸違反 `HINGE_AXIS_REJECT_SIN`                                           | 拒收；門檻權威同上                                                                                                                                                                                                                |
 | destructible + visual_only 同時設                                                   | 拒收                                                                                                                                                                                                                             |
 | chip skill 重複                                                                     | 拒收                                                                                                                                                                                                                             |
 | chip skill_slots 總 allocation_pct > 100%                                           | 拒收                                                                                                                                                                                                                             |

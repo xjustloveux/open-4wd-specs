@@ -29,8 +29,8 @@ app 為何必須是 TypeScript：檢查點事件走**帳本自身的 OrbitDB 複
 | ---------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /provider`                    | 節點能力描述        | UGC read/write、legal notice、counter-notice、transparency 各自分欄；指定代理人登記為營運者自聲明，`safe_harbor_eligibility` 固定 `not-asserted`；可附 UGC／legal／privacy／retention 四類公開政策 HTTPS URL                                                                    |
 | `GET /stats`                       | 節點狀態            | `node_id` / `version` / `uptime` / `total_pinned_count` / `total_size_bytes`（logical root bytes）/ `accepting_pins` / `quota_used_bytes` / `quota_limit_bytes`（Cluster roots 引用的唯一 block bytes）/ `available_space_bytes` / `ipfs_cluster_peers` / `last_sync_timestamp` |
-| `GET /api/ugc/<root>/blocks/<cid>` | 受控 UGC block 讀取 | `ugc_read` 啟用、root 未 deny、root 不在 DMCA 下架期間、root 仍 pin 且 traversal index 包含 cid 才回 raw block；invalid CID＝400，其餘 policy deny／missing＝404；`Cache-Control: private, no-store`                                                                                                     |
-| `POST /pin`                        | pin 一個 CID        | body＝SignedPayload（[§3](#3-簽章驗證與授權)）、payload `{ type:'pinning-pin', cid, category, sizeHintBytes }`；403 `SIG_INVALID` / `NOT_AUTHORIZED` / `BLACKLISTED` / `REPEAT_INFRINGER` / `DMCA_TAKEN_DOWN`、413 超限、429 逾率、507 超配額                                                       |
+| `GET /api/ugc/<root>/blocks/<cid>` | 受控 UGC block 讀取 | `ugc_read` 啟用、root 未 deny、root 不在 DMCA 下架期間、root 仍 pin 且 traversal index 包含 cid 才回 raw block；`ugc_read` 關閉＝403 `CAPABILITY_DISABLED`，路徑的 CID 不合格＝400 `INVALID_CID_PATH`，其餘 policy deny／missing＝404 `NOT_FOUND`；`Cache-Control: private, no-store`                                                                                                     |
+| `POST /pin`                        | pin 一個 CID        | body＝SignedPayload（[§3](#3-簽章驗證與授權)）、payload `{ type:'pinning-pin', cid, category, sizeHintBytes }`；403 `CAPABILITY_DISABLED`（`ugc_write` 關閉）/ `SIG_INVALID` / `NOT_AUTHORIZED` / `BLACKLISTED` / `REPEAT_INFRINGER` / `DMCA_TAKEN_DOWN`、413 `PAYLOAD_TOO_LARGE`（請求本體）/ `PIN_LIMIT_EXCEEDED`（DAG 超過 `sizeHintBytes` 或結構、位元組上限）、429 `RATE_LIMITED`、504 `PIN_TIMEOUT`（逾時，或取得 DAG、Cluster pin 失敗）、507 `QUOTA_EXCEEDED`                                                       |
 | `POST /unpin`                      | unpin 一個 CID      | body＝SignedPayload、payload `{ type:'pinning-unpin', cid }`；僅原 signer 或白名單成員可 unpin                                                                                                                                                                                  |
 
 `/pin`、`/unpin` payload 的 `cid` 必須是 CIDv1 的 canonical base32 字串、至多 256 字元，不限 codec 與雜湊；canonical 字串的
@@ -39,19 +39,21 @@ app 為何必須是 TypeScript：檢查點事件走**帳本自身的 OrbitDB 複
 以同一判定檢查 `cid`，不合格時在本地回 `invalid-cid`，不簽章也不送出請求（[interfaces.md §7](interfaces.md)）。
 
 `/pin` 對 DMCA 下架期間的 CID（[dmca.md §5.1](dmca.md#51-下架期間的-cid)）回 403 `{ error:'DMCA_TAKEN_DOWN' }`，不分 signer 與
-category。這項檢查在驗章、signer 限流與授權之後，接在仲裁黑名單（`BLACKLISTED`）之後、既有 pin 記錄的冪等短路之前。`cluster.pin`
+category。這項檢查在驗章、授權與 signer 限流之後，接在仲裁黑名單（`BLACKLISTED`）之後、既有 pin 記錄的冪等短路之前。`cluster.pin`
 完成後、配額提交之前再查一次，命中時取消這次 pin、同步配額帳、不入帳，同樣回 403 `DMCA_TAKEN_DOWN`。
 
 公開簽章 API 的 `category` 是封閉詞彙：`'track' | 'part'`；未知值一律以 `SIG_INVALID`
 拒絕。`checkpoint`、`derived-state`、`signer-set`、`cold-partition` 等只屬節點內部
 `source:'auto'` metadata，不得由 `/pin` 客戶端宣告，也不與公開 API 詞彙混用。
-配額拒絕固定回 `507 { error:'QUOTA_EXCEEDED', reason }`，其中 `reason` 只允許
-`'signer-pins' | 'signer-size' | 'global-size'`。
+配額拒絕固定回 `507 { error:'QUOTA_EXCEEDED', reason }`，`reason` 為封閉詞彙 `PINNING_QUOTA_REASONS`
+（[interfaces.md §7](interfaces.md)）：`'signer-pins'`、`'signer-size'`、`'global-size'` 為超過 signer 的 pin 數、signer 的容量或
+provider 全域容量；`'in-flight'` 為同一 CID 已有進行中的配額保留；`'reservation-exceeded'` 為實際量測超過這次保留的量；
+`'accounting-unavailable'` 為配額帳不可用。
 服務不提供公開 pin inventory 列舉；cluster list 只在節點內供 `/stats`、配額與 reconcile 使用。
 
-`GET /provider` 的 `ugc_read` 必須宣告 `open4wd-unixfs-1m-balanced-v1`、raw/dag-pb roots、
-sha2-256、1 MiB chunks、80 MiB logical、81 blocks，以及 root-scoped path template、CORS 模式與
-CAR v1 支援狀態。現行 provider 只供 block API，故 `car_v1:false`；CAR 組裝與保存由 client 負責。
+`GET /provider` 的 `capabilities.ugc_read` 含 `enabled`、`content_profile`（內容 profile）與 `retrieval`（讀取方式）三層；各鍵、
+provider 送出的值與 client 的接受條件只由 [interfaces.md §7](interfaces.md) 定義。provider 只供 root-scoped block API，
+`retrieval.car_v1` 固定為 `false`；CAR 組裝與保存由 client 負責。
 pin ingestion／reconcile 對 dag-pb root 解碼 UnixFS Data，驗 blocksizes/raw leaves/深度與 limits，
 Kubo 寫入 root 使用 `cid-codec=dag-pb`；非 canonical DAG fail-closed。
 
@@ -84,11 +86,11 @@ client 只有在 507 body 同時符合 exact shape、`error:'QUOTA_EXCEEDED'` �
 
 ## 3. 簽章驗證與授權
 
-`/pin`／`/unpin` 的 body 是 [key-manager.md](key-manager.md) 的 **SignedPayload**（`{ nonce, timestamp, signer, payload, signatureHex }`），簽章 message＝`sha256(dagCbor.encode({ nonce, payload, signer, timestamp }))`（`buildSignedMessage` 同式；驗章直接用 vendored key-manager，與 client 端位元組相容天生成立）。防護三件套：
+`/pin`／`/unpin` 的 body 是 [key-manager.md](key-manager.md) 的 **SignedPayload** 的 JSON wire 形 `{ payload, timestamp, nonceHex, signer, signatureHex }`（nonce 與簽章以十六進位字串攜帶），簽章 message＝`sha256(dagCbor.encode({ nonce, payload, signer, timestamp }))`，其中 `nonce` 是 `nonceHex` 解出的位元組（`buildSignedMessage` 同式；驗章直接用 vendored key-manager，與 client 端位元組相容天生成立）。防護三件套：
 
 - `payload.type`（`'pinning-pin'`／`'pinning-unpin'`）＝ 域分隔，pin 簽章不可重放為 unpin；
 - `timestamp` ±30 秒窗（與協定時戳容忍窗同源常數）；
-- `nonce` 去重（記憶體、TTL＝2× 窗；重啟後窗外請求由時戳擋）。
+- `nonce` 去重（記憶體、TTL＝2× 窗；重啟後窗外請求由時戳擋）。`(signer, nonce)` 在簽章驗證與授權都通過後收錄；同一對已收錄或快取滿載時該請求回 `403 SIG_INVALID`。
 
 授權 ＝ 兩模式**聯集**（兩者皆未設 ＝ 拒所有 API pin；[§7](#7-訂閱帳本檢查點自動-pin) 的自動 pin 不受影響）：
 
@@ -201,8 +203,8 @@ Kubo 完整重做一次，時機有三個：服務啟動時一次；啟動時那
 管理 API 的 pin 與 restore 不需要其他動作就跟著恢復；重建失敗時維持不可用。
 
 超 `per_signer_max_pins`、per-signer logical 或 provider-global unique referenced block bytes 即拒。
-HTTP rate limit 由兩個 token bucket 並行：讀 body 前先依 TCP remote IP 限制；驗章後再依
-signer 身分限制，故換 IP 不能繞過身分層。兩桶各有獨立 `capacity`／`refill_per_sec` 設定，
+HTTP rate limit 由兩個 token bucket 並行：讀 body 前先依 TCP remote IP 限制；授權通過後再依
+signer 身分限制（pin 與 unpin 各一個桶，只由已授權的請求扣除），身分層與來源 IP 無關。兩桶各有獨立 `capacity`／`refill_per_sec` 設定，
 逾額皆回 429。
 
 `sizeHintBytes` 是簽章涵蓋的**正整數、完整 DAG logical bytes 硬上限**，不是可低報的估值。

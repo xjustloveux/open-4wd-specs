@@ -100,7 +100,7 @@ Stage 1 拒收條件的唯一權威是 [流程/UGC上傳.md §3](流程/UGC上�
 | ------------------------------------------------- | ------ | ---------------------------------- |
 | Mount 位置介於 `MOUNT_AABB_WARN_M` 與 reject 門檻 | 軟警告 | 玩家可繼續，Stage 3 也通過         |
 | Mount 間距介於 reject 與 `MOUNT_GAP_WARN_M` 門檻  | 軟警告 | 同上                               |
-| Tire / roller mount 軸達 `HINGE_AXIS_WARN_SIN`    | 軟警告 | 同上                               |
+| Tire mount 軸達 `HINGE_AXIS_WARN_SIN`             | 軟警告 | 同上                               |
 | chip skill_slots 總 `allocation_pct` 接近 100%    | 軟提示 | 玩家可繼續（Stage 2 編輯 chip 時） |
 | 「水包塑膠」邊界（fluid sub-mesh 在最外緣）       | 軟警告 | 確認後繼續，後果自負               |
 
@@ -161,7 +161,7 @@ Tripo / Meshy 出的單一 mesh 不含 `Mount_Weapon` empty，也無法區分 la
 | Mount 位置違反 `MOUNT_AABB_REJECT_M`                                                | 拒收                                                                                                         |
 | Mount 間距違反 `MOUNT_GAP_REJECT_M`                                                 | 拒收                                                                                                         |
 | chassis 原點超出 AABB 的距離大於 `CHASSIS_ORIGIN_AABB_TOLERANCE_M` | 拒收 |
-| Tire / roller mount 軸違反 `HINGE_AXIS_REJECT_SIN`                                  | 拒收                                                                                                         |
+| Tire mount 軸違反 `HINGE_AXIS_REJECT_SIN`                                           | 拒收                                                                                                         |
 | destructible + visual_only 同時設                                                   | 拒收                                                                                                         |
 | 含禁止材質（依 forbidden_scopes / allowed_part_types）                              | 拒收                                                                                                         |
 | chip skill 重複                                                                     | 拒收                                                                                                         |

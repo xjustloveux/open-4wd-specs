@@ -39,8 +39,8 @@ flowchart TD
 
 1. **版權方提交 Notice**——Client 只列玩家已設定且宣告 `legal_notice`
    的 provider；表單直送該 provider，不經主 repo 或共同信箱。
-2. **後端受理與自動下架**——per-IP rate limit＋64 KiB 尺寸上限＋email
-   確認關。列出的 CID 屬於服務自動 pin 的內容時回 422 `service_managed_content`，暫時無法完成
+2. **後端受理與自動下架**——per-IP rate limit＋請求本體位元組上限＋email
+   確認關（[../程式架構/dmca.md §2](../程式架構/dmca.md#2-後端-api)）。列出的 CID 屬於服務自動 pin 的內容時回 422 `service_managed_content`，暫時無法完成
    內容檢查時回 503 `content_check_unavailable`，兩者不建立案卷、不寄信。確認後先把列出的 CID
    加入下架期間的 CID 集合：下架期間該 provider 的 `/pin`（通過驗章、限流、授權與仲裁黑名單檢查之後）回 403
    `DMCA_TAKEN_DOWN`，checkpoint
@@ -54,9 +54,11 @@ flowchart TD
    重試、未確認案件的清除），以及恢復排程器的自動恢復再試與各 CID 的恢復嘗試依序執行，每個
    操作開始時重新讀取案卷（[../程式架構/dmca.md §5.2](../程式架構/dmca.md#52-同一案件的操作順序)）。
 4. **通知原上傳者**——Client 解鎖後對玩家已設定或已有案件 watch target 的 provider 簽章
-   查詢；只接受該 provider 簽章的最小 inbox，不取得權利人個資或通知全文。通過驗證的結果
-   進第一層 `/inbox?tab=dmca`，開啟案件時顯示資源可用性與各 CID 的資源狀態；最後 signed envelope
-   可留在該 PeerId 本機，離線重驗後只標示 stale，不當成即時 provider 狀態。
+   查詢；只接受該 provider 簽章的回應，不取得權利人個資或通知全文。清單以每頁至多 100 筆的
+   案件摘要分頁取得，展開案件時才以案號取得該案件的明細（各 CID 與資源狀態）；wire 與分頁見
+   [../程式架構/dmca.md §3.1](../程式架構/dmca.md#31-provider-scoped-簽章收件匣)。通過驗證的結果
+   進第一層 `/inbox?tab=dmca`；最近一次完整取得的清單與看過的明細可留在該 PeerId 本機，離線重驗後只標示
+   stale，不當成即時 provider 狀態（[../程式架構/inbox.md](../程式架構/inbox.md)）。
 5. **（可選）原上傳者提交 Counter-Notice**——Inbox row 只有 `taken_down`、provider 仍可用且
    沒有 litigation hold 時提供準備入口；deep link 固定原 provider
    與 notice id。持有原 uploader 私鑰者簽署整份 payload；否則提交人工身分審查，不能自報
@@ -129,10 +131,12 @@ flowchart TD
 | 被指控方法律地址   | ✅   |
 | 連絡 email         | ✅   |
 | 連絡電話           | ✅   |
+| 一筆以上被下架內容：CID、URL、描述 | ✅ |
 | 誤判／錯誤識別聲明 | ✅   |
 | 聯邦法院轄區       | ✅   |
 | 接受權利人送達     | ✅   |
-| 偽證聲明與簽章     | ✅   |
+| 偽證聲明、簽章與簽章日期 | ✅ |
+| 提交時間           | ✅   |
 
 ## 5. 維運層決策（無鏈上多簽）
 
@@ -305,7 +309,7 @@ Access user token 有效期由 Access policy 決定；過期就重新 `access lo
 
 ## 6. Repeat Infringer 偵測
 
-| 未恢復下架次數                                                   | 處理                                                                                          |
+| 狀態為 `taken_down` 的下架案件數                                 | 處理                                                                                          |
 | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | 每次成立                                                         | 該 UGC 下架 + 通知創作者（不動信譽）                                                          |
 | 達 `REPEAT_INFRINGER_THRESHOLD` | **該 provider 拒服務**：拒 pin 該可信 uploader 的新上傳；不擴散到其他 provider、client 或信譽 |
@@ -346,19 +350,22 @@ TEXT_BLACKLIST_VERSION: 'v1'         # 格式版本；庫資料隨 client minor 
 | 載體             | 內容                                                    | 所在                                    |
 | ---------------- | ------------------------------------------------------- | --------------------------------------- |
 | `dmca-notices`   | Notice／Counter-Notice、可信 uploader map、狀態與 audit | provider 私有 KV（非帳本）              |
-| 簽章 inbox       | 最小案件 id、CID、法律／資源狀態、期限與時間            | request-authenticated provider response |
+| 簽章 inbox       | 案件摘要（案號、CID 數與各資源狀態的數量、法律狀態、期限與時間）與單一案件明細（CID 與資源狀態） | request-authenticated provider response |
 | 維運 mail        | 通知雙方個資與轉寄內容                                  | provider 私有信箱                       |
 | 文字關鍵字黑名單 | 名稱／描述／tag 上傳 pre-check                          | repo 檔案（非 DMCA 案件）               |
 
 ## 10. 透明度統計（純 derive、不上鏈）
 
-每個 provider 可從自己的 `dmca-notices` 推導 `/api/dmca/transparency`，不另簽季報：
+每個 provider 可從自己的 `dmca-notices` 推導 `/api/dmca/transparency`，不另簽季報。統計當年（UTC）建立的案卷：
 
-- DMCA Notice 受理數
-- 通過數 / 拒絕數
-- Counter-Notice 收件數
-- Repeat Infringer 偵測案件
-- 恢復（解除法律阻擋）的案件數
+- DMCA Notice 數
+- 下架的 Notice 數
+- Counter-Notice 數
+- 恢復（解除法律阻擋）的 Notice 數
+- 達 Repeat Infringer 門檻的可信上傳者人數
+- 依去識別化標籤分組的前 10 名權利人與件數
+
+各欄位的名稱與計算方式只由 [../程式架構/dmca.md §2.1](../程式架構/dmca.md#21-透明度報告) 定義。
 
 只公開聚合值；姓名、聯絡資料、IP／UA、案件敘述與可回推個人的明細不出 provider 私有面。
 主 client 可顯示玩家設定 provider 自願提供的統計，缺少即忽略，不集中形成全域統計。
