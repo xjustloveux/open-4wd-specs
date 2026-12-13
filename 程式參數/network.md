@@ -174,7 +174,7 @@ slug: null
 | `DHT_QUERY_SELF_INTERVAL_MS`         | 600_000    | kad-dht `querySelfInterval`；10 分鐘                          |
 | `ROOM_REANNOUNCE_INTERVAL_MS`        | 30_000     | 公開房公告／presence 名目刷新間隔；timer 只負責喚醒           |
 | `ROOM_PRESENCE_LEASE_TTL_MS`         | 120_000    | 公告 lease；涵蓋一分鐘級背景節流的一次漏拍與網路延遲          |
-| `ROOM_TTL_MAX_MS`                    | 300_000    | 接收端自報 TTL 生效上限，防超長 lease 灌表                    |
+| `ROOM_TTL_MAX_MS`                    | 120_000    | 接收端自報 TTL 生效上限，等於公告 lease                       |
 | `TOPIC_RATE_WINDOW_MS`               | 60_000     | 每 authenticated source 跨所有 topic 共用的訊息限速窗（初估） |
 | `TOPIC_RATE_MAX_PER_WINDOW`          | 30         | source 跨 topic 窗內合計上限、逾額丟棄（初估）                |
 | `TOPIC_RATE_COUNTERS_MAX`            | 4096       | source counter map 硬上限；滿載時淘汰最久未活動來源           |

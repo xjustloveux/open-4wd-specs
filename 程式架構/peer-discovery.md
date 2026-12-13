@@ -270,7 +270,7 @@ interface RoomDiscovery {
 `RoomDiscoveryImpl` 以 `Map<RoomId, RoomAnnouncement>` 維護房間表：`room-announce` 寫入、
 `room-close` 刪除；每 30s 掃 `ttl` 過期清理，房主與 joiner 以絕對
 `nextRefreshAt` 每 30s 重新公告。lease TTL 為 120s：涵蓋背景分頁進入一分鐘級 timer
-throttling 後的一次漏拍與網路延遲，但仍遠低於 300s 接收上限，避免 crash 後長期殘留。
+throttling 後的一次漏拍與網路延遲；接收端自報 `ttl` 的生效上限 `ROOM_TTL_MAX_MS` 等於 lease TTL。
 頁面回到 visible 時不等下一個 timer，立即補一張最新 snapshot；延遲 callback 只補一次、不追趕
 burst。明示 close 仍立即發布 `room-close`／`room-presence-left` 並解除 visibility 訂閱。
 
