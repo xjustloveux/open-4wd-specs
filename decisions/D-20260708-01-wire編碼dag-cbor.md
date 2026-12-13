@@ -14,6 +14,8 @@ deprecates: []
 
 # D-20260708-01｜gossip wire 編碼定案 dag-cbor
 
+> **2026-12-13 關聯追補**：`ROOM_TTL_MAX_MS` 等於公告 lease（120 秒），見 [D-20261213-01](D-20261213-01-房間公告自報存活時間的生效上限等於公告lease.md)。
+
 ## 背景與驅動力
 
 peer-discovery canon 草圖以 JSON 為 gossip topic 的 wire 編碼，但傳輸單位是 `SignedPayload`——內含 `Uint8Array` 簽章欄位，JSON 無法無損往返二進位；且 dag-cbor 已是簽章路徑的 canonical 序列化（[D-20260706-14](D-20260706-14-簽章位元組結構釘死.md)），再留 JSON＝ 雙編碼棧與轉換 drift 面。里程碑 5a 落地時定案。同輪並發現房間表 ttl 為公告者自報、無上限，房間表可無界成長。
