@@ -75,7 +75,7 @@ export type Unsubscribe = () => void;
 **正式實作**見 [signaling-service.md](signaling-service.md)／
 [peer-discovery.md](peer-discovery.md)：設定中的 `wss://` 端點依順序嘗試第一個健康者，
 並同時開啟 `GossipsubSignalingProvider`。兩者以 canonical scope 隔離；
-`SignalingMux` 依最後入站 transport 回覆、跨 transport 以 signed nonce 去重。
+`SignalingMux` 對 signaling 房域名單上的對象經 signaling 送出，對象不在名單或名單未知時依最後入站 transport 回覆，其餘經 Gossip；跨 transport 以 signed nonce 去重。signaling 斷線時房間在線狀態留在 Gossip 收送，依 `ROOM_RECONNECT_BACKOFF_MS` 與 `ROOM_RECONNECT_JITTER_RATIO` 重新連線。
 active transport 意外關閉時，mux 以 `onClose` 通知 room dialer 原子替換整個 provider chain；
 明示 `close()` 不發通知，也不觸發重連。
 配對、房間公告、RoomId 存在性與觀戰許可不屬此介面，分別由 Gossip matchmaking、

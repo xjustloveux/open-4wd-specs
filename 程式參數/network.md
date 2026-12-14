@@ -147,6 +147,8 @@ slug: null
 | `TURN_TOKEN_RESPONSE_MAX_BYTES` | 32 × 1024          | client 讀取 `/turn-token` 成功回應的 byte 硬上限；先驗 `Content-Length`，無宣告時逐 chunk 累計，超限立即 cancel                             |
 | `RETRY_MAX`                     | 3                  |                                                                                                                                             |
 | `RETRY_BACKOFF_MS`              | [1000, 2000, 4000] |                                                                                                                                             |
+| `ROOM_RECONNECT_BACKOFF_MS`     | [1000, 2000, 4000, 8000, 16000, 30000]| 房間在線狀態留在 Gossip 期間，signaling 重新連線的等候級數。每次重試失敗進到下一級，超過級數時沿用最後一級；每次斷線從第一級算起；頁面重新可見時立即重試 |
+| `ROOM_RECONNECT_JITTER_RATIO`   | 0.5                | 重新連線等候的抖動比例。實際等候＝該級 ×（1 − 比例 × 亂數），亂數限制在 [0, 1]，等候落在該級的一半到該級之間 |
 
 **伺服器端常數（`open-4wd-signaling` repo）**——單一權威在本表；repo 規格檔（[部署資訊/open-4wd-signaling.md §3](../部署資訊/open-4wd-signaling.md)）的 env 表引用之。下表前四個具名常數加上本節 client 表的 `TURN_TOKEN_TTL_SEC`，由 signaling `pnpm check:constants` 透過 `O4_SPECS_DIR` 或 sibling workspace 比對；值 drift hard fail。`MAX_PEERS` 另由 signaling `protocol-limits` 與 client parser 做協定同值檢查，其他列不納入 owner gate：
 
