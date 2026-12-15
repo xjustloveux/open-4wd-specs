@@ -38,8 +38,12 @@ slug: null
 | `CONTROL_MESSAGE_MAX_BYTES`                          | 262_144    | ordered control DataChannel 的 DAG-CBOR decode 前單包上限                                                                                    |
 | `CHAT_MAX_LENGTH`                                    | 500        | 單則聊天 Unicode code-point 上限                                                                                                             |
 | `CHAT_MAX_PER_SECOND`                                | 5          | per-sender 聊天 token bucket 每秒上限                                                                                                        |
-| `ROOM_CHAT_MESSAGE_CAPACITY`                         | 20         | host 全房聊天每秒 message bucket 容量／補充率                                                                                                |
+| `ROOM_CHAT_MESSAGE_CAPACITY`                         | 20         | host 全房聊天每秒 message bucket 容量／補充率；逐成員每秒上限 `CHAT_MAX_PER_SECOND` 在驗章前套用                                                                                                |
 | `ROOM_CHAT_BYTE_CAPACITY`                            | 32_000     | host 全房聊天每秒 raw byte bucket 容量／補充率                                                                                               |
+| `ROOM_STATE_BROADCAST_BURST`                         | 3          | host 對全房送出房間狀態的一般 bucket 容量；額度用完時的變更合併為補足時的最新一則，房間關閉時立即送出排定中的一則 |
+| `ROOM_STATE_BROADCAST_REFILL_PER_SECOND`             | 2          | host 房間狀態一般送出 bucket 的持續補充率 |
+| `ROOM_STATE_PHASE_TRANSITION_BURST`                  | 2          | 準備階段（收集、驗證、倒數）改變的房間狀態立即送出的 bucket 容量；排定中的延後送出併入該則，用完時改用一般 bucket |
+| `ROOM_STATE_PHASE_TRANSITION_REFILL_PER_SECOND`      | 2          | 準備階段改變的房間狀態立即送出 bucket 的持續補充率 |
 | `SPECTATOR_MAX_PENDING_OPENS`                        | 8          | host 同時未完成 spectator channel open 的上限                                                                                                |
 | `CONTROL_INGRESS_TOKEN_BUCKET_MESSAGES`              | 32         | 每個真實 remote peer 的 control 訊息 burst 容量                                                                                              |
 | `CONTROL_INGRESS_MESSAGE_REFILL_PER_SECOND`          | 16         | control 持續訊息補充率；與 race channel 的 catch-up bucket 分離                                                                              |
@@ -53,8 +57,12 @@ slug: null
 | `ROOM_INGRESS_MESSAGE_REFILL_PER_SECOND`             | 32         | room-control 一般訊息持續補充率                                                                                                              |
 | `ROOM_INGRESS_TOKEN_BUCKET_BYTES`                    | 327_680    | room-control 在 decode 前的 raw byte burst 容量（256 KiB 單包上限 + 64 KiB）                                                                 |
 | `ROOM_INGRESS_BYTE_REFILL_PER_SECOND`                | 262_144    | room-control raw byte 持續補充率                                                                                                             |
-| `ROOM_EXPENSIVE_TOKEN_BUCKET_MESSAGES`               | 8          | OPAQUE／join／state／簽章／grid／chat／match-start 等高成本 wire 的獨立 burst 容量                                                           |
-| `ROOM_EXPENSIVE_MESSAGE_REFILL_PER_SECOND`           | 4          | 高成本 room wire 的持續補充率                                                                                                                |
+| `ROOM_EXPENSIVE_TOKEN_BUCKET_MESSAGES`               | 10         | 入房 OPAQUE／join、房間狀態、Ready 聲明等高成本 wire 的獨立 burst 容量；成員自 host 收入房至多 4 則、房間狀態一般送出 3、準備階段轉換送出 2、關閉時 1，合計 10 |
+| `ROOM_EXPENSIVE_MESSAGE_REFILL_PER_SECOND`           | 4          | 高成本 room wire 的持續補充率；不小於房間狀態一般送出與階段轉換送出的每秒補充合計（2 + 2） |
+| `ROOM_START_FLOW_TOKEN_BUCKET_MESSAGES`               | 8          | Ready 集合確認、起跑位承諾與揭露、鎖定包、起跑位協議取消與開賽等開賽流程 room wire 的獨立 burst 容量；一次開賽嘗試成員收至多 5 則、房主自每位成員收 3 則 |
+| `ROOM_START_FLOW_MESSAGE_REFILL_PER_SECOND`           | 4          | 開賽流程 room wire 的持續補充率 |
+| `ROOM_CHAT_TOKEN_BUCKET_MESSAGES`                    | 20         | 聊天 room wire 的獨立 burst 容量；不小於 host 全房聊天中繼容量 `ROOM_CHAT_MESSAGE_CAPACITY` |
+| `ROOM_CHAT_MESSAGE_REFILL_PER_SECOND`                | 20         | 聊天 room wire 的持續補充率；不小於 host 全房聊天中繼每秒補充量 |
 | `ROOM_INGRESS_CONSECUTIVE_DROP_CLOSE_THRESHOLD`      | 16         | oversized、畸形或 quota overflow 連續達此數即關閉 link；成功分派會清除此連續計數                                                             |
 | `SPECTATOR_WIRE_MAX_BYTES`                           | 262_144    | source→viewer 非 checkpoint JSON 的 UTF-8 decode 前單包上限                                                                                  |
 | `SPECTATOR_REPLAY_WIRE_MAX_BYTES`                    | 5_657_942 | 4 MiB SavedState 的 canonical base64url 加 metadata 裕度；只供 canonical checkpoint prefix |
