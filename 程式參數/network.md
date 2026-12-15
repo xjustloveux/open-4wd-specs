@@ -63,7 +63,7 @@ slug: null
 | `ROOM_START_FLOW_MESSAGE_REFILL_PER_SECOND`           | 4          | 開賽流程 room wire 的持續補充率 |
 | `ROOM_CHAT_TOKEN_BUCKET_MESSAGES`                    | 20         | 聊天 room wire 的獨立 burst 容量；不小於 host 全房聊天中繼容量 `ROOM_CHAT_MESSAGE_CAPACITY` |
 | `ROOM_CHAT_MESSAGE_REFILL_PER_SECOND`                | 20         | 聊天 room wire 的持續補充率；不小於 host 全房聊天中繼每秒補充量 |
-| `ROOM_INGRESS_CONSECUTIVE_DROP_CLOSE_THRESHOLD`      | 16         | oversized、畸形或 quota overflow 連續達此數即關閉 link；成功分派會清除此連續計數                                                             |
+| `ROOM_INGRESS_CONSECUTIVE_DROP_CLOSE_THRESHOLD`      | 16         | oversized、畸形或 quota overflow 連續達此數即關閉 link；成功分派會清除此連續計數；聊天 quota 不足的 drop 計入 `ingressStats`，連續計數維持原值                                                             |
 | `SPECTATOR_WIRE_MAX_BYTES`                           | 262_144    | source→viewer 非 checkpoint JSON 的 UTF-8 decode 前單包上限                                                                                  |
 | `SPECTATOR_REPLAY_WIRE_MAX_BYTES`                    | 5_657_942 | 4 MiB SavedState 的 canonical base64url 加 metadata 裕度；只供 canonical checkpoint prefix |
 | `SPECTATOR_CLIENT_WIRE_MAX_BYTES`                    | 128        | viewer→source exact mode-select 的 decode 前單包上限                                                                                         |
