@@ -92,7 +92,7 @@ HostRoom 只持 OPAQUE server setup／registration record；participant 成功�
 - **成員端 `acceptRoomLink(expectedRemote)`**：responder 先由 presence 房主或已驗證繼任結果取得 `expectedRemote`；只接收該 PeerId 的 offer/ICE，其他 sender 在進緩衝前丟棄。禁止「首個 sdp-offer 定對端」，避免第三方搶先冒充房主。
 - `detectTransport`：`getStats` 選中候選對走 relay＝TURN，讀不到 ＝ 保守回 `'direct'`。
 - **raw ingress admission**：每條 link 在 DAG-CBOR decode 前先套用 256 KiB 單包上限，以及一般訊息 64 burst／32 s⁻¹、raw byte 327,680 burst／262,144 B s⁻¹ 的 token bucket；預算跨 callback 持續，不因單次 handler 返回而重置。
-- **高成本 wire quota**：OPAQUE、join／state、Ready／簽章、grid、chat 與 match-start 另受 8 burst／4 s⁻¹ 的低頻 bucket 約束；ping／pong、cancel-ready、ready-rejected 與 leave 只消耗一般預算。
+- **高成本 wire quota**：入房 OPAQUE／join、房間狀態與 Ready 聲明受 10 burst／4 s⁻¹ 的 bucket 約束；Ready 集合確認、起跑位承諾與揭露、鎖定包、起跑位協議取消與 match-start 等開賽流程 wire 受獨立的 8 burst／4 s⁻¹ bucket 約束；chat 受獨立的 20 burst／20 s⁻¹ bucket 約束；ping／pong、cancel-ready、ready-rejected 與 leave 只消耗一般預算。host 送出房間狀態以一般 bucket（3 burst／2 s⁻¹）合併為最新一則，準備階段（收集、驗證、倒數）改變時以獨立 bucket（2 burst／2 s⁻¹）立即送出，房間關閉時送出排定中的一則；host 收成員聊天依序為結構檢查、逐成員限流、驗章與全房中繼額度。
 - **送出端上限**：room 通道不做應用層分段（分段範圍見 [network-sync.md](network-sync.md) §6.1）。`send` 以編碼後大小比對 `min(pc.sctp.maxMessageSize, DATA_CHANNEL_MESSAGE_SAFE_MAX_BYTES)`（協商值未知時退回 RFC 8841 預設 64 KiB），超限整則不送；通道未開、超限或底層 `send` 例外都不外拋，`send` 回 `false` 告知呼叫端。
 - **違規處置與可觀測性**：oversized、非 binary、畸形、一般或高成本 quota overflow 都先丟棄並累計 `ingressStats`；連續 16 次 drop 關閉 room-control link，任何成功 decode 且通過 quota 的分派會清除連續計數。所有 wire 仍須通過既有 closed schema。
 
