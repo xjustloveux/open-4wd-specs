@@ -274,6 +274,12 @@ throttling 後的一次漏拍與網路延遲；接收端自報 `ttl` 的生效�
 頁面回到 visible 時不等下一個 timer，立即補一張最新 snapshot；延遲 callback 只補一次、不追趕
 burst。明示 close 仍立即發布 `room-close`／`room-presence-left` 並解除 visibility 訂閱。
 
+房間關閉後的保留紀錄記下該房主在該世代時戳最大的一則簽章關房；`hostClose(roomId, host, epoch)`
+在保留期內且房主與世代相符時回傳這則關房。`hostRecords(roomId, host, epoch, members)` 回傳
+該房主世代當前有效的簽章公告與指定成員未到期的簽章租約，供 host 在入房時經 room link 轉送。
+收件端以 `TopicSubscriber.verifyRelayed` 檢核轉送的紀錄：topic、格式、大小上限、簽章與時戳
+容許範圍，通過後走與 GossipSub 收訊相同的寫入；轉送的收訊額度由 room link 的 quota 承擔。
+
 房主每次重新公告都從當前 Room snapshot 投影 player count、state 與 participant displayRating 中位數；不得重播建房時的靜態值。`visibility`／`quickMatchEnabled` 為明確政策，`participantPasswordRequired` 只代表 admission 保護狀態。Quick Match 只能把廣告當預篩，真正容量與政策由 host admission 原子重驗（[D-20260802-08](../decisions/D-20260802-08-Quick-Match加入既有公開房.md)）。
 
 ## 7. NAT 穿透：Circuit Relay v2

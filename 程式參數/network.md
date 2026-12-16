@@ -57,7 +57,7 @@ slug: null
 | `ROOM_INGRESS_MESSAGE_REFILL_PER_SECOND`             | 32         | room-control 一般訊息持續補充率                                                                                                              |
 | `ROOM_INGRESS_TOKEN_BUCKET_BYTES`                    | 327_680    | room-control 在 decode 前的 raw byte burst 容量（256 KiB 單包上限 + 64 KiB）                                                                 |
 | `ROOM_INGRESS_BYTE_REFILL_PER_SECOND`                | 262_144    | room-control raw byte 持續補充率                                                                                                             |
-| `ROOM_EXPENSIVE_TOKEN_BUCKET_MESSAGES`               | 10         | 入房 OPAQUE／join、房間狀態、Ready 聲明等高成本 wire 的獨立 burst 容量；成員自 host 收入房至多 4 則、房間狀態一般送出 3、準備階段轉換送出 2、關閉時 1，合計 10 |
+| `ROOM_EXPENSIVE_TOKEN_BUCKET_MESSAGES`               | 11         | 入房 OPAQUE／join、發現表紀錄、房間狀態、Ready 聲明等高成本 wire 的獨立 burst 容量；成員自 host 收入房至多 5 則（OPAQUE 3、入房結果、發現表紀錄）、房間狀態一般送出 3、準備階段轉換送出 2、關閉時 1，合計 11 |
 | `ROOM_EXPENSIVE_MESSAGE_REFILL_PER_SECOND`           | 4          | 高成本 room wire 的持續補充率；不小於房間狀態一般送出與階段轉換送出的每秒補充合計（2 + 2） |
 | `ROOM_START_FLOW_TOKEN_BUCKET_MESSAGES`               | 8          | Ready 集合確認、起跑位承諾與揭露、鎖定包、起跑位協議取消與開賽等開賽流程 room wire 的獨立 burst 容量；一次開賽嘗試成員收至多 5 則、房主自每位成員收 3 則 |
 | `ROOM_START_FLOW_MESSAGE_REFILL_PER_SECOND`           | 4          | 開賽流程 room wire 的持續補充率 |

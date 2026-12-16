@@ -39,6 +39,7 @@ type RoomWire =
   | { kind: 'join-opaque-confirm'; protocolVersion: 1; role; policyEpoch; serverConfirmation; participantSuccession? }
   | { kind: 'join-verdict'; ok: true; state: RoomStateWire }
   | { kind: 'join-verdict'; ok: false; reason: 'join-rejected' | SpectatorJoinRejection }   // host→joiner
+  | { kind: 'host-records'; announcement: SignedPayload<RoomAnnouncePayload>; leases: SignedPayload<RoomPresencePayload>[] } // host→participant（每次入房 1 則；leases 少於 8 筆）
   | { kind: 'room-state'; state: RoomStateWire }                                            // host 廣播（任何變化）
   | { kind: 'ready-declaration'; signed: SignedPayload<ReadyDeclarationPayload> }            // participant→host
   | { kind: 'cancel-ready' }                                                                 // participant→host
@@ -88,11 +89,11 @@ HostRoom 只持 OPAQUE server setup／registration record；participant 成功�
 
 一條 WebRTC 連線 ＋ 單一 `'room'` DataChannel（reliable ordered）的收發埠。**埠形抽象**（`RoomLinkPort`：`peer`／`send`／`onWire`／`onClose`／`ingressStats`／`close`），測試以記憶體對接、runtime 以 WebRTC glue 實作：
 
-- **房主端 `dialRoomLink`**：`performHandshake(initiator)`＋ 先建 room 通道（房主於 presence 現身即撥）。
+- **房主端 `dialRoomLink`**：`performHandshake(initiator)`＋ 先建 room 通道（房主於 presence 現身即撥）。對同一 PeerId 的撥號進行中又收到它的加入事件時，該撥號開始滿 `HOST_DIAL_REPLACE_MIN_INTERVAL_MS`（2 s）即另撥一通取代；被取代的撥號計入 `HOST_DIALS_IN_FLIGHT_MAX` 直到自身結束，接通時直接關閉、結果不採用；進行中撥號數已達上限時不取代，有名額時依 presence 補撥。
 - **成員端 `acceptRoomLink(expectedRemote)`**：responder 先由 presence 房主或已驗證繼任結果取得 `expectedRemote`；只接收該 PeerId 的 offer/ICE，其他 sender 在進緩衝前丟棄。禁止「首個 sdp-offer 定對端」，避免第三方搶先冒充房主。同一撥號層的房間連線受話共用收下 offer 的次序：先到先處理，相鄰兩次收下至少間隔 `ROOM_LINK_OFFER_MIN_INTERVAL_MS`（250 ms），任一秒內建立的受話連線至多 4 條；RTCPeerConnection 在輪到時才建立；等候中同一對象只保留最新一則 offer、排序位置不變，先前暫存的 ICE candidate 捨棄；受話結束時撤回等候。對方開出的 DataChannel label 不是 `room` 時，受話立即失敗並關閉連線。
 - `detectTransport`：`getStats` 選中候選對走 relay＝TURN，讀不到 ＝ 保守回 `'direct'`。
 - **raw ingress admission**：每條 link 在 DAG-CBOR decode 前先套用 256 KiB 單包上限，以及一般訊息 64 burst／32 s⁻¹、raw byte 327,680 burst／262,144 B s⁻¹ 的 token bucket；預算跨 callback 持續，不因單次 handler 返回而重置。
-- **高成本 wire quota**：入房 OPAQUE／join、房間狀態與 Ready 聲明受 10 burst／4 s⁻¹ 的 bucket 約束；Ready 集合確認、起跑位承諾與揭露、鎖定包、起跑位協議取消與 match-start 等開賽流程 wire 受獨立的 8 burst／4 s⁻¹ bucket 約束；chat 受獨立的 20 burst／20 s⁻¹ bucket 約束；ping／pong、cancel-ready、ready-rejected 與 leave 只消耗一般預算。host 送出房間狀態以一般 bucket（3 burst／2 s⁻¹）合併為最新一則，準備階段（收集、驗證、倒數）改變時以獨立 bucket（2 burst／2 s⁻¹）立即送出，房間關閉時送出排定中的一則；host 收成員聊天依序為結構檢查、逐成員限流、驗章與全房中繼額度。
+- **高成本 wire quota**：入房 OPAQUE／join、入房時轉送的發現表紀錄（`host-records`）、房間狀態與 Ready 聲明受 11 burst／4 s⁻¹ 的 bucket 約束；Ready 集合確認、起跑位承諾與揭露、鎖定包、起跑位協議取消與 match-start 等開賽流程 wire 受獨立的 8 burst／4 s⁻¹ bucket 約束；chat 受獨立的 20 burst／20 s⁻¹ bucket 約束；ping／pong、cancel-ready、ready-rejected 與 leave 只消耗一般預算。host 送出房間狀態以一般 bucket（3 burst／2 s⁻¹）合併為最新一則，準備階段（收集、驗證、倒數）改變時以獨立 bucket（2 burst／2 s⁻¹）立即送出，房間關閉時送出排定中的一則；host 收成員聊天依序為結構檢查、逐成員限流、驗章與全房中繼額度。
 - **送出端上限**：room 通道不做應用層分段（分段範圍見 [network-sync.md](network-sync.md) §6.1）。`send` 以編碼後大小比對 `min(pc.sctp.maxMessageSize, DATA_CHANNEL_MESSAGE_SAFE_MAX_BYTES)`（協商值未知時退回 RFC 8841 預設 64 KiB），超限整則不送；通道未開、超限或底層 `send` 例外都不外拋，`send` 回 `false` 告知呼叫端。
 - **違規處置與可觀測性**：oversized、非 binary、畸形、一般、高成本、開賽流程或聊天 quota overflow 都先丟棄並累計 `ingressStats`；連續 16 次 drop 關閉 room-control link，任何成功 decode 且通過 quota 的分派會清除連續計數；聊天 quota 不足的 drop 計入 `ingressStats`，連續計數維持原值。所有 wire 仍須通過既有 closed schema。
 
@@ -101,7 +102,7 @@ HostRoom 只持 OPAQUE server setup／registration record；participant 成功�
 房主持 `Room` 真相與逐成員 link slot。
 
 - **join 裁決**：先做 waiting／重複／容量／封鎖與每房間逐 PeerId 的線上嘗試窗；open role 或繼任 seeded 直接收編，受保護角色必須完成單一、順序化 OPAQUE state machine 與雙向 confirmation。認證錯誤對外只回通用 `join-rejected`。
-- **半開洪流防護**：已撥、未 admit 的 link 計入 `canAcceptDial` 上限（匿名新 keypair 灌 presence 撐不出無限半開 PC）；`attachLink` 10s 未表態即斷；`close` 收半開 link＋wire handler 首行 `#closed` 守門（收攤後到達的訊息不被 admit 進死房）。link 關閉時釋放這條 link 的入房流程、保留名額與半開計數；它是該身分目前登記的 participant 或 spectator link 時才移出該身分並通知。
+- **半開洪流防護**：已撥、未 admit 的 link 計入 `canAcceptDial` 上限（匿名新 keypair 灌 presence 撐不出無限半開 PC）；`attachLink` 10s 未表態即斷；`close` 收半開 link＋wire handler 首行 `#closed` 守門（收攤後到達的訊息不被 admit 進死房）。link 關閉時釋放這條 link 的入房流程、保留名額與半開計數；它是該身分目前登記的 participant 或 spectator link 時才移出該身分並通知。participant 的入房結果送出後（含倒數中掛回原位），host 緊接著送一則 `host-records`：本房當前有效的簽章公告，加上房內其他成員未到期的簽章租約；spectator 不送。
 - **room-state 廣播**：每變化（進出 ／ready／ping 更新 ／ 狀態機）即 `#broadcast`。
 - **廣播逐 link 隔離**：room-state、ceremony、ping 與 match-start 廣播逐條 link 送出，單一 link 回 `false` 或拋錯都不中斷其他 participant／spectator，也不阻止 match-start 後 host 本地的 `onMatchStart`；失敗的 link 由其自身 close／斷線路徑收斂。
 - **spectator policy**：`updateSpectatorPolicy` 只在 waiting 接受完整 public projection（allow／max／required／epoch），每次成功以單一 room-state 廣播；secret 僅在 HostRoom／RoomService 私有 admission 狀態，不進 public Room 或下行 wire。
@@ -118,7 +119,7 @@ HostRoom 只持 OPAQUE server setup／registration record；participant 成功�
 
 ## 5. 成員端（`host-room.ts` `MemberRoom`）
 
-單 link 對房主的消費面：`room-state`／`chat`／起跑 commitment-reveal／`match-start` 路由至 handlers＋ 快取 `lastState`；`ping`→ 自動 `pong`；link 斷 ＝`onHostLost`（繼任判定）。收到 `match-start` 時，本地 `lastState` 與交給 handler 的 state 以 wire 頂層鎖定包補回 `lockedStartPackage`，gridProof 取自鎖定包。participant 只對已驗 roster／rules／manifest／series context 簽 commitment，收到完整且逐筆驗簽的 locked commitment set 後才 reveal；spectator 不參與 ceremony，但會驗完整 proof。
+單 link 對房主的消費面：`room-state`／`chat`／起跑 commitment-reveal／`match-start` 路由至 handlers＋ 快取 `lastState`；`ping`→ 自動 `pong`；link 斷 ＝`onHostLost`（繼任判定）。`host-records` 只處理第一則，入房結果之前收到的先暫存、入房被拒時不處理；公告的簽署者與 `hostPeerId` 須為這條 link 的房主、房號與世代須等於房間狀態，每筆租約的簽署者須為租約上的成員、列在名單上且房號、房主、世代相同，任一項不符整則忽略；通過後逐則經 rooms topic 的轉送檢核寫入本機發現表（公告先於租約）。收到 `match-start` 時，本地 `lastState` 與交給 handler 的 state 以 wire 頂層鎖定包補回 `lockedStartPackage`，gridProof 取自鎖定包。participant 只對已驗 roster／rules／manifest／series context 簽 commitment，收到完整且逐筆驗簽的 locked commitment set 後才 reveal；spectator 不參與 ceremony，但會驗完整 proof。
 
 ## 6. 服務編排（`room-service.ts` `RoomService`）
 
@@ -153,7 +154,11 @@ HostRoom 只持 OPAQUE server setup／registration record；participant 成功�
 
 倒數屬 waiting 的鎖定子狀態。決定性下一位 host 只有在完整 `LockedStartPackage` 可重驗、digest 相同且排除舊 host 後仍滿足嚴格多數時才以原 deadline 恢復倒數；舊 host 列入 `preStartDisconnects`。其他原 roster participant 可免密重新掛 room-control，但不重簽 Ready；新加入者仍拒絕。條件不成立即不沿用倒數。
 
-確認房主狀態期間，成員同時受話的對象依序為：改連對象；倒數截止前的名冊順位 1；沒有改連對象時的原房主。收下 offer 後失敗時立即重新受話，其他失敗隔 `HOST_CHECK_ACCEPT_RETRY_MS`（1 s）；重新入房期間收到的連線一律關閉，入房失敗後依當下的對象重新受話。改連開始時取消所有受話，新的 presence 開啟後重新受話。
+成員持有房主本人簽署的關房時，房主缺席的判定只看發現表；這則關房來自離房通知，或本機發現表記載的同房號、同世代、原因為 `host-left` 且驗章通過的關房，升任時作為前任關房附在繼任證明。
+
+確認房主狀態期間，成員同時受話的對象依序為：改連對象；倒數截止前的名冊順位 1；沒有改連對象時，期限內的改連提示（提示的房主等於本機推定的預期繼任者且世代等於原房主世代加 1）、等候中的預期繼任者（世代加 1）與原房主。收下 offer 後失敗時立即重新受話，其他失敗隔 `HOST_CHECK_ACCEPT_RETRY_MS`（1 s）。重新入房期間其他受話收下的連線保留，每個受話對象至多 1 條：入房成功、被拒或受話對象取消時關閉；入房以沒有結果的失敗結束時，依當下的對象重新受話，並依受話順序改用保留的連線重新入房。改連開始時取消所有受話，新的 presence 開啟後重新受話。
+
+重新入房成功而入房的房主或世代與成員 presence 所屬的不同時，成員關閉原 presence、開啟寫給新房主世代的 presence；開啟失敗時每隔 `HOST_CHECK_KNOCK_INTERVAL_MS` 重試，同一身分同時至多一個成員 presence 在開。期間又與房主斷線時，確認房主狀態先等進行中的開啟結束：開好的 presence 寫給目前應寫的房主世代時直接沿用，其餘情況以斷線前的房主與世代重開。
 
 ## 7. Quick Match（既有公開房 discovery）
 

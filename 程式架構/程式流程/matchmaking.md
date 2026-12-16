@@ -32,6 +32,7 @@ sequenceDiagram
     H->>H: 最新房態重驗<br/>active + reserved 原子保留
     alt admission 成功
         H-->>Q: join-verdict {accepted, roomState}
+        H-->>Q: host-records {announcement, leases}
         Q->>Q: 進入既有 RoomId
     else 最後席次被搶或公告已過期
         H-->>Q: 結構化拒絕
