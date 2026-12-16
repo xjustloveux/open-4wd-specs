@@ -194,7 +194,7 @@ class SpectatorServer {
 }
 ```
 
-participant 端受話迴圈（`src/room-runtime/room-service.ts`）接觀戰者撥入 → 以 admitted spectator 名冊過閘 → 交 `SpectatorServer`；spectator／local-test 無 SpectatorServer。受話迴圈不處理本機持有房間連線受話的對象；對方開出的 DataChannel label 不是 `spectator` 時，受話立即失敗並關閉連線。race-session 在每位 participant 開賽時取得自己的 broadcaster，因此原 source 消失後替代 participant 可在不中止 race mesh 的情況下立刻接流。
+participant 端受話迴圈（`src/room-runtime/room-service.ts`）接觀戰者撥入 → 以 admitted spectator 名冊過閘 → 交 `SpectatorServer`；spectator／local-test 無 SpectatorServer。受話迴圈不處理本機持有房間連線受話的對象；對方開出的 DataChannel label 不是 `spectator` 時，受話立即失敗並關閉連線。收下 offer 後失敗時隔 `SPECTATOR_ACCEPTED_OFFER_RETRY_MS`（250 ms）重新受話，其他失敗隔 `SPECTATOR_ACCEPT_BACKOFF_MS`（5 s）。race-session 在每位 participant 開賽時取得自己的 broadcaster，因此原 source 消失後替代 participant 可在不中止 race mesh 的情況下立刻接流。
 
 ## 5. 視角系統（3 模式）
 

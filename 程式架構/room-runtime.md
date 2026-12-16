@@ -90,7 +90,7 @@ HostRoom 只持 OPAQUE server setup／registration record；participant 成功�
 一條 WebRTC 連線 ＋ 單一 `'room'` DataChannel（reliable ordered）的收發埠。**埠形抽象**（`RoomLinkPort`：`peer`／`send`／`onWire`／`onClose`／`ingressStats`／`close`），測試以記憶體對接、runtime 以 WebRTC glue 實作：
 
 - **房主端 `dialRoomLink`**：`performHandshake(initiator)`＋ 先建 room 通道（房主於 presence 現身即撥）。對同一 PeerId 的撥號進行中又收到它的加入事件時，該撥號開始滿 `HOST_DIAL_REPLACE_MIN_INTERVAL_MS`（2 s）即另撥一通取代；被取代的撥號計入 `HOST_DIALS_IN_FLIGHT_MAX` 直到自身結束，接通時直接關閉、結果不採用；進行中撥號數已達上限時不取代，有名額時依 presence 補撥。
-- **成員端 `acceptRoomLink(expectedRemote)`**：responder 先由 presence 房主或已驗證繼任結果取得 `expectedRemote`；只接收該 PeerId 的 offer/ICE，其他 sender 在進緩衝前丟棄。禁止「首個 sdp-offer 定對端」，避免第三方搶先冒充房主。同一撥號層的房間連線受話共用收下 offer 的次序：先到先處理，相鄰兩次收下至少間隔 `ROOM_LINK_OFFER_MIN_INTERVAL_MS`（250 ms），任一秒內建立的受話連線至多 4 條；RTCPeerConnection 在輪到時才建立；等候中同一對象只保留最新一則 offer、排序位置不變，先前暫存的 ICE candidate 捨棄；受話結束時撤回等候。對方開出的 DataChannel label 不是 `room` 時，受話立即失敗並關閉連線。
+- **成員端 `acceptRoomLink(expectedRemote)`**：responder 先由 presence 房主或已驗證繼任結果取得 `expectedRemote`；只接收該 PeerId 的 offer/ICE，其他 sender 在進緩衝前丟棄。禁止「首個 sdp-offer 定對端」，避免第三方搶先冒充房主。同一撥號層的房間連線受話共用收下 offer 的次序：先到先處理，相鄰兩次收下至少間隔 `ROOM_LINK_OFFER_MIN_INTERVAL_MS`（250 ms），任一秒內建立的受話連線至多 4 條，間隔以單調時鐘計；RTCPeerConnection 在輪到時才建立；等候中同一對象只保留最新一則 offer、排序位置不變，先前暫存的 ICE candidate 捨棄；受話結束時撤回等候。對方開出的 DataChannel label 不是 `room` 時，受話立即失敗並關閉連線。
 - `detectTransport`：`getStats` 選中候選對走 relay＝TURN，讀不到 ＝ 保守回 `'direct'`。
 - **raw ingress admission**：每條 link 在 DAG-CBOR decode 前先套用 256 KiB 單包上限，以及一般訊息 64 burst／32 s⁻¹、raw byte 327,680 burst／262,144 B s⁻¹ 的 token bucket；預算跨 callback 持續，不因單次 handler 返回而重置。
 - **高成本 wire quota**：入房 OPAQUE／join、入房時轉送的發現表紀錄（`host-records`）、房間狀態與 Ready 聲明受 11 burst／4 s⁻¹ 的 bucket 約束；Ready 集合確認、起跑位承諾與揭露、鎖定包、起跑位協議取消與 match-start 等開賽流程 wire 受獨立的 8 burst／4 s⁻¹ bucket 約束；chat 受獨立的 20 burst／20 s⁻¹ bucket 約束；ping／pong、cancel-ready、ready-rejected 與 leave 只消耗一般預算。host 送出房間狀態以一般 bucket（3 burst／2 s⁻¹）合併為最新一則，準備階段（收集、驗證、倒數）改變時以獨立 bucket（2 burst／2 s⁻¹）立即送出，房間關閉時送出排定中的一則；host 收成員聊天依序為結構檢查、逐成員限流、驗章與全房中繼額度。
@@ -130,7 +130,8 @@ HostRoom 只持 OPAQUE server setup／registration record；participant 成功�
 - **`updateSpectatorPolicy`**：不在房＝`notInRoom`、非 host＝`hostOnly`、非 waiting＝`notWaiting`。省略 invitation 保留既有 OPAQUE state、`null` 移除、generated 192-bit 字串建立新 registration；成功才更新私有狀態與驅逐通道。
 - **`updateAuthorizedEntry`**：provider 先驗證輸入是目前收藏的無重複子集；RoomService 再做 `notInRoom`／`hostOnly`，HostRoom 做 `notWaiting` 與界線檢查。此狀態刻意不加入 `ActiveRoomState` succession payload 或 RoomSession resume。
 - **容量 reservation**：SpectatorServer 在非同步 `openChannel` 前呼叫共用 `CapacityReservations<PeerId>.tryReserve`；`active + reserved` 達上限立即拒絕。open 成功 commit，失敗／dispose release，當前通道 close deactivate；同 PeerId 重連可滿房替換而不增加占用。`maxPendingOpens` 是另一道 DoS 背壓，不能代替房間容量。
-- **`joinRoom`**：`joinPresence`→peers 空 ＝`notFound`→ 以 presence 註冊序第一位為 expected host→`dialer.accept(expectedHost)`→`MemberRoom.requestJoin`。
+- **`joinRoom`**：本機離開同一房號時正在進行的 presence 改寫結束、或離房滿 `PRESENCE_REWRITE_SETTLE_MAX_MS`（5 s）後 →`joinPresence`→peers 空 ＝`notFound`→ 以 presence 註冊序第一位為 expected host→`dialer.accept(expectedHost)`→`MemberRoom.requestJoin`。進行中有較新的入房、建房或離房時以 `joinRejected` 結束。
+- **`leaveRoom`**：進行中的建房、入房與升任開房隨之結束，並釋放各自的 presence 與連線。
 - **持續 RoomSession／`resumeRoom`**：bootstrap 只在此分頁的 sessionStorage 保存 canonical 192-bit invitation 與 room／role／match hint；離房、身份 lock、角色撤銷或 epoch 變更即清除。分享 URL 只用 fragment，Race Config 讀取後立即 `history.replaceState` 移除；不得進 query、localStorage、IndexedDB、log 或 public Room。
 - **`setReady`**：`true` 只消費已確認的本機輪替、簽署不可變聲明；`false` 只撤銷本人。RoomService／provider／RoomPage 都沒有手動開賽 API。`true` 在簽署前先逐車檢核本機輪替的配裝（不論房間有沒有每車碰撞塊上限）：任何一台檢核不通過，即以 `ReadyLoadoutInvalidError` 拒絕，不簽署也不送出，錯誤帶從 1 起算的回合，RoomPage 顯示 `errors.room.loadoutInvalid`。房間設有每車碰撞塊上限時再比塊數：任何一台超過上限或算不出合計，即以 `VehicleColliderPieceLimitError` 拒絕，錯誤帶回合、該車塊數（算不出時為 `null`）與房間上限，RoomPage 據此顯示 `errors.room.colliderPiecesExceeded` 或 `errors.room.colliderPiecesUnknown`。
 - **Ready 被房主拒絕**：房主沒有接納一份 Ready 聲明時，把內部原因歸成拒因分類 `ReadyRejectionReason`（`loadout-invalid`、`collider-pieces`、`version-incompatible`、`room-changed`、`other`）。聲明來自其他成員時，房主只對那位聲明者送一則 `ready-rejected`，帶分類與被拒聲明的 digest（`readyDeclarationDigest`）；房間已關閉或該成員的連線已關閉時不會送出；較新的 Ready 訊息已經到達房主時也不送（這份聲明已被取代）。較新的訊息還在路上時，較早那份的拒絕照樣送出。檢核過程丟出例外時當作沒有接納，分類為 `other`。成員端只在 digest 等於手上那份送出去的聲明時處理：撤回本機的準備狀態、清掉該聲明，並在 `RoomServiceView.readyRejection` 帶出拒因，RoomPage 顯示 `errors.room.readyRejected.*` 的對應訊息。手上沒有聲明，或被拒的是較早送出、內容與手上那份不同的聲明時忽略；這樣內容不同的較早聲明被拒不會清掉之後重新送出的聲明。digest 只由聲明內容決定，撤回後原樣再送的兩份聲明 digest 相同、無法區分，這時較早那份的拒絕會被當成手上這份的拒絕。拒因在本機再次準備或撤回準備之後清為 `null`。聲明是房主自己的時候不經 wire，`setReady` 直接以 `ReadyRejectedError` 拒絕，RoomPage 顯示同一組訊息。`room-changed` 涵蓋設定 digest、membership epoch、回合數或房間不符、聲明者不在房主的 Ready 名單，以及房主取不到設定；其中房主取不到設定與雙方對同一設定算出不同 digest 的情況，再按一次準備不一定會成功。簽章、簽署者或格式不符歸為 `other`。配裝檢核（本機的 `errors.room.loadoutInvalid` 與房主的 `loadout-invalid`）沒通過的原因除了配裝不符條件，也包含零件資料讀不到。
@@ -158,7 +159,9 @@ HostRoom 只持 OPAQUE server setup／registration record；participant 成功�
 
 確認房主狀態期間，成員同時受話的對象依序為：改連對象；倒數截止前的名冊順位 1；沒有改連對象時，期限內的改連提示（提示的房主等於本機推定的預期繼任者且世代等於原房主世代加 1）、等候中的預期繼任者（世代加 1）與原房主。收下 offer 後失敗時立即重新受話，其他失敗隔 `HOST_CHECK_ACCEPT_RETRY_MS`（1 s）。重新入房期間其他受話收下的連線保留，每個受話對象至多 1 條：入房成功、被拒或受話對象取消時關閉；入房以沒有結果的失敗結束時，依當下的對象重新受話，並依受話順序改用保留的連線重新入房。改連開始時取消所有受話，新的 presence 開啟後重新受話。
 
-重新入房成功而入房的房主或世代與成員 presence 所屬的不同時，成員關閉原 presence、開啟寫給新房主世代的 presence；開啟失敗時每隔 `HOST_CHECK_KNOCK_INTERVAL_MS` 重試，同一身分同時至多一個成員 presence 在開。期間又與房主斷線時，確認房主狀態先等進行中的開啟結束：開好的 presence 寫給目前應寫的房主世代時直接沿用，其餘情況以斷線前的房主與世代重開。
+重新入房成功而入房的房主或世代與成員 presence 所屬的不同時，成員關閉原 presence、開啟寫給新房主世代的 presence；開啟失敗時每隔 `HOST_CHECK_KNOCK_INTERVAL_MS` 重試，同一房間的改寫依序進行，前一次開啟結束後才開始下一次。期間又與房主斷線時，確認房主狀態先等進行中的開啟結束：開好的 presence 寫給目前應寫的房主世代時直接沿用，其餘情況以斷線前的房主與世代重開。
+
+等待階段的升任先等本機進行中的 presence 改寫結束，上限同為 `PRESENCE_REWRITE_SETTLE_MAX_MS`；倒數中立即升任。升任開始、同一身分在其他裝置使用，或離房滿上限之後才開好的成員 presence，以不發布離開的方式關閉；其他需要關閉的 presence 發布離開，離開送出後改寫才算結束。每次開啟的 presence 各自持有 signaling 連線，開始得最晚的一次作為撥號與受話使用的 presence，關閉時只關閉自己的連線。
 
 ## 7. Quick Match（既有公開房 discovery）
 
