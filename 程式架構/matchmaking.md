@@ -149,6 +149,14 @@ interface RoomCreationAccessPolicy {
 `PLAYERS_PER_RACE_MIN..TRACK_MAX_PLAYERS_HARDCAP` 都回 `errors.room.badConfig`；成功後
 `Room.maxPlayers` 是 participant admission 的最終原子上限。
 
+圈數依各回合場地的 `lap_mode` 檢核：`loop` 為 1–10 圈，其餘固定 1 圈。Race Config 換場地時即時套用，
+單程場地的圈數欄固定為 1 並停用。`RoomService` 在建房與每位參賽者按準備時，以本機接納的場地資產讀出
+`lap_mode` 再檢核一次，不採用房主的宣告；不符時準備被擋下並顯示是第幾回合，場地資料讀不到時同樣不能建房或準備。
+
+建房、入房與按準備需要本機帳本能檢核釘選檢查點。首次帳本同步進行中時，以房間服務建立的時刻起算至多等候
+`CHECKPOINT_SYNC_QUERY_TIMEOUT_MS`，期間 `AppRuntime.roomAwaitingLedgerSync` 為 true、頁面顯示同步中；
+逾時後以當下的檢核結果決定，`ROOM_PINNED_CHECKPOINT_MAX_AGE_HOURS` 的規則不受等候影響。
+
 **〔ROOM-R-018〕** spectator policy 由 Race Config 建房時給初值；RoomPage 只有 host 且 `waiting` 可更新。新增／更換 invitation 必須由 CSPRNG 產生 192-bit 值並建立新的 OPAQUE registration；省略＝保留、`null`＝移除。每次接受的更新遞增 epoch，credential mutation 或關閉觀戰會移除全部 spectator（[D-20260806-01](../decisions/D-20260806-01-OPAQUE角色邀請驗證.md)）。
 
 **〔ROOM-R-019〕** 所有非同步容量 admission 共用 `CapacityReservations<Key>`：`tryReserve` 以 active＋reserved 原子判斷，成功只可 commit 或 release 一次。相同 active key 重連不新增占用；active transport 關閉才 deactivate。Spectator admission 與後續 participant Quick Match reservation 不得各自重寫計數（[D-20260802-06](../decisions/D-20260802-06-active加reserved原子容量.md)）。

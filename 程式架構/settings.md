@@ -195,6 +195,7 @@ Account 的 `IdentityData.changePin(oldPin, newPin)` 必須把兩值原樣交給
 ### 4.1 Runtime consumer 與能力真實性
 
 - `customKeyBindings` 目前只接受比賽確實消費的 `skill-1`～`skill-4`，鍵盤欄位使用 `KeyboardEvent.code`；重複 action、鍵碼或手把按鈕與不支援值在載入 sanitizer 被移除；落在比賽固定功能鍵清單（鍵盤 `Escape`／`Enter`／`NumpadEnter`／`KeyM`，手把按鈕 4／5／8／9）的鍵碼或按鈕在載入與寫入時被捨棄，該槽的該輸入回到預設，設定頁重綁到這些鍵時拒絕並顯示原因。手把的技能綁定由比賽實際消費。自訂後該技能原本的 `Digit1`～`Digit4`／`Numpad1`～`Numpad4` 預設綁定讓位。
+- `network.services` 儲存後由 App runtime 套用：與目前線上世代組裝時的選擇不同時，合併 1 秒內的連續變更，關閉線上世代並以新的選擇重新連線。房間、快速配對、比賽、建房或入房進行中時每 2 秒重看一次，離開後才套用，期間 `AppRuntime.networkServicesPendingApply` 為 true、設定頁顯示離開後會重新連線套用。紙本備份驗證、清空帳本與帳本重新啟動進行中時同樣等它結束。重新連線期間的變更在完成後再比對一次。其他設定的變更不重新連線。
 - `playTimeReminder` 由 App runtime 排程，設定變更會取消舊 timer 並重排；App 銷毀時必清除 timer。提醒只顯示本機 toast，不上鏈、不發網路請求。
 - `ugcContribution` 偏好與 `playTimeReminder` 的設定／提醒計時只存於目前裝置，兩項功能不新增集中式遙測。這項聲明不涵蓋 authenticated online play、peer serving 或 signaling／TURN／peer 基礎設施；它們仍依既有邊界處理網路識別碼與傳輸中繼資料。
 - `effectsQuality` 同時控制 DOM 特效與 Three.js render profile：`medium` 關閉 outline post-processing，`low` 另把 toon 階數降為 2；主題本身仍可用。

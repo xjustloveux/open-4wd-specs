@@ -28,7 +28,16 @@ signaling 只負責 **WebRTC 握手中介**（交換 SDP / ICE candidate）；�
 - 撥號端只採用第一則標記全部屬於本機 offer 的 answer，去掉標記行後交給瀏覽器；其他 answer 略過。
 - 收端略過 ufrag 不屬於目前遠端描述的 candidate；單筆 candidate 加入失敗時只捨棄該筆。
 
-握手以失敗結束時，錯誤訊息附上信令送出失敗的則數與第一則原因、遠端 candidate 加入失敗與略過的 answer 則數。
+對戰連線（scope `match:`）的兩端進入比賽頁的時刻不同，撥號端依對端是否在場送出 offer：
+
+- 名單已知且對端不在場時，等對端加入才送第一則；對端在場，或名單不明（只剩 Gossip）時立即送。
+- 採用 answer 之前每 4 秒補送同一個 offer，等候期間至多 5 則；補送不看對端是否在場，對端只能經 Gossip 收訊時也收得到。
+  補送取連線目前的本機描述，內含已收集的 candidate。
+- 受話端只套用第一個 offer。ICE ufrag 相同的 offer 再到時以目前的本機描述重送 answer；ufrag 不同的 offer 略過並計數。
+- 時限分兩段：等候對端第一則回應 20 秒，收到後改計握手與通道開啟 10 秒，合計不超過 `HANDSHAKE_TIMEOUT_MS`。
+  每個對端各自計時、各自成敗；等候時限內沒有回應的對端依開賽的缺席流程處理。
+
+握手以失敗結束時，錯誤訊息附上信令送出失敗的則數與第一則原因、遠端 candidate 加入失敗、略過的 answer 與略過的 offer 則數。
 每個 client session 必須綁 canonical scope：`room:<小寫 UUID v4 RoomId>` 或
 `match:<64 位小寫十六進位 matchId>`。Gossip scope 與 WSS rendezvous 必須同時開始：建房端只在
 依玩家順序第一個可註冊的 WSS 維持 room scope，並發布已簽章 Gossip room announcement；加入端則

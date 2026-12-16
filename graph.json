@@ -14216,6 +14216,10 @@
     },
     {
       "from": "程式參數/network.md",
+      "to": "程式架構/peer-discovery.md"
+    },
+    {
+      "from": "程式參數/network.md",
       "to": "程式架構/spectator.md"
     },
     {

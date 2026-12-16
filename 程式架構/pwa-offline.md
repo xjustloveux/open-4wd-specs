@@ -85,7 +85,7 @@ revision 都不變。
 | 條件 | 處置 |
 |---|---|
 | 帳本沒有建議重新啟動（`behind.rebaseAdvised` 不為 true，或業務狀態不可讀） | 不處置，收起提示 |
-| 比賽（含本機賽事工作階段）或房間進行中 | 延後到下一次讀取再判斷 |
+| 比賽（含本機賽事工作階段）、房間、快速配對、建房或入房進行中 | 延後到下一次讀取再判斷 |
 | 尚未入帳的自有條目數（`countOwnUncoveredEntries`）為 0，或條目數確認得到而其中無法自動以同一事件重新送出的筆數（`countOwnUnrebuildableEntries`）為 0 | 自動：關閉線上世代、要求下一個 stack 重新啟動、重新連線；期間 `inProgress` 為 true；重新啟動後准入事件日誌依第 5 節處置指向這些條目的紀錄：事件鍵已在涵蓋依據集合內的移除，其餘以同一事件重新送出 |
 | 其餘（有無法自動重新送出的條目，或任一筆數無法確認） | 提示 `prompt: { count, blocked }`，由玩家選擇立即更新（`rebaseLedgerNow`）或稍後（`deferLedgerRebase`）；`count` 是尚未入帳的自有條目數，無法自動重新送出的筆數無法確認時為 null |
 
@@ -117,8 +117,8 @@ revision 都不變。
 清空前的 `inspectLedger` 回傳尚未入帳的自有條目數（目前世代開著的帳本的
 `countOwnUncoveredEntries`；沒有開著的帳本或讀不到時為 null）、現在可否清空與原因。不能清空的
 原因依序判斷：`unavailable`（環境沒有瀏覽器帳本儲存或為強制本機模式）、`in-progress`（已有一次
-清空在進行）、`locked`、`operation-active`（紙本備份驗證中）、`in-play`（比賽或房間進行中，清空會
-關閉線上世代）、`offline`（裝置沒有網路；看實體網路，不看 phase，啟動失敗後的本機模式可以清空）。
+清空在進行）、`locked`、`operation-active`（紙本備份驗證中）、`in-play`（比賽、房間、快速配對、
+建房或入房進行中，清空會關閉線上世代）、`offline`（裝置沒有網路；看實體網路，不看 phase，啟動失敗後的本機模式可以清空）。
 清空進行中，外殼不啟動新的線上世代。進度 `clearing`、`syncing` 同時經 `onProgress` 與
 `ledgerRebase.resetting` 發布，結束後回到 null。結果：`resynced`；`cleared`（已清空，重新連線沒有
 成功）；`rejected`；`failed` 帶失敗階段，維持本機模式、不重新連線。
@@ -142,7 +142,7 @@ revision 都不變。
 「在這裡使用」（`AppRuntime.takeOverLedger(options?)`）以交接取得持有後重新連線：先經 BroadcastChannel
 `open4wd-ledger-storage` 送出釋放請求 `{ type: 'release-request', scope, requestId, confirmed }`（`scope` 為鏈範圍，
 `requestId` 為這次請求的隨機 UUID，`confirmed` 只有值為 `true` 時才算確認），再排隊等待持有。持有同一條鏈的分頁
-在收到請求的同一個同步回呼內判定：目前世代正在比賽（含本機賽事工作階段）或房間中、而請求未經確認時，以同一個
+在收到請求的同一個同步回呼內判定：目前世代正在比賽（含本機賽事工作階段）、房間、快速配對、建房或入房中，而請求未經確認時，以同一個
 `requestId` 回覆 `{ type: 'holder-busy', scope, requestId }`，不讓出；其餘情形立即關閉線上世代，收攤完成才釋放，
 交接方隨即取得。判定與讓出在同一個回呼內完成，兩者之間不會開始比賽。格式不符的訊息一律忽略。交接方只採用
 `scope` 與 `requestId` 都相符的忙碌回覆：收到時結束等待、撤回排隊、不取走，結果為 `holder-busy`；在逾時之後才到

@@ -345,7 +345,7 @@ generation 排序；不抓主 repo 文字檔、不讀內建預設、不做失敗
 
 ## 9. Topic Rate Limit
 
-每 authenticated source 每 60s 的上限分兩類各自計次：rooms topic 30 則、所有 signaling scope 合計 210 則（`TOPIC_RATE_*`、`SIGNALING_TOPIC_RATE_MAX_PER_WINDOW`，[network.md §10](../程式參數/network.md#10-networkpeer-discovery節點發現)），逾額丟棄（防 gossip flooding）。兩類各一份 counter map，硬上限 `4,096`；窗口過期時清理，滿載時淘汰最久未活動來源，不允許無界 signer churn：
+每 authenticated source 每 60s 的上限分兩類各自計次：rooms topic 30 則、所有 signaling scope 合計 252 則（`TOPIC_RATE_*`、`SIGNALING_TOPIC_RATE_MAX_PER_WINDOW`，[network.md §10](../程式參數/network.md#10-networkpeer-discovery節點發現)），逾額丟棄（防 gossip flooding）。兩類各一份 counter map，硬上限 `4,096`；窗口過期時清理，滿載時淘汰最久未活動來源，不允許無界 signer churn：
 
 ```typescript
 class TopicRateLimiter {
@@ -374,7 +374,7 @@ class TopicRateLimiter {
 
 限流以 authenticated GossipSub source 計次，固定放在大小檢查之後、解碼與驗章之前，寄給其他節點的信令同樣計入；同一類別內換 topic 或 scope 共用同一份配額。Replay state 只收錄驗章通過並交給本機的訊息，採每來源 64 nonce、最多 4096 來源，容量滿時 LRU 淘汰最久未活動來源，避免 Sybil 共享容量鎖死正常節點。raw message `65,536 bytes` 上限仍在 dag-cbor decode 前執行。另有不隨 source LRU 淘汰的 **global fixed-window** raw bytes／message 與 signature verification token 上限；因此攻擊者輪換大量 PeerId 仍無法重置整體 CPU／ 記憶體預算。
 
-signaling 額度的推導：一房至多 8 人，每通單側取 1 則描述加 4 則合併 candidate，同一窗內涵蓋 6 輪對全房的撥號，7 × 5 × 6 = 210。
+signaling 額度的推導：一房至多 8 人。房間連線每通單側取 1 則描述加 4 則合併 candidate，共 5 則；對戰連線每通單側取至多 5 則描述（offer 的補送，或對重複 offer 重送的 answer，見 [signaling-service.md §1](signaling-service.md#1-角色定位)）加 4 則合併 candidate，共 9 則。上限取 7 × 9 × 4 = 252，容納同一窗內一次房主繼任（每位成員 3 通，7 × 3 × 5 = 105 則）加兩次開賽（7 × 9 × 2 = 126 則），合計 231 則；超出上限的訊息由收端丟棄。同一房其他 7 位各自用滿兩類額度時，驗章數為 7 × (252 + 30) = 1,974，在全域上限 2,048 之內。
 
 走 GossipSub 的信令把 ICE candidate 合併送出：依「對象＋ICE ufrag」分組，組內第一筆到達後依已送則數等候 50、250、1000、2000 ms 再送，每組至多 4 則；每則至多 16 筆、candidate 字串合計至多 32 KiB，超過時分則。ufrag 取自 `usernameFragment`，缺少時讀 candidate 字串的 `ufrag` 欄位，兩者皆無時依本 session 送出描述的次數分組；送出新的描述不影響已建立的組。offer／answer 立即送出，同一對象的 candidate 在進行中的描述發布完成後才送。每個 session 至多保留 128 組，滿載時淘汰最早一組已送完且沒有待送 candidate 的；session 關閉時全部捨棄。收端對整則訊息驗章一次，逐筆依單筆格式檢查後交出。
 

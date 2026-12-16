@@ -187,7 +187,7 @@ slug: null
 | `ROOM_TTL_MAX_MS`                    | 120_000    | 接收端自報 TTL 生效上限，等於公告 lease                       |
 | `TOPIC_RATE_WINDOW_MS`               | 60_000     | 每 authenticated source 的訊息限速窗；rooms 與 signaling 各自計次（初估） |
 | `TOPIC_RATE_MAX_PER_WINDOW`          | 30         | rooms topic 每來源窗內上限、逾額丟棄（初估）                |
-| `SIGNALING_TOPIC_RATE_MAX_PER_WINDOW` | 210 | 所有 signaling scope 每來源窗內合計上限；7 位對手 × 每通單側至多 5 則 × 6 輪撥號（初估） |
+| `SIGNALING_TOPIC_RATE_MAX_PER_WINDOW` | 252 | 所有 signaling scope 每來源窗內合計上限；7 位對手 × 對戰連線每通單側至多 9 則 × 4，推導見 [peer-discovery.md §9](../程式架構/peer-discovery.md#9-topic-rate-limit)（初估） |
 | `GOSSIP_ICE_BATCH_DELAYS_MS` | [50, 250, 1000, 2000] | Gossip 信令合併 ICE candidate 時，同一組依已送則數的等候時間 |
 | `GOSSIP_ICE_BATCH_MESSAGES_MAX` | 4 | 每組（對象＋ICE ufrag）至多送出的合併訊息則數；組被淘汰後同一 ufrag 另成新組重新計數，取不到 ufrag 時依送出描述的次數分組 |
 | `GOSSIP_ICE_CANDIDATES_PER_MESSAGE_MAX` | 16 | 一則合併訊息的 candidate 筆數上限 |
