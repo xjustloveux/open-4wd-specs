@@ -131,7 +131,8 @@ type RoomCloseEvent = SignedPayload<{
   reason: "match-over" | "host-left" | "expired";
 }>;
 // signaling 使用 /open4wd/<chainId>/signaling/v1/<canonical-scope> 獨立動態 topic，
-// payload = { type:'signal-v1', scope, target, message }；topic 與 payload scope 必須相同
+// offer／answer：payload = { type:'signal-v1', scope, target, message }
+// ICE candidate：payload = { type:'signal-candidates-v1', scope, target, candidates }；topic 與 payload scope 必須相同
 ```
 
 `signalingEndpoint` 是房主目前可用的 WSS signaling 端點候選；沒有可公告端點時為 `null`。
@@ -207,7 +208,7 @@ class TopicSubscriber {
         const verified = verifyP2PMessageAuthenticity(signed, this.knownPeers);
         if (!verified.ok) return; // signer / timestamp / nonce shape / signature
         if (nonceRegistry.has(source, signed.nonce)) return;
-        if (!rateLimiter.shouldAccept(source, topic)) return; // 同 source 跨 topic 聚合
+        if (!rateLimiter.shouldAccept(source, topic)) return; // rooms 與 signaling 各自計次
         if (!nonceRegistry.commit(source, signed.nonce, signed.timestamp))
           return;
         handler(signed);
@@ -344,7 +345,7 @@ generation 排序；不抓主 repo 文字檔、不讀內建預設、不做失敗
 
 ## 9. Topic Rate Limit
 
-每 authenticated source **跨所有 topic 合計**每 60s 上限 30 則（`TOPIC_RATE_*`，[network.md §10](../程式參數/network.md#10-networkpeer-discovery節點發現)），逾額丟棄（防 gossip flooding）。counter map 硬上限 `4,096`；窗口過期時清理，滿載時淘汰最久未活動來源，不允許無界 signer churn：
+每 authenticated source 每 60s 的上限分兩類各自計次：rooms topic 30 則、所有 signaling scope 合計 210 則（`TOPIC_RATE_*`、`SIGNALING_TOPIC_RATE_MAX_PER_WINDOW`，[network.md §10](../程式參數/network.md#10-networkpeer-discovery節點發現)），逾額丟棄（防 gossip flooding）。兩類各一份 counter map，硬上限 `4,096`；窗口過期時清理，滿載時淘汰最久未活動來源，不允許無界 signer churn：
 
 ```typescript
 class TopicRateLimiter {
@@ -355,7 +356,7 @@ class TopicRateLimiter {
   private readonly WINDOW_MS = TOPIC_RATE_WINDOW_MS; // 60_000，network.md §10
   private readonly MAX_PER_WINDOW = TOPIC_RATE_MAX_PER_WINDOW; // 30，network.md §10
   shouldAccept(peerId: PeerId, topic: Topic): boolean {
-    void topic; // 配額刻意跨 topic 聚合
+    void topic; // rooms 與 signaling 各持有一個 limiter
     const now = Date.now();
     const c = this.counters.get(peerId);
     if (!c || now - c.windowStart > this.WINDOW_MS) {
@@ -371,7 +372,11 @@ class TopicRateLimiter {
 }
 ```
 
-限流只接受「authenticated GossipSub source = envelope signer」且驗簽成功的來源，並固定放在 nonce commit 前；同一來源跨 topic 共用 30/60s 配額，不能靠換 topic 繞過。Replay state 採每來源 64 nonce、最多 4096 來源，容量滿時 LRU 淘汰最久未活動來源，避免 Sybil 共享容量鎖死正常節點。raw message `65,536 bytes` 上限仍在 dag-cbor decode 前執行。另有不隨 source LRU 淘汰的 **global fixed-window** raw bytes／message 與 signature verification token 上限；因此攻擊者輪換大量 PeerId 仍無法重置整體 CPU／ 記憶體預算。
+限流以 authenticated GossipSub source 計次，固定放在大小檢查之後、解碼與驗章之前，寄給其他節點的信令同樣計入；同一類別內換 topic 或 scope 共用同一份配額。Replay state 只收錄驗章通過並交給本機的訊息，採每來源 64 nonce、最多 4096 來源，容量滿時 LRU 淘汰最久未活動來源，避免 Sybil 共享容量鎖死正常節點。raw message `65,536 bytes` 上限仍在 dag-cbor decode 前執行。另有不隨 source LRU 淘汰的 **global fixed-window** raw bytes／message 與 signature verification token 上限；因此攻擊者輪換大量 PeerId 仍無法重置整體 CPU／ 記憶體預算。
+
+signaling 額度的推導：一房至多 8 人，每通單側取 1 則描述加 4 則合併 candidate，同一窗內涵蓋 6 輪對全房的撥號，7 × 5 × 6 = 210。
+
+走 GossipSub 的信令把 ICE candidate 合併送出：依「對象＋ICE ufrag」分組，組內第一筆到達後依已送則數等候 50、250、1000、2000 ms 再送，每組至多 4 則；每則至多 16 筆、candidate 字串合計至多 32 KiB，超過時分則。ufrag 取自 `usernameFragment`，缺少時讀 candidate 字串的 `ufrag` 欄位，兩者皆無時依本 session 送出描述的次數分組；送出新的描述不影響已建立的組。offer／answer 立即送出，同一對象的 candidate 在進行中的描述發布完成後才送。每個 session 至多保留 128 組，滿載時淘汰最早一組已送完且沒有待送 candidate 的；session 關閉時全部捨棄。收端對整則訊息驗章一次，逐筆依單筆格式檢查後交出。
 
 ## 10. 觀察接點（給其他模組）
 

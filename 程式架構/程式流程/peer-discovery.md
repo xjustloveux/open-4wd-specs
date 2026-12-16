@@ -216,7 +216,7 @@ graph TB
     Root[open4wd/]
 
     Root --> Rooms[rooms/v1<br/>RoomAnnounce／RoomClose<br/>RoomPresence／PresenceLeft]
-    Root --> Signal[signaling/v1/&lt;canonical-scope&gt;<br/>signed signal-v1]
+    Root --> Signal[signaling/v1/&lt;canonical-scope&gt;<br/>signed signal-v1<br/>signal-candidates-v1]
 
     classDef consensus fill:#fdf3df,stroke:#c08a2d,stroke-width:1.4px,color:#3d2c0d;
     classDef chain fill:#e7eefb,stroke:#3f6bb0,stroke-width:1.4px,color:#152848;

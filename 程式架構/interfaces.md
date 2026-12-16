@@ -67,6 +67,8 @@ export type SignalMessage =
   // 握手 3 型；傳輸 envelope 見 signaling-service.md §2 signed signal-v1
   | { type: "sdp-offer"; sdp: string }
   | { type: "sdp-answer"; sdp: string }
+  // answer 的 SDP 帶標明所回應 offer 的專案屬性行，撥號端去掉後交給瀏覽器
+  // candidate 由送出端轉成只含四個欄位的普通物件；空字串的收集結束通知不送
   | { type: "ice-candidate"; candidate: RTCIceCandidateInit };
 
 export type Unsubscribe = () => void;

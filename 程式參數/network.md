@@ -185,9 +185,15 @@ slug: null
 | `ROOM_REANNOUNCE_INTERVAL_MS`        | 30_000     | 公開房公告／presence 名目刷新間隔；timer 只負責喚醒           |
 | `ROOM_PRESENCE_LEASE_TTL_MS`         | 120_000    | 公告 lease；涵蓋一分鐘級背景節流的一次漏拍與網路延遲          |
 | `ROOM_TTL_MAX_MS`                    | 120_000    | 接收端自報 TTL 生效上限，等於公告 lease                       |
-| `TOPIC_RATE_WINDOW_MS`               | 60_000     | 每 authenticated source 跨所有 topic 共用的訊息限速窗（初估） |
-| `TOPIC_RATE_MAX_PER_WINDOW`          | 30         | source 跨 topic 窗內合計上限、逾額丟棄（初估）                |
-| `TOPIC_RATE_COUNTERS_MAX`            | 4096       | source counter map 硬上限；滿載時淘汰最久未活動來源           |
+| `TOPIC_RATE_WINDOW_MS`               | 60_000     | 每 authenticated source 的訊息限速窗；rooms 與 signaling 各自計次（初估） |
+| `TOPIC_RATE_MAX_PER_WINDOW`          | 30         | rooms topic 每來源窗內上限、逾額丟棄（初估）                |
+| `SIGNALING_TOPIC_RATE_MAX_PER_WINDOW` | 210 | 所有 signaling scope 每來源窗內合計上限；7 位對手 × 每通單側至多 5 則 × 6 輪撥號（初估） |
+| `GOSSIP_ICE_BATCH_DELAYS_MS` | [50, 250, 1000, 2000] | Gossip 信令合併 ICE candidate 時，同一組依已送則數的等候時間 |
+| `GOSSIP_ICE_BATCH_MESSAGES_MAX` | 4 | 每組（對象＋ICE ufrag）至多送出的合併訊息則數；組被淘汰後同一 ufrag 另成新組重新計數，取不到 ufrag 時依送出描述的次數分組 |
+| `GOSSIP_ICE_CANDIDATES_PER_MESSAGE_MAX` | 16 | 一則合併訊息的 candidate 筆數上限 |
+| `GOSSIP_ICE_BATCH_BYTES_MAX` | 32_768 | 一則合併訊息的 candidate 字串位元組合計上限 |
+| `GOSSIP_ICE_BATCH_GROUPS_MAX` | 128 | 每個 signaling session 保留的合併分組上限 |
+| `TOPIC_RATE_COUNTERS_MAX`            | 4096       | rooms 與 signaling 各一份 source counter map 的硬上限；滿載時淘汰最久未活動來源 |
 | `GOSSIP_SOURCE_STATES_MAX`           | 4096       | per-source replay registry 狀態硬上限；LRU 淘汰               |
 | `GOSSIP_NONCES_PER_SOURCE_MAX`       | 64         | 單一 authenticated source 的 replay nonce 上限                |
 | `GOSSIP_MESSAGE_MAX_BYTES`           | 65_536     | dag-cbor decode 前的單訊息 64 KiB 上限                        |

@@ -18,6 +18,17 @@ slug: null
 ## 1. 角色定位
 
 signaling 只負責 **WebRTC 握手中介**（交換 SDP / ICE candidate）；連線建立後雙方直接 P2P。
+送出端把瀏覽器的 ICE candidate 轉成只含 `candidate`、`sdpMid`、`sdpMLineIndex`、`usernameFragment` 的
+普通物件，空字串的收集結束通知不送。
+
+同一對 peer 可能先後有兩通撥號，兩端以 ICE ufrag 辨識訊息屬於哪一通：
+
+- 受話端在 answer 的 SDP session 層級加上 `a=x-open4wd-offer-ufrag:<ufrag>`，標明它回應的 offer；offer 有幾個
+  合乎 ICE 格式（4 至 256 個 ice-char）的 ufrag 就寫幾行，至多 16 行。這一行在簽章範圍內，signaling 訊息格式與 server 不變。
+- 撥號端只採用第一則標記全部屬於本機 offer 的 answer，去掉標記行後交給瀏覽器；其他 answer 略過。
+- 收端略過 ufrag 不屬於目前遠端描述的 candidate；單筆 candidate 加入失敗時只捨棄該筆。
+
+握手以失敗結束時，錯誤訊息附上信令送出失敗的則數與第一則原因、遠端 candidate 加入失敗與略過的 answer 則數。
 每個 client session 必須綁 canonical scope：`room:<小寫 UUID v4 RoomId>` 或
 `match:<64 位小寫十六進位 matchId>`。Gossip scope 與 WSS rendezvous 必須同時開始：建房端只在
 依玩家順序第一個可註冊的 WSS 維持 room scope，並發布已簽章 Gossip room announcement；加入端則
@@ -29,7 +40,7 @@ signaling 只負責 **WebRTC 握手中介**（交換 SDP / ICE candidate）；�
 Gossip signaling 能力開關；兩者都須由已驗簽的 `RoomAnnouncement` 取得，且不等同握手成功。
 
 冷啟動傳送只可選「最後已驗入站 transport」，或精確 WSS roster 確實包含目標的 WSS；兩者皆無時
-走已開啟的 Gossip。第一個有效入站路徑對該 peer sticky，跨 transport 以 signed nonce 去重。
+走已開啟的 Gossip。第一個有效入站路徑對該 peer sticky，跨 transport 以 signed nonce 去重，GossipSub 合併訊息內的每筆 candidate 以「訊息 nonce:序號」辨識。
 **配對不經 signaling**，仍由 GossipSub matchmaking 負責。
 
 ## 2. 訊息協議
