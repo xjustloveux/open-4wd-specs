@@ -71,6 +71,7 @@ interface SignedSignalWire {
 |---|---|---|
 | `register` | client→server（連上第一則）| `{ peerId, proof }`，登記後回 `room-state`（現有成員）並廣播 `peer-joined`。**register 簽章**：`proof = { timestamp, nonce, signatureHex }`＝身分私鑰對 `signingDigest({type:'signaling-register', peerId, room, timestamp, nonce})` 的簽章（實作即權威 `src/signaling-service/register-auth.ts`）；server 驗簽章＋時戳窗（±30s）＋`(peerId, nonce)` 短窗去重、無效即拒（`verifyRegisterProof` 由 main client 與 signaling provider 的 vendored protocol core 共用）。簽章綁 room，跨房重放無效 |
 | `signal-v1` | signer→target | 端對端簽章 envelope；server 驗 canonical scope、target、時戳、nonce replay 與簽章後才 1:1 轉發，不保存 SDP／ICE |
+| `signal-v1` 的 `room-record` 訊息 | signer→target | `{ type: 'room-record', record: { payload, timestamp, signer, nonce, signature } }`：送出者本人簽署的房間頻道紀錄（公告、租約、敲門、離開、關房）。`nonce`（16 bytes）與 `signature`（64 bytes）為正規、不補位的 base64url，整則 JSON 上限 `ROOM_RECORD_MAX_BYTES`（16 KiB）。紀錄的 `signer` 等於封套的 `signer`、`payload.roomId` 等於 `room:` scope 的房號；server 與收端以同一支 `decodeSignedSignalWire` 檢核。server 把 target 等於送出者本人的訊息轉回給送出者，client 以此確認連線可用。收件者與收端寫入規則見 [peer-discovery.md §6](peer-discovery.md#6-房間發現-api) |
 | `join-request` / `join-as-spectator` | — | 正式許可與密碼裁決走房主 P2P DataChannel；signaling provider contract 只涵蓋連線發現與轉送 |
 | `room-state` / `peer-joined` / `peer-left` / `error` | server→client | 房間成員快照 / 進出廣播 / 錯誤。`signal-v1` 未轉發時 `error` 的 payload 帶該則的 `nonceHex`：目標不在房域為 `target-not-found`、已見 nonce 表達到上限為 `relay-full`；未轉發的 nonce 不記入已見表，送出端以 `nonceHex` 對應該則並經 Gossip 補送一次。**`peers` 含本機並保留註冊順序、首項即房主**＝room-control 安全相依——client 對外 presence 與「找到房間」判定須排除本機；joiner 再據過濾後首個 peer 決定房主身分與撥號驗證（`acceptRoomLink` 只接受該 peer 的 offer 防冒充），伺服器必須保序。觀戰來源不由 signaling 指定；已驗 RoomSession 以固定 participant roster 與此在線快照本地選出 `{ peerId, sourceEpoch }`（[spectator.md §2](spectator.md)）|
 | `leave` / close | — | 移除 peer、廣播 `peer-left`；`leave` 處理完**以 close code `left` 關閉該連線**（缺此步＝liveness 與 register 期限都掃不到的殭屍連線）|
@@ -135,7 +136,7 @@ active session 設為 `null`，重跑同一份已設定的 provider chain，再�
 ## 5. Rate Limit
 
 - **連線級**：每 IP 每分鐘 60 次（`RATE_LIMIT_PER_MIN` 預設），逾額回 429（client 不解讀 429、非 ok 一律視為拒收）。client IP＝socket remote address；`TRUST_PROXY` **預設關閉**——無條件採信轉發標頭 ＝ 任何人可偽造繞過限流，僅在代理確定會覆寫標頭時開啟。
-- **訊息級**：已註冊連線每分鐘 `MESSAGE_RATE_LIMIT_PER_MIN = 1,200` 則（轉發 1:1 無放大、此限只擋線速灌流；64 人房開賽 full-mesh 握手突發約 750 則故取寬裕值），逾額**靜默丟棄不斷線**。
+- **訊息級**：已註冊連線每分鐘 `MESSAGE_RATE_LIMIT_PER_MIN = 1,200` 則（轉發 1:1 無放大、此限只擋線速灌流；64 人房開賽 full-mesh 握手突發約 750 則故取寬裕值；client 的房間頻道紀錄送出上限 `ROOM_RECORD_RELAY_MAX_PER_WINDOW` 為本值的一半），逾額**靜默丟棄不斷線**。
 - **傳輸層**：ws `maxPayload` 256 KiB（＝ 協定單訊息上限同值；超限由 ws 以 1009 關閉，早於任何緩衝放大）。
 - **儲存**：Node 使用有界行程內計數；Worker 的 per-connection 訊息固定窗保存在 hibernation
   attachment，跨 isolate 喚醒仍延續。opaque IP／Peer admission／TURN bucket、replay nonce 與房間

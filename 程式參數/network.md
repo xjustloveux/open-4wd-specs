@@ -157,6 +157,16 @@ slug: null
 | `RETRY_BACKOFF_MS`              | [1000, 2000, 4000] |                                                                                                                                             |
 | `ROOM_RECONNECT_BACKOFF_MS`     | [1000, 2000, 4000, 8000, 16000, 30000]| 房間在線狀態留在 Gossip 期間，signaling 重新連線的等候級數。每次重試失敗進到下一級，超過級數時沿用最後一級；每次斷線從第一級算起；頁面重新可見時立即重試 |
 | `ROOM_RECONNECT_JITTER_RATIO`   | 0.5                | 重新連線等候的抖動比例。實際等候＝該級 ×（1 − 比例 × 亂數），亂數限制在 [0, 1]，等候落在該級的一半到該級之間 |
+| `ROOM_RECORD_MAX_BYTES` | 16_384 | `room-record` 紀錄的 JSON UTF-8 上限；各欄位取上限的最大公告為 9,450 bytes |
+| `SIGNALING_MESSAGES_PER_MINUTE_PER_CONNECTION` | 1_200 | client 推導送出額度用的伺服器訊息額度；等於 `MESSAGE_RATE_LIMIT_PER_MIN` |
+| `ROOM_RECORD_RELAY_WINDOW_MS` | 60_000 | 房間頻道紀錄送出額度的計數窗 |
+| `ROOM_RECORD_RELAY_MAX_PER_WINDOW` | 600 | 每條 signaling 連線每窗的房間頻道紀錄送出總額度；伺服器額度的一半 |
+| `ROOM_RECORD_PERIODIC_MAX_PER_WINDOW` | 480 | 總額度中給新簽紀錄與可用確認的週期額度；等於總額度減補送額度 |
+| `ROOM_RECORD_CATCH_UP_MAX_PER_WINDOW` | 120 | 總額度中給補送的額度；容得下一次重新接上補送 63 個節點，再加 57 個新收件者 |
+| `RECORD_CHANNEL_PROBE_INTERVAL_MS` | 5_000 | signaling 可用確認的最短間隔 |
+| `RECORD_CHANNEL_PROBE_TIMEOUT_MS` | 5_000 | 可用確認未轉回而判定不可用的時間 |
+| `HOST_ABSENCE_CHANNEL_MIN_MS` | 120_000 | 送達管道中斷過時，判定房主缺席前，自最後一次收到房主公告起須累計可用的時間；等於 `ROOM_PRESENCE_LEASE_TTL_MS` |
+| `HOST_ABSENCE_CHANNEL_STABLE_MS` | 30_000 | 同一判定中，目前這一段須已連續可用的時間；等於重公告間隔 |
 
 **伺服器端常數（`open-4wd-signaling` repo）**——單一權威在本表；repo 規格檔（[部署資訊/open-4wd-signaling.md §3](../部署資訊/open-4wd-signaling.md)）的 env 表引用之。下表前四個具名常數加上本節 client 表的 `TURN_TOKEN_TTL_SEC`，由 signaling `pnpm check:constants` 透過 `O4_SPECS_DIR` 或 sibling workspace 比對；值 drift hard fail。`MAX_PEERS` 另由 signaling `protocol-limits` 與 client parser 做協定同值檢查，其他列不納入 owner gate：
 
@@ -180,6 +190,8 @@ slug: null
 | 常數                                 | 值         | 說明                                                          |
 | ------------------------------------ | ---------- | ------------------------------------------------------------- |
 | `BOOTSTRAP_DIAL_TIMEOUT_MS`          | 15_000     |                                                               |
+| `ROOM_PENDING_LEASE_WAIT_MS` | 30_000 | 先於公告到達的成員租約暫存時間；等於重公告間隔 |
+| `ROOM_PENDING_LEASES_MAX` | 64 | 每間房暫存租約的筆數上限；只暫存本機開啟中的房間，超過時捨棄該房最早收到的一筆 |
 | `DIRECT_LOSS_REDIAL_BASE_MS`         | 1_000      | 直接連線全失後重撥的第一級間隔；逐級倍增，等候取該級的一半到全額之間的亂數 |
 | `DIRECT_LOSS_REDIAL_MAX_MS`          | 16_000     | 重撥間隔上限                                                  |
 | `DIRECT_LOSS_STABLE_MS`              | 16_000     | 接上的連線持續多久才算恢復、退避歸零；等於重撥間隔上限        |

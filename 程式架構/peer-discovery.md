@@ -128,7 +128,7 @@ type RoomAnnouncement = SignedPayload<{
 type RoomCloseEvent = SignedPayload<{
   type: "room-close";
   roomId: RoomId;
-  reason: "match-over" | "host-left" | "expired";
+  reason: "race-over" | "host-left" | "room-closed" | "expired"; // host-left＝房主卸任、依名冊接手；room-closed＝沒有其他參賽者、房間關閉
 }>;
 // signaling 使用 /open4wd/<chainId>/signaling/v1/<canonical-scope> 獨立動態 topic，
 // offer／answer：payload = { type:'signal-v1', scope, target, message }
@@ -280,6 +280,25 @@ burst。明示 close 仍立即發布 `room-close`／`room-presence-left` 並解�
 該房主世代當前有效的簽章公告與指定成員未到期的簽章租約，供 host 在入房時經 room link 轉送。
 收件端以 `TopicSubscriber.verifyRelayed` 檢核轉送的紀錄：topic、格式、大小上限、簽章與時戳
 容許範圍，通過後走與 GossipSub 收訊相同的寫入；轉送的收訊額度由 room link 的 quota 承擔。
+
+本機簽署的 rooms topic 紀錄在發布之外，同時以 signaling 的 `room-record` 訊息定向送達 signaling 房域名單上的節點：
+
+- **收件者**：公告與關房送給名單上所有節點，名冊成員在前；租約、敲門與離開送給紀錄所寫的房主，本機是參賽者時
+  也送給其他參賽者。參賽者取自本機持有的房間狀態、確認房主狀態記下的斷線前參賽者與已採用的繼任名冊三者的聯集。
+  節點加入名單、參賽者變動而新增收件者，以及本機 signaling 重新接上時，補送本機最近一則紀錄。
+- **送出額度**：每條 signaling 連線每 60 秒的總額度為 `ROOM_RECORD_RELAY_MAX_PER_WINDOW`（600）則，分成互不借用的
+  兩份：新簽的紀錄與可用確認用 `ROOM_RECORD_PERIODIC_MAX_PER_WINDOW`（480），補送用
+  `ROOM_RECORD_CATCH_UP_MAX_PER_WINDOW`（120）。額度用盡時記下未送到的收件者，計數窗期滿後以同一份額度補送最近
+  一則紀錄。
+- **收端**：`TopicSubscriber.admitDirect` 以 rooms topic 的同一套檢核（簽署者等於送出者、每位簽署者的額度、格式、大小、
+  時戳窗、簽章與 nonce 去重）通過後寫入發現表。房間的判定一律以紀錄的簽章與到期時間為憑，signaling 名單只決定收件者。
+- **先於公告到達的租約**：寫給發現表沒有紀錄的房主世代的租約暫存至多 `ROOM_PENDING_LEASE_WAIT_MS`（30 秒），只收本機
+  開啟中的房間，每間房 `ROOM_PENDING_LEASES_MAX`（64）筆，每位成員保留最新一筆；該房主世代的公告寫入後依序套用。
+- **接手公告的順位檢查**：名冊上排在簽署者之前的其他成員都沒有寫給前任的未到期租約時才接受；發現表擁有者本人的租約
+  不列入這項檢查。
+
+joiner 在發現表有這間房、而且 rooms topic 有遠端訂閱者時，由 Gossip 承擔會合，入房不等候 signaling，開啟後在背景
+連上 signaling 並加入房域；其他情況入房時先連上 signaling。
 
 房主每次重新公告都從當前 Room snapshot 投影 player count、state 與 participant displayRating 中位數；不得重播建房時的靜態值。`visibility`／`quickMatchEnabled` 為明確政策，`participantPasswordRequired` 只代表 admission 保護狀態。Quick Match 只能把廣告當預篩，真正容量與政策由 host admission 原子重驗（[D-20260802-08](../decisions/D-20260802-08-Quick-Match加入既有公開房.md)）。
 
