@@ -15900,6 +15900,10 @@
     },
     {
       "from": "程式架構/peer-discovery.md",
+      "to": "程式架構/pwa-offline.md"
+    },
+    {
+      "from": "程式架構/peer-discovery.md",
       "to": "程式架構/reputation.md"
     },
     {

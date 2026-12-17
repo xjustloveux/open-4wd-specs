@@ -285,37 +285,42 @@ burst。明示 close 仍立即發布 `room-close`／`room-presence-left` 並解�
 
 ## 7. NAT 穿透：Circuit Relay v2
 
-libp2p 先使用 direct／STUN；當 `connection:close` 顯示目前連線全失，或冷啟動經過
-`BOOTSTRAP_DIAL_TIMEOUT_MS = 15_000` 後仍為零連線時，client 才逐一使用
-玩家當次 snapshot 明示選取的 `relay` 候選建立 `<relay multiaddr>/p2p-circuit` reservation。
-adapter 的 `reserveRelay()` Promise 完成才代表 v2 reservation 成立；第一次由
-`transportManager.listen(...)` 建立 circuit listener，後續以同一 `Listener.listen(...)`
-重用；單純 dial 成功不能算 reservation 成功。多個 recovery 共用單一航班；每個 libp2p
-generation 也只建立一個 circuit listener，第一個 relay 失敗後以同一 listener 嘗試
-下一個，避免失敗 listener 累積。冷啟動只排一個 15 秒觀察 timer，不會在啟動時預撥
-所有 relay：
+libp2p 先使用 direct／STUN。線上世代的連線數歸零時，client 保留節點與已建立的房間、比賽連線，由重撥協調器恢復：
+
+1. 立即依序撥號到本世代選定的 bootstrap；撥完連線數為零時，再逐一對玩家當次 snapshot 明示選取的 `relay`
+   候選建立 `<relay multiaddr>/p2p-circuit` reservation。
+2. 這一輪沒有恢復時，等候後重複整輪：間隔由 1 秒倍增至上限 16 秒，每次取該級的一半到全額之間的亂數。
+3. 接上連線時停止重撥；連線持續 16 秒（`DIRECT_LOSS_STABLE_MS`）才算恢復，這段中斷結束、退避歸零。
+   未滿 16 秒又斷線時沿用同一段中斷的退避次數與回報計時。中斷期間 `AppRuntime.networkInterrupted`
+   為 true，橫幅顯示正在重新連線。
+4. 中斷滿 60 秒時回報一次節點無法使用；那一刻有未滿 16 秒的連線時，等這條連線斷線才回報，撐滿則不回報。
+   回報後照常重撥。沒有進行中的活動時關閉線上世代、回到本機模式；房間、快速配對、
+   建房、入房或比賽（含賽後結算）進行中時每 2 秒重看一次，結束後才關閉；期間恢復連線即撤銷。
+
+裝置實體離線依 [pwa-offline.md](pwa-offline.md) 的離線流程處理。冷啟動經過 `BOOTSTRAP_DIAL_TIMEOUT_MS = 15_000`
+後為零連線，且選定了任一 bootstrap 或 relay 時，同樣啟動重撥協調器；兩者都沒有選定時不做這項檢查，世代維持線上。
+啟動時不預撥 relay。
 
 ```typescript
-const recoverRelay = makeRelayRecoveryOnDirectLoss({
-  node: makeExplicitRelayReservationNode(node),
+const directLoss = makeDirectLossRecovery({
+  node,
+  bootstrapAddrs: selectedNetworkServices.bootstrap,
   relayAddrs: selectedNetworkServices.relay,
   isCurrent: () => generation === activeGeneration,
+  onInterruptedChange: setNetworkInterrupted,
   onUnavailable: reportTransportUnavailable,
 });
-let inFlightRelayRecovery: Promise<void> | null = null;
-const runRelayRecovery = () => {
-  inFlightRelayRecovery = recoverRelay();
-};
-node.addEventListener("connection:close", runRelayRecovery);
-let coldRecoveryTimer: ReturnType<typeof setTimeout> | null = null;
-if (selectedNetworkServices.relay.length > 0) {
-  coldRecoveryTimer = setTimeout(runRelayRecovery, BOOTSTRAP_DIAL_TIMEOUT_MS);
-}
-// generation teardown：先 clear timer、停止 transport 以中止 listen，再等待 in-flight recovery 收斂。
-if (coldRecoveryTimer !== null) clearTimeout(coldRecoveryTimer);
-await shutdownTransport();
-await inFlightRelayRecovery?.catch(() => undefined);
+node.addEventListener("connection:open", () => directLoss.onConnectionChange());
+node.addEventListener("connection:close", () => directLoss.onConnectionChange());
+// generation teardown：中止進行中的撥號並停止 transport，等這一輪結束。
 ```
+
+adapter 的 `reserveRelay()` Promise 完成才代表 v2 reservation 成立；第一次由
+`transportManager.listen(...)` 建立 circuit listener，後續以同一 `Listener.listen(...)`
+重用；單純 dial 成功不能算 reservation 成功。同一時間最多一輪重撥在進行，每個 libp2p
+generation 也只建立一個 circuit listener，第一個 relay 失敗後以同一 listener 嘗試下一個。
+
+連線監看每 10 秒對每條連線送一次 ping，單次逾時固定為 15 秒（`CONNECTION_MONITOR_PING_TIMEOUT_MS`，同時設為最短值與最長值），逾時即關閉該連線；瀏覽器與治理簽署工具使用同一份設定。
 
 community registry listing 只是 unauthenticated discovery 輸入，**永遠不能**自行授予 relay
 能力；relay 必須來自玩家手動設定、已接受 session invite，或玩家明示選取的 registry entry。

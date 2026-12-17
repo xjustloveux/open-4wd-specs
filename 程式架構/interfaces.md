@@ -834,6 +834,7 @@ interface AppRuntime {
   readonly ledgerRebase: Signal<AppLedgerRebaseState>;
   readonly roomAwaitingLedgerSync?: Signal<boolean>; // 建房、入房或按準備正在等候首次帳本同步；省略時視為沒有在等候
   readonly networkServicesPendingApply?: Signal<boolean>; // 網路服務設定等離開房間、配對或比賽後套用；省略時視為沒有待套用的變更
+  readonly networkInterrupted?: Signal<boolean>; // 與節點的連線中斷中：自連線數歸零起，到接上的連線持續 16 秒為止；省略時視為沒有中斷
   reconnect(): Promise<boolean>;
   cancelAdmissionWork(): Promise<void>;
   takeOverLedger(options?: { readonly confirmed?: boolean }): Promise<LedgerTakeOverOutcome>; // 「在這裡使用」：先請持有帳本的分頁釋放、逾時才取走，再重新連線；持有的分頁正在比賽或房間中而請求未經確認（confirmed 不為 true）時，它回覆忙碌、不釋放，這裡也不取走；confirmed 為 true 時持有的分頁一律釋放；等待中另一個交接方先取得並廣播已持有、列出這次請求時放棄、不取走；啟動進行中時等它結束（pwa-offline.md）

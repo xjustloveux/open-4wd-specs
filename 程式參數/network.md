@@ -180,6 +180,12 @@ slug: null
 | 常數                                 | 值         | 說明                                                          |
 | ------------------------------------ | ---------- | ------------------------------------------------------------- |
 | `BOOTSTRAP_DIAL_TIMEOUT_MS`          | 15_000     |                                                               |
+| `DIRECT_LOSS_REDIAL_BASE_MS`         | 1_000      | 直接連線全失後重撥的第一級間隔；逐級倍增，等候取該級的一半到全額之間的亂數 |
+| `DIRECT_LOSS_REDIAL_MAX_MS`          | 16_000     | 重撥間隔上限                                                  |
+| `DIRECT_LOSS_STABLE_MS`              | 16_000     | 接上的連線持續多久才算恢復、退避歸零；等於重撥間隔上限        |
+| `DIRECT_LOSS_UNAVAILABLE_AFTER_MS`   | 60_000     | 自這段中斷開始起算，持續中斷時回報一次節點無法使用            |
+| `TRANSPORT_LOSS_RECHECK_MS`          | 2_000      | 回報時有進行中的活動，重看是否結束的間隔；比賽結束時立即重看  |
+| `CONNECTION_MONITOR_PING_TIMEOUT_MS` | 15_000     | 連線監看單次 ping 的固定逾時；間隔 10 秒                      |
 | `DHT_QUERY_TIMEOUT_MS`               | 10_000     |                                                               |
 | `DHT_QUERY_SELF_INTERVAL_MS`         | 600_000    | kad-dht `querySelfInterval`；10 分鐘                          |
 | `ROOM_REANNOUNCE_INTERVAL_MS`        | 30_000     | 公開房公告／presence 名目刷新間隔；timer 只負責喚醒           |
