@@ -132,7 +132,7 @@ locale-aware stack 前；未提供角色、缺 glyph或載入失敗時沿 stack 
 
 - runtime 先驗證整份 profile：`version` 正整數；Toon 階數 2–5；outline strength 0–5、thickness 0–4；ambient／key／rim intensity 0–4；顏色只收 `#RGB／#RRGGBB／#RRGGBBAA`；霧距非負且 far 大於 near；`stage` 的 `groundColor`、`surfaceColor`、`raisedColor`、`metalColor`、`accentColor`、`markerColor` 亦套相同顏色驗證。任何不合法值都整份換成 immutable `DEFAULT_RENDER_PROFILE`（PBR），不可留下半套狀態。
 - profile 僅套在 `vehicle-showcase` 與 `race`；`assembly`／ 改裝編輯器固定 default 中性 PBR。主題切換直接替換材質 view、場景 profile 與 post-processing，重用原 scene、GLB cache 與 assembled vehicle，不重抓資產。
-- `race` arena 另以本機程序 `RoomEnvironment → PMREM` 建立中性 image-based lighting，作為高金屬度 PBR 場地與車輛的最低可讀性基準。它只補環境反射，不改寫作者的 base color／metalness／roughness／貼圖，也不取代 profile 的 key／ambient／rim、霧或背景；換場景與 viewport 銷毀必須釋放 PMREM render target。建立失敗時保留既有燈光 fallback，不得阻斷比賽。
+- `race` arena 另以本機程序 `RoomEnvironment → PMREM` 建立中性 image-based lighting，作為高金屬度 PBR 場地與車輛的最低可讀性基準。它只補環境反射，不改寫作者的 base color／metalness／roughness／貼圖，也不取代 profile 的 key／ambient／rim、霧或背景；同一個 renderer 上連續的 `race` 場景沿用同一份環境，renderer 更換、WebGL context 還原、轉為非 `race` 場景與 viewport 銷毀必須釋放 PMREM render target。建立失敗時保留既有燈光 fallback，不得阻斷比賽。
 - OutlinePass 是可選增強；初始化或 render 失敗即永久降級該 pipeline 為 `renderer.render`，保留 PBR／Toon 主材質。
 - `renderProfile` 不可進 gameplay、CID、loadout hash、簽章或版本六欄位協商。它只影響畫面與縮圖 key；縮圖 key 為 `canonicalVisualLoadoutHash:themeId:renderProfile.version:preset`。
 
