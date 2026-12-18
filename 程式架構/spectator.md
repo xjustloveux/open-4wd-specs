@@ -55,6 +55,8 @@ async function joinAsSpectator(roomId: RoomId, deps: SpectatorJoinDeps): Promise
 
 **發話方消歧**：room-control link 仍由房主主動撥；spectator-stream 則由觀戰者主動撥 elected participant source。觀戰 link＝一條 WebRTC 連線＋單一 `'spectator'` DataChannel；資料面由 source 下行，觀戰端只上行 exact-schema `mode-select`（`replay | fallback`）能力／修復協商，絕不送 race input。實作見 `src/room-runtime/spectator-link.ts`（`dialSpectatorChannel` initiator／`acceptSpectatorChannel` responder）。每位 participant 都保有 broadcaster/server；只有 host assignment 指到自己、且收到已 admission spectator 撥入者才實際送流。
 
+**早到的訊息與關閉**：`'spectator'` 通道套用與 room link 相同的規則（[room-runtime.md §3](room-runtime.md)）：交出之前的暫存收件、第一個 `onMessage` 註冊之前的暫存與上限，以及關閉後才註冊的 `onClose`。
+
 **方向別 raw ingress admission**：source→viewer 在 UTF-8 decode 前以 canonical `{"type":"replay-checkpoint",` prefix 區分 5,657,942-byte checkpoint 上限與一般 262,144-byte 上限，並套用 120 message burst／90 s⁻¹、6,706,518 raw-byte burst／4,194,304 B s⁻¹；checkpoint 另為 1 burst／0.2 s⁻¹。viewer→source 只接受 128-byte control，另用 8 message burst／4 s⁻¹、1,024-byte burst／512 B s⁻¹。非 binary、非法 UTF-8、oversized 與 quota overflow 都先丟棄並進 `ingressStats`；連續 16 次 drop 關 link，成功分派清除連續計數。checkpoint encoder 固定上述 prefix，避免合法大包因 property order 落入一般上限。
 
 **分段傳輸**（issue 001093）：DataChannel 單訊息受 SCTP `maxMessageSize` 限制（Chromium 262,144 B），checkpoint 公版約 1.0–1.6 MB 必須切段。送端以 [network-sync §6.1](network-sync.md) 的分段框送出（上限＝min(協商值, 262,144)，協商值未知取 65,536；多段訊息先檢查 `bufferedAmount`，超量整筆不送）；收端每連線一個有界重組器：分段框先過上述 raw-byte bucket，未完成重組合計 ≤ `SPECTATOR_REASSEMBLY_MAX_BYTES_PER_PEER`（＝source raw-byte burst），5 秒逾時丟棄，亂序、重複與標頭不一致依共用規則處理。超過一般上限的訊息在首段到達時就須帶 checkpoint prefix 且 checkpoint token 足夠，否則整筆放棄、不配置重組緩衝。重組完成的完整 bytes 才進上述 message bucket、UTF-8 decode、JSON schema 與 checkpoint 簽章驗證；viewer→source 方向重組上限即 128 B，任何分段控制訊息都會被拒。

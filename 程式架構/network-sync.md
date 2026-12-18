@@ -560,6 +560,13 @@ spectator 原簽章 relay 與 HUD 見 [race-messages.md](race-messages.md)。
 
 RaceMesh 對每個 remote 維護 `(peerId, 'race-mesh', generation, status)`；初連為 `online`，每次重連窗建立新 generation 的 `reconnecting`，恢復／逾時只能 transition 自己的 generation。舊 watcher 完成不得把較新的連線改回 `online` 或 `offline`。
 
+**成形**：race 與 control 通道在建立（撥號端）或收到（受話端）時就開始暫存收件。一個對端握手完成（連線狀態轉為 `connected`）且兩通道都開啟時，立即由 RaceMesh 的收件處理接手，不等其他對端：暫存依各通道的到達順序走收件檢查，之後到達的訊息即時收件、即時計額度；沒有訂閱者的 app 與 race 訊息不交付。接手之前，任一通道到達的訊息超過 `DATA_CHANNEL_EARLY_MESSAGES_MAX`（64）則時，該對端失敗並關閉連線。`connectRoomMesh` 在全部對端都有結果後回傳，成形期間離場或失效的對端依下表處理：
+
+| 成形期間的情形 | `peers()` | 離場通知 |
+| --- | --- | --- |
+| 收到 `leave` 宣告 | 包含 | 第一個 `onPeerLeft` 註冊後交付一次 |
+| 連線轉為 `failed`／`closed`、重連窗逾時、control 結構違規達上限，或回傳時任一通道已關閉 | 不包含，連線關閉、`race-mesh` 狀態為 `offline` | 不發出 |
+
 ```typescript
 // mesh 端：pc 'disconnected'（WebRTC 暫態、常自癒）＝開 15s 重連窗（500ms 輪詢）而非即刻 forfeit
 async function tryReconnect(disconnectedPeer: PeerId): Promise<boolean> {
