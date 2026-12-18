@@ -85,7 +85,7 @@ revision 都不變。
 | 條件 | 處置 |
 |---|---|
 | 帳本沒有建議重新啟動（`behind.rebaseAdvised` 不為 true，或業務狀態不可讀） | 不處置，收起提示 |
-| 比賽（含本機賽事工作階段）或房間進行中 | 延後到下一次讀取再判斷 |
+| 比賽（含本機賽事工作階段）、房間、快速配對、建房或入房進行中 | 延後到下一次讀取再判斷 |
 | 尚未入帳的自有條目數（`countOwnUncoveredEntries`）為 0，或條目數確認得到而其中無法自動以同一事件重新送出的筆數（`countOwnUnrebuildableEntries`）為 0 | 自動：關閉線上世代、要求下一個 stack 重新啟動、重新連線；期間 `inProgress` 為 true；重新啟動後准入事件日誌依第 5 節處置指向這些條目的紀錄：事件鍵已在涵蓋依據集合內的移除，其餘以同一事件重新送出 |
 | 其餘（有無法自動重新送出的條目，或任一筆數無法確認） | 提示 `prompt: { count, blocked }`，由玩家選擇立即更新（`rebaseLedgerNow`）或稍後（`deferLedgerRebase`）；`count` 是尚未入帳的自有條目數，無法自動重新送出的筆數無法確認時為 null |
 
@@ -117,8 +117,8 @@ revision 都不變。
 清空前的 `inspectLedger` 回傳尚未入帳的自有條目數（目前世代開著的帳本的
 `countOwnUncoveredEntries`；沒有開著的帳本或讀不到時為 null）、現在可否清空與原因。不能清空的
 原因依序判斷：`unavailable`（環境沒有瀏覽器帳本儲存或為強制本機模式）、`in-progress`（已有一次
-清空在進行）、`locked`、`operation-active`（紙本備份驗證中）、`in-play`（比賽或房間進行中，清空會
-關閉線上世代）、`offline`（裝置沒有網路；看實體網路，不看 phase，啟動失敗後的本機模式可以清空）。
+清空在進行）、`locked`、`operation-active`（紙本備份驗證中）、`in-play`（比賽、房間、快速配對、
+建房或入房進行中，清空會關閉線上世代）、`offline`（裝置沒有網路；看實體網路，不看 phase，啟動失敗後的本機模式可以清空）。
 清空進行中，外殼不啟動新的線上世代。進度 `clearing`、`syncing` 同時經 `onProgress` 與
 `ledgerRebase.resetting` 發布，結束後回到 null。結果：`resynced`；`cleared`（已清空，重新連線沒有
 成功）；`rejected`；`failed` 帶失敗階段，維持本機模式、不重新連線。
@@ -142,7 +142,7 @@ revision 都不變。
 「在這裡使用」（`AppRuntime.takeOverLedger(options?)`）以交接取得持有後重新連線：先經 BroadcastChannel
 `open4wd-ledger-storage` 送出釋放請求 `{ type: 'release-request', scope, requestId, confirmed }`（`scope` 為鏈範圍，
 `requestId` 為這次請求的隨機 UUID，`confirmed` 只有值為 `true` 時才算確認），再排隊等待持有。持有同一條鏈的分頁
-在收到請求的同一個同步回呼內判定：目前世代正在比賽（含本機賽事工作階段）或房間中、而請求未經確認時，以同一個
+在收到請求的同一個同步回呼內判定：目前世代正在比賽（含本機賽事工作階段）、房間、快速配對、建房或入房中，而請求未經確認時，以同一個
 `requestId` 回覆 `{ type: 'holder-busy', scope, requestId }`，不讓出；其餘情形立即關閉線上世代，收攤完成才釋放，
 交接方隨即取得。判定與讓出在同一個回呼內完成，兩者之間不會開始比賽。格式不符的訊息一律忽略。交接方只採用
 `scope` 與 `requestId` 都相符的忙碌回覆：收到時結束等待、撤回排隊、不取走，結果為 `holder-busy`；在逾時之後才到
@@ -285,7 +285,7 @@ class OnlineStatusService {
 
 ## 4. 離線狀態 UI
 
-- **`OfflineBannerComponent`**：離線 ＝「離線模式 / 僅本地功能可用」常駐橫幅；恢復連線 ＝「連線已恢復」短暫提示後收（常駐 live region 容器內切換內容——SR 對動態插入節點播報不穩）。同一個橫幅也顯示帳本的啟動與同步狀態：由 snapshot、`ledgerStatus` 與 `ledgerRebase` 以純函式 `bannerStateOf` 導出，多個狀態同時成立時依固定優先順序取一個（高到低）：`locked` 不顯示 → 清空進度或重新啟動中（蓋過關閉世代時短暫出現的本機模式與重試鍵）→ `local-ready` 的失敗原因（`ledger-needs-resync` 附前往設定頁維護分類的連結；`ledger-held-elsewhere` 附「在這裡使用」、不提供重試；找不到來源、需要更新遊戲、來源無法驗證各有原因；`failureDetail.retryable` 為 false 時不提供重試，直接呼叫重試也不重新連線）→ `launching`／`reconnecting` 的帳本連線中與恢復中 → `online-ready` 依序為執行中需要重新同步（附連結）、恢復中、更新提示（落後原因、筆數或無法確認、立即更新與稍後；`blocked` 時停用立即更新並說明）、來源互斥、剛恢復完整連線、落後（正在追上或原因；選過稍後而仍建議更新時附立即更新鍵）、資料可能過時、同步中。來源互斥、落後（正在追上或原因）、過時與同步中是低調的標示樣式；選過稍後而附立即更新鍵的落後用警示樣式，從這個立即更新鍵開啟的確認框一律顯示筆數無法確認，不重新讀取筆數；單一來源與部分來源無法核對只放在可展開的詳細說明裡，不單獨成為橫幅。顯示原則見 [ui-frontend.md §6.1](ui-frontend.md#61-帳本同步狀態的顯示)。
+- **`OfflineBannerComponent`**：離線 ＝「離線模式 / 僅本地功能可用」常駐橫幅；恢復連線 ＝「連線已恢復」短暫提示後收（常駐 live region 容器內切換內容——SR 對動態插入節點播報不穩）。同一個橫幅也顯示帳本的啟動與同步狀態：由 snapshot、`ledgerStatus` 與 `ledgerRebase` 以純函式 `bannerStateOf` 導出，多個狀態同時成立時依固定優先順序取一個（高到低）：`locked` 不顯示 → 清空進度或重新啟動中（蓋過關閉世代時短暫出現的本機模式與重試鍵）→ `local-ready` 的失敗原因（`ledger-needs-resync` 附前往設定頁維護分類的連結；`ledger-held-elsewhere` 附「在這裡使用」、不提供重試；找不到來源、需要更新遊戲、來源無法驗證各有原因；`failureDetail.retryable` 為 false 時不提供重試，直接呼叫重試也不重新連線）→ `launching`／`reconnecting` 的帳本連線中與恢復中 → `online-ready` 依序為執行中需要重新同步（附連結）、與節點的連線中斷而正在重新連線（`networkInterrupted`，說明已建立的房間與比賽連線照常運作）、恢復中、更新提示（落後原因、筆數或無法確認、立即更新與稍後；`blocked` 時停用立即更新並說明）、來源互斥、剛恢復完整連線、落後（正在追上或原因；選過稍後而仍建議更新時附立即更新鍵）、資料可能過時、同步中。來源互斥、落後（正在追上或原因）、過時與同步中是低調的標示樣式；選過稍後而附立即更新鍵的落後用警示樣式，從這個立即更新鍵開啟的確認框一律顯示筆數無法確認，不重新讀取筆數；單一來源與部分來源無法核對只放在可展開的詳細說明裡，不單獨成為橫幅。顯示原則見 [ui-frontend.md §6.1](ui-frontend.md#61-帳本同步狀態的顯示)。
 - **`RequireOnlineDirective`（`[o4RequireOnline]`）**：離線時加 `.offline-disabled` 灰化 ＋`aria-disabled`＋**capture 相位**攔截 click（掛在元件宿主上也擋得住內層 button 發射）＋toast「離線無法使用此功能」。套在需連線的操作（配對三鈕、UGC 評分、上鏈等）。
 
 ## 5. IndexedDB（原生 `indexedDB.open`）

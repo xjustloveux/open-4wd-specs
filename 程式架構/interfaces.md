@@ -67,6 +67,8 @@ export type SignalMessage =
   // 握手 3 型；傳輸 envelope 見 signaling-service.md §2 signed signal-v1
   | { type: "sdp-offer"; sdp: string }
   | { type: "sdp-answer"; sdp: string }
+  // answer 的 SDP 帶標明所回應 offer 的專案屬性行，撥號端去掉後交給瀏覽器
+  // candidate 由送出端轉成只含四個欄位的普通物件；空字串的收集結束通知不送
   | { type: "ice-candidate"; candidate: RTCIceCandidateInit };
 
 export type Unsubscribe = () => void;
@@ -830,6 +832,9 @@ interface AppRuntime {
   readonly admissionActivity: Signal<LedgerAdmissionActivity>; // 定義見下方
   readonly ledgerStatus: Signal<AppLedgerStatus | null>; // 沒有帳本的世代為 null；變動不遞增 revision
   readonly ledgerRebase: Signal<AppLedgerRebaseState>;
+  readonly roomAwaitingLedgerSync?: Signal<boolean>; // 建房、入房或按準備正在等候首次帳本同步；省略時視為沒有在等候
+  readonly networkServicesPendingApply?: Signal<boolean>; // 網路服務設定等離開房間、配對或比賽後套用；省略時視為沒有待套用的變更
+  readonly networkInterrupted?: Signal<boolean>; // 與節點的連線中斷中：自連線數歸零起，到接上的連線持續 16 秒為止；省略時視為沒有中斷
   reconnect(): Promise<boolean>;
   cancelAdmissionWork(): Promise<void>;
   takeOverLedger(options?: { readonly confirmed?: boolean }): Promise<LedgerTakeOverOutcome>; // 「在這裡使用」：先請持有帳本的分頁釋放、逾時才取走，再重新連線；持有的分頁正在比賽或房間中而請求未經確認（confirmed 不為 true）時，它回覆忙碌、不釋放，這裡也不取走；confirmed 為 true 時持有的分頁一律釋放；等待中另一個交接方先取得並廣播已持有、列出這次請求時放棄、不取走；啟動進行中時等它結束（pwa-offline.md）

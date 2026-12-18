@@ -75,6 +75,7 @@ sequenceDiagram
     P2->>SS: signed signal-v1 {scope,target=P1,message:answer}
     SS->>P1: 驗證後 1:1 轉發 envelope
 
+    Note over P1,P2: GossipSub 路徑以 signal-candidates-v1 合併送出 ICE candidate
     par ICE Candidate 交換
         P1->>SS: signed signal-v1 {message:ice-candidate}
         SS->>P2: 轉發

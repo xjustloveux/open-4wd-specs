@@ -18,6 +18,26 @@ slug: null
 ## 1. 角色定位
 
 signaling 只負責 **WebRTC 握手中介**（交換 SDP / ICE candidate）；連線建立後雙方直接 P2P。
+送出端把瀏覽器的 ICE candidate 轉成只含 `candidate`、`sdpMid`、`sdpMLineIndex`、`usernameFragment` 的
+普通物件，空字串的收集結束通知不送。
+
+同一對 peer 可能先後有兩通撥號，兩端以 ICE ufrag 辨識訊息屬於哪一通：
+
+- 受話端在 answer 的 SDP session 層級加上 `a=x-open4wd-offer-ufrag:<ufrag>`，標明它回應的 offer；offer 有幾個
+  合乎 ICE 格式（4 至 256 個 ice-char）的 ufrag 就寫幾行，至多 16 行。這一行在簽章範圍內，signaling 訊息格式與 server 不變。
+- 撥號端只採用第一則標記全部屬於本機 offer 的 answer，去掉標記行後交給瀏覽器；其他 answer 略過。
+- 收端略過 ufrag 不屬於目前遠端描述的 candidate；單筆 candidate 加入失敗時只捨棄該筆。
+
+對戰連線（scope `match:`）的兩端進入比賽頁的時刻不同，撥號端依對端是否在場送出 offer：
+
+- 名單已知且對端不在場時，等對端加入才送第一則；對端在場，或名單不明（只剩 Gossip）時立即送。
+- 採用 answer 之前每 4 秒補送同一個 offer，等候期間至多 5 則；補送不看對端是否在場，對端只能經 Gossip 收訊時也收得到。
+  補送取連線目前的本機描述，內含已收集的 candidate。
+- 受話端只套用第一個 offer。ICE ufrag 相同的 offer 再到時以目前的本機描述重送 answer；ufrag 不同的 offer 略過並計數。
+- 時限分兩段：等候對端第一則回應 20 秒，收到後改計握手與通道開啟 10 秒，合計不超過 `HANDSHAKE_TIMEOUT_MS`。
+  每個對端各自計時、各自成敗；等候時限內沒有回應的對端依開賽的缺席流程處理。
+
+握手以失敗結束時，錯誤訊息附上信令送出失敗的則數與第一則原因、遠端 candidate 加入失敗、略過的 answer 與略過的 offer 則數。
 每個 client session 必須綁 canonical scope：`room:<小寫 UUID v4 RoomId>` 或
 `match:<64 位小寫十六進位 matchId>`。Gossip scope 與 WSS rendezvous 必須同時開始：建房端只在
 依玩家順序第一個可註冊的 WSS 維持 room scope，並發布已簽章 Gossip room announcement；加入端則
@@ -29,7 +49,7 @@ signaling 只負責 **WebRTC 握手中介**（交換 SDP / ICE candidate）；�
 Gossip signaling 能力開關；兩者都須由已驗簽的 `RoomAnnouncement` 取得，且不等同握手成功。
 
 冷啟動傳送只可選「最後已驗入站 transport」，或精確 WSS roster 確實包含目標的 WSS；兩者皆無時
-走已開啟的 Gossip。第一個有效入站路徑對該 peer sticky，跨 transport 以 signed nonce 去重。
+走已開啟的 Gossip。第一個有效入站路徑對該 peer sticky，跨 transport 以 signed nonce 去重，GossipSub 合併訊息內的每筆 candidate 以「訊息 nonce:序號」辨識。
 **配對不經 signaling**，仍由 GossipSub matchmaking 負責。
 
 ## 2. 訊息協議
@@ -51,6 +71,7 @@ interface SignedSignalWire {
 |---|---|---|
 | `register` | client→server（連上第一則）| `{ peerId, proof }`，登記後回 `room-state`（現有成員）並廣播 `peer-joined`。**register 簽章**：`proof = { timestamp, nonce, signatureHex }`＝身分私鑰對 `signingDigest({type:'signaling-register', peerId, room, timestamp, nonce})` 的簽章（實作即權威 `src/signaling-service/register-auth.ts`）；server 驗簽章＋時戳窗（±30s）＋`(peerId, nonce)` 短窗去重、無效即拒（`verifyRegisterProof` 由 main client 與 signaling provider 的 vendored protocol core 共用）。簽章綁 room，跨房重放無效 |
 | `signal-v1` | signer→target | 端對端簽章 envelope；server 驗 canonical scope、target、時戳、nonce replay 與簽章後才 1:1 轉發，不保存 SDP／ICE |
+| `signal-v1` 的 `room-record` 訊息 | signer→target | `{ type: 'room-record', record: { payload, timestamp, signer, nonce, signature } }`：送出者本人簽署的房間頻道紀錄（公告、租約、敲門、離開、關房）。`nonce`（16 bytes）與 `signature`（64 bytes）為正規、不補位的 base64url，整則 JSON 上限 `ROOM_RECORD_MAX_BYTES`（16 KiB）。紀錄的 `signer` 等於封套的 `signer`、`payload.roomId` 等於 `room:` scope 的房號；server 與收端以同一支 `decodeSignedSignalWire` 檢核。server 把 target 等於送出者本人的訊息轉回給送出者，client 以此確認連線可用。收件者與收端寫入規則見 [peer-discovery.md §6](peer-discovery.md#6-房間發現-api) |
 | `join-request` / `join-as-spectator` | — | 正式許可與密碼裁決走房主 P2P DataChannel；signaling provider contract 只涵蓋連線發現與轉送 |
 | `room-state` / `peer-joined` / `peer-left` / `error` | server→client | 房間成員快照 / 進出廣播 / 錯誤。`signal-v1` 未轉發時 `error` 的 payload 帶該則的 `nonceHex`：目標不在房域為 `target-not-found`、已見 nonce 表達到上限為 `relay-full`；未轉發的 nonce 不記入已見表，送出端以 `nonceHex` 對應該則並經 Gossip 補送一次。**`peers` 含本機並保留註冊順序、首項即房主**＝room-control 安全相依——client 對外 presence 與「找到房間」判定須排除本機；joiner 再據過濾後首個 peer 決定房主身分與撥號驗證（`acceptRoomLink` 只接受該 peer 的 offer 防冒充），伺服器必須保序。觀戰來源不由 signaling 指定；已驗 RoomSession 以固定 participant roster 與此在線快照本地選出 `{ peerId, sourceEpoch }`（[spectator.md §2](spectator.md)）|
 | `leave` / close | — | 移除 peer、廣播 `peer-left`；`leave` 處理完**以 close code `left` 關閉該連線**（缺此步＝liveness 與 register 期限都掃不到的殭屍連線）|
@@ -115,7 +136,7 @@ active session 設為 `null`，重跑同一份已設定的 provider chain，再�
 ## 5. Rate Limit
 
 - **連線級**：每 IP 每分鐘 60 次（`RATE_LIMIT_PER_MIN` 預設），逾額回 429（client 不解讀 429、非 ok 一律視為拒收）。client IP＝socket remote address；`TRUST_PROXY` **預設關閉**——無條件採信轉發標頭 ＝ 任何人可偽造繞過限流，僅在代理確定會覆寫標頭時開啟。
-- **訊息級**：已註冊連線每分鐘 `MESSAGE_RATE_LIMIT_PER_MIN = 1,200` 則（轉發 1:1 無放大、此限只擋線速灌流；64 人房開賽 full-mesh 握手突發約 750 則故取寬裕值），逾額**靜默丟棄不斷線**。
+- **訊息級**：已註冊連線每分鐘 `MESSAGE_RATE_LIMIT_PER_MIN = 1,200` 則（轉發 1:1 無放大、此限只擋線速灌流；64 人房開賽 full-mesh 握手突發約 750 則故取寬裕值；client 的房間頻道紀錄送出上限 `ROOM_RECORD_RELAY_MAX_PER_WINDOW` 為本值的一半），逾額**靜默丟棄不斷線**。
 - **傳輸層**：ws `maxPayload` 256 KiB（＝ 協定單訊息上限同值；超限由 ws 以 1009 關閉，早於任何緩衝放大）。
 - **儲存**：Node 使用有界行程內計數；Worker 的 per-connection 訊息固定窗保存在 hibernation
   attachment，跨 isolate 喚醒仍延續。opaque IP／Peer admission／TURN bucket、replay nonce 與房間

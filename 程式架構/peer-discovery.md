@@ -128,10 +128,11 @@ type RoomAnnouncement = SignedPayload<{
 type RoomCloseEvent = SignedPayload<{
   type: "room-close";
   roomId: RoomId;
-  reason: "match-over" | "host-left" | "expired";
+  reason: "race-over" | "host-left" | "room-closed" | "expired"; // host-left＝房主卸任、依名冊接手；room-closed＝沒有其他參賽者、房間關閉
 }>;
 // signaling 使用 /open4wd/<chainId>/signaling/v1/<canonical-scope> 獨立動態 topic，
-// payload = { type:'signal-v1', scope, target, message }；topic 與 payload scope 必須相同
+// offer／answer：payload = { type:'signal-v1', scope, target, message }
+// ICE candidate：payload = { type:'signal-candidates-v1', scope, target, candidates }；topic 與 payload scope 必須相同
 ```
 
 `signalingEndpoint` 是房主目前可用的 WSS signaling 端點候選；沒有可公告端點時為 `null`。
@@ -207,7 +208,7 @@ class TopicSubscriber {
         const verified = verifyP2PMessageAuthenticity(signed, this.knownPeers);
         if (!verified.ok) return; // signer / timestamp / nonce shape / signature
         if (nonceRegistry.has(source, signed.nonce)) return;
-        if (!rateLimiter.shouldAccept(source, topic)) return; // 同 source 跨 topic 聚合
+        if (!rateLimiter.shouldAccept(source, topic)) return; // rooms 與 signaling 各自計次
         if (!nonceRegistry.commit(source, signed.nonce, signed.timestamp))
           return;
         handler(signed);
@@ -274,41 +275,71 @@ throttling 後的一次漏拍與網路延遲；接收端自報 `ttl` 的生效�
 頁面回到 visible 時不等下一個 timer，立即補一張最新 snapshot；延遲 callback 只補一次、不追趕
 burst。明示 close 仍立即發布 `room-close`／`room-presence-left` 並解除 visibility 訂閱。
 
+房間關閉後的保留紀錄記下該房主在該世代時戳最大的一則簽章關房；`hostClose(roomId, host, epoch)`
+在保留期內且房主與世代相符時回傳這則關房。`hostRecords(roomId, host, epoch, members)` 回傳
+該房主世代當前有效的簽章公告與指定成員未到期的簽章租約，供 host 在入房時經 room link 轉送。
+收件端以 `TopicSubscriber.verifyRelayed` 檢核轉送的紀錄：topic、格式、大小上限、簽章與時戳
+容許範圍，通過後走與 GossipSub 收訊相同的寫入；轉送的收訊額度由 room link 的 quota 承擔。
+
+本機簽署的 rooms topic 紀錄在發布之外，同時以 signaling 的 `room-record` 訊息定向送達 signaling 房域名單上的節點：
+
+- **收件者**：公告與關房送給名單上所有節點，名冊成員在前；租約、敲門與離開送給紀錄所寫的房主，本機是參賽者時
+  也送給其他參賽者。參賽者取自本機持有的房間狀態、確認房主狀態記下的斷線前參賽者與已採用的繼任名冊三者的聯集。
+  節點加入名單、參賽者變動而新增收件者，以及本機 signaling 重新接上時，補送本機最近一則紀錄。
+- **送出額度**：每條 signaling 連線每 60 秒的總額度為 `ROOM_RECORD_RELAY_MAX_PER_WINDOW`（600）則，分成互不借用的
+  兩份：新簽的紀錄與可用確認用 `ROOM_RECORD_PERIODIC_MAX_PER_WINDOW`（480），補送用
+  `ROOM_RECORD_CATCH_UP_MAX_PER_WINDOW`（120）。額度用盡時記下未送到的收件者，計數窗期滿後以同一份額度補送最近
+  一則紀錄。
+- **收端**：`TopicSubscriber.admitDirect` 以 rooms topic 的同一套檢核（簽署者等於送出者、每位簽署者的額度、格式、大小、
+  時戳窗、簽章與 nonce 去重）通過後寫入發現表。房間的判定一律以紀錄的簽章與到期時間為憑，signaling 名單只決定收件者。
+- **先於公告到達的租約**：寫給發現表沒有紀錄的房主世代的租約暫存至多 `ROOM_PENDING_LEASE_WAIT_MS`（30 秒），只收本機
+  開啟中的房間，每間房 `ROOM_PENDING_LEASES_MAX`（64）筆，每位成員保留最新一筆；該房主世代的公告寫入後依序套用。
+- **接手公告的順位檢查**：名冊上排在簽署者之前的其他成員都沒有寫給前任的未到期租約時才接受；發現表擁有者本人的租約
+  不列入這項檢查。
+
+joiner 在發現表有這間房、而且 rooms topic 有遠端訂閱者時，由 Gossip 承擔會合，入房不等候 signaling，開啟後在背景
+連上 signaling 並加入房域；其他情況入房時先連上 signaling。
+
 房主每次重新公告都從當前 Room snapshot 投影 player count、state 與 participant displayRating 中位數；不得重播建房時的靜態值。`visibility`／`quickMatchEnabled` 為明確政策，`participantPasswordRequired` 只代表 admission 保護狀態。Quick Match 只能把廣告當預篩，真正容量與政策由 host admission 原子重驗（[D-20260802-08](../decisions/D-20260802-08-Quick-Match加入既有公開房.md)）。
 
 ## 7. NAT 穿透：Circuit Relay v2
 
-libp2p 先使用 direct／STUN；當 `connection:close` 顯示目前連線全失，或冷啟動經過
-`BOOTSTRAP_DIAL_TIMEOUT_MS = 15_000` 後仍為零連線時，client 才逐一使用
-玩家當次 snapshot 明示選取的 `relay` 候選建立 `<relay multiaddr>/p2p-circuit` reservation。
-adapter 的 `reserveRelay()` Promise 完成才代表 v2 reservation 成立；第一次由
-`transportManager.listen(...)` 建立 circuit listener，後續以同一 `Listener.listen(...)`
-重用；單純 dial 成功不能算 reservation 成功。多個 recovery 共用單一航班；每個 libp2p
-generation 也只建立一個 circuit listener，第一個 relay 失敗後以同一 listener 嘗試
-下一個，避免失敗 listener 累積。冷啟動只排一個 15 秒觀察 timer，不會在啟動時預撥
-所有 relay：
+libp2p 先使用 direct／STUN。線上世代的連線數歸零時，client 保留節點與已建立的房間、比賽連線，由重撥協調器恢復：
+
+1. 立即依序撥號到本世代選定的 bootstrap；撥完連線數為零時，再逐一對玩家當次 snapshot 明示選取的 `relay`
+   候選建立 `<relay multiaddr>/p2p-circuit` reservation。
+2. 這一輪沒有恢復時，等候後重複整輪：間隔由 1 秒倍增至上限 16 秒，每次取該級的一半到全額之間的亂數。
+3. 接上連線時停止重撥；連線持續 16 秒（`DIRECT_LOSS_STABLE_MS`）才算恢復，這段中斷結束、退避歸零。
+   未滿 16 秒又斷線時沿用同一段中斷的退避次數與回報計時。中斷期間 `AppRuntime.networkInterrupted`
+   為 true，橫幅顯示正在重新連線。
+4. 中斷滿 60 秒時回報一次節點無法使用；那一刻有未滿 16 秒的連線時，等這條連線斷線才回報，撐滿則不回報。
+   回報後照常重撥。沒有進行中的活動時關閉線上世代、回到本機模式；房間、快速配對、
+   建房、入房或比賽（含賽後結算）進行中時每 2 秒重看一次，結束後才關閉；期間恢復連線即撤銷。
+
+裝置實體離線依 [pwa-offline.md](pwa-offline.md) 的離線流程處理。冷啟動經過 `BOOTSTRAP_DIAL_TIMEOUT_MS = 15_000`
+後為零連線，且選定了任一 bootstrap 或 relay 時，同樣啟動重撥協調器；兩者都沒有選定時不做這項檢查，世代維持線上。
+啟動時不預撥 relay。
 
 ```typescript
-const recoverRelay = makeRelayRecoveryOnDirectLoss({
-  node: makeExplicitRelayReservationNode(node),
+const directLoss = makeDirectLossRecovery({
+  node,
+  bootstrapAddrs: selectedNetworkServices.bootstrap,
   relayAddrs: selectedNetworkServices.relay,
   isCurrent: () => generation === activeGeneration,
+  onInterruptedChange: setNetworkInterrupted,
   onUnavailable: reportTransportUnavailable,
 });
-let inFlightRelayRecovery: Promise<void> | null = null;
-const runRelayRecovery = () => {
-  inFlightRelayRecovery = recoverRelay();
-};
-node.addEventListener("connection:close", runRelayRecovery);
-let coldRecoveryTimer: ReturnType<typeof setTimeout> | null = null;
-if (selectedNetworkServices.relay.length > 0) {
-  coldRecoveryTimer = setTimeout(runRelayRecovery, BOOTSTRAP_DIAL_TIMEOUT_MS);
-}
-// generation teardown：先 clear timer、停止 transport 以中止 listen，再等待 in-flight recovery 收斂。
-if (coldRecoveryTimer !== null) clearTimeout(coldRecoveryTimer);
-await shutdownTransport();
-await inFlightRelayRecovery?.catch(() => undefined);
+node.addEventListener("connection:open", () => directLoss.onConnectionChange());
+node.addEventListener("connection:close", () => directLoss.onConnectionChange());
+// generation teardown：中止進行中的撥號並停止 transport，等這一輪結束。
 ```
+
+adapter 的 `reserveRelay()` Promise 完成才代表 v2 reservation 成立；第一次由
+`transportManager.listen(...)` 建立 circuit listener，後續以同一 `Listener.listen(...)`
+重用；單純 dial 成功不能算 reservation 成功。同一時間最多一輪重撥在進行，每個 libp2p
+generation 也只建立一個 circuit listener，第一個 relay 失敗後以同一 listener 嘗試下一個。
+
+連線監看每 10 秒對每條連線送一次 ping，單次逾時固定為 15 秒（`CONNECTION_MONITOR_PING_TIMEOUT_MS`，同時設為最短值與最長值），逾時即關閉該連線；瀏覽器與治理簽署工具使用同一份設定。
 
 community registry listing 只是 unauthenticated discovery 輸入，**永遠不能**自行授予 relay
 能力；relay 必須來自玩家手動設定、已接受 session invite，或玩家明示選取的 registry entry。
@@ -338,7 +369,7 @@ generation 排序；不抓主 repo 文字檔、不讀內建預設、不做失敗
 
 ## 9. Topic Rate Limit
 
-每 authenticated source **跨所有 topic 合計**每 60s 上限 30 則（`TOPIC_RATE_*`，[network.md §10](../程式參數/network.md#10-networkpeer-discovery節點發現)），逾額丟棄（防 gossip flooding）。counter map 硬上限 `4,096`；窗口過期時清理，滿載時淘汰最久未活動來源，不允許無界 signer churn：
+每 authenticated source 每 60s 的上限分兩類各自計次：rooms topic 30 則、所有 signaling scope 合計 252 則（`TOPIC_RATE_*`、`SIGNALING_TOPIC_RATE_MAX_PER_WINDOW`，[network.md §10](../程式參數/network.md#10-networkpeer-discovery節點發現)），逾額丟棄（防 gossip flooding）。兩類各一份 counter map，硬上限 `4,096`；窗口過期時清理，滿載時淘汰最久未活動來源，不允許無界 signer churn：
 
 ```typescript
 class TopicRateLimiter {
@@ -349,7 +380,7 @@ class TopicRateLimiter {
   private readonly WINDOW_MS = TOPIC_RATE_WINDOW_MS; // 60_000，network.md §10
   private readonly MAX_PER_WINDOW = TOPIC_RATE_MAX_PER_WINDOW; // 30，network.md §10
   shouldAccept(peerId: PeerId, topic: Topic): boolean {
-    void topic; // 配額刻意跨 topic 聚合
+    void topic; // rooms 與 signaling 各持有一個 limiter
     const now = Date.now();
     const c = this.counters.get(peerId);
     if (!c || now - c.windowStart > this.WINDOW_MS) {
@@ -365,7 +396,11 @@ class TopicRateLimiter {
 }
 ```
 
-限流只接受「authenticated GossipSub source = envelope signer」且驗簽成功的來源，並固定放在 nonce commit 前；同一來源跨 topic 共用 30/60s 配額，不能靠換 topic 繞過。Replay state 採每來源 64 nonce、最多 4096 來源，容量滿時 LRU 淘汰最久未活動來源，避免 Sybil 共享容量鎖死正常節點。raw message `65,536 bytes` 上限仍在 dag-cbor decode 前執行。另有不隨 source LRU 淘汰的 **global fixed-window** raw bytes／message 與 signature verification token 上限；因此攻擊者輪換大量 PeerId 仍無法重置整體 CPU／ 記憶體預算。
+限流以 authenticated GossipSub source 計次，固定放在大小檢查之後、解碼與驗章之前，寄給其他節點的信令同樣計入；同一類別內換 topic 或 scope 共用同一份配額。Replay state 只收錄驗章通過並交給本機的訊息，採每來源 64 nonce、最多 4096 來源，容量滿時 LRU 淘汰最久未活動來源，避免 Sybil 共享容量鎖死正常節點。raw message `65,536 bytes` 上限仍在 dag-cbor decode 前執行。另有不隨 source LRU 淘汰的 **global fixed-window** raw bytes／message 與 signature verification token 上限；因此攻擊者輪換大量 PeerId 仍無法重置整體 CPU／ 記憶體預算。
+
+signaling 額度的推導：一房至多 8 人。房間連線每通單側取 1 則描述加 4 則合併 candidate，共 5 則；對戰連線每通單側取至多 5 則描述（offer 的補送，或對重複 offer 重送的 answer，見 [signaling-service.md §1](signaling-service.md#1-角色定位)）加 4 則合併 candidate，共 9 則。上限取 7 × 9 × 4 = 252，容納同一窗內一次房主繼任（每位成員 3 通，7 × 3 × 5 = 105 則）加兩次開賽（7 × 9 × 2 = 126 則），合計 231 則；超出上限的訊息由收端丟棄。同一房其他 7 位各自用滿兩類額度時，驗章數為 7 × (252 + 30) = 1,974，在全域上限 2,048 之內。
+
+走 GossipSub 的信令把 ICE candidate 合併送出：依「對象＋ICE ufrag」分組，組內第一筆到達後依已送則數等候 50、250、1000、2000 ms 再送，每組至多 4 則；每則至多 16 筆、candidate 字串合計至多 32 KiB，超過時分則。ufrag 取自 `usernameFragment`，缺少時讀 candidate 字串的 `ufrag` 欄位，兩者皆無時依本 session 送出描述的次數分組；送出新的描述不影響已建立的組。offer／answer 立即送出，同一對象的 candidate 在進行中的描述發布完成後才送。每個 session 至多保留 128 組，滿載時淘汰最早一組已送完且沒有待送 candidate 的；session 關閉時全部捨棄。收端對整則訊息驗章一次，逐筆依單筆格式檢查後交出。
 
 ## 10. 觀察接點（給其他模組）
 

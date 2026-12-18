@@ -57,7 +57,7 @@ slug: null
 | `ROOM_INGRESS_MESSAGE_REFILL_PER_SECOND`             | 32         | room-control 一般訊息持續補充率                                                                                                              |
 | `ROOM_INGRESS_TOKEN_BUCKET_BYTES`                    | 327_680    | room-control 在 decode 前的 raw byte burst 容量（256 KiB 單包上限 + 64 KiB）                                                                 |
 | `ROOM_INGRESS_BYTE_REFILL_PER_SECOND`                | 262_144    | room-control raw byte 持續補充率                                                                                                             |
-| `ROOM_EXPENSIVE_TOKEN_BUCKET_MESSAGES`               | 10         | 入房 OPAQUE／join、房間狀態、Ready 聲明等高成本 wire 的獨立 burst 容量；成員自 host 收入房至多 4 則、房間狀態一般送出 3、準備階段轉換送出 2、關閉時 1，合計 10 |
+| `ROOM_EXPENSIVE_TOKEN_BUCKET_MESSAGES`               | 11         | 入房 OPAQUE／join、發現表紀錄、房間狀態、Ready 聲明等高成本 wire 的獨立 burst 容量；成員自 host 收入房至多 5 則（OPAQUE 3、入房結果、發現表紀錄）、房間狀態一般送出 3、準備階段轉換送出 2、關閉時 1，合計 11 |
 | `ROOM_EXPENSIVE_MESSAGE_REFILL_PER_SECOND`           | 4          | 高成本 room wire 的持續補充率；不小於房間狀態一般送出與階段轉換送出的每秒補充合計（2 + 2） |
 | `ROOM_START_FLOW_TOKEN_BUCKET_MESSAGES`               | 8          | Ready 集合確認、起跑位承諾與揭露、鎖定包、起跑位協議取消與開賽等開賽流程 room wire 的獨立 burst 容量；一次開賽嘗試成員收至多 5 則、房主自每位成員收 3 則 |
 | `ROOM_START_FLOW_MESSAGE_REFILL_PER_SECOND`           | 4          | 開賽流程 room wire 的持續補充率 |
@@ -157,6 +157,16 @@ slug: null
 | `RETRY_BACKOFF_MS`              | [1000, 2000, 4000] |                                                                                                                                             |
 | `ROOM_RECONNECT_BACKOFF_MS`     | [1000, 2000, 4000, 8000, 16000, 30000]| 房間在線狀態留在 Gossip 期間，signaling 重新連線的等候級數。每次重試失敗進到下一級，超過級數時沿用最後一級；每次斷線從第一級算起；頁面重新可見時立即重試 |
 | `ROOM_RECONNECT_JITTER_RATIO`   | 0.5                | 重新連線等候的抖動比例。實際等候＝該級 ×（1 − 比例 × 亂數），亂數限制在 [0, 1]，等候落在該級的一半到該級之間 |
+| `ROOM_RECORD_MAX_BYTES` | 16_384 | `room-record` 紀錄的 JSON UTF-8 上限；各欄位取上限的最大公告為 9,450 bytes |
+| `SIGNALING_MESSAGES_PER_MINUTE_PER_CONNECTION` | 1_200 | client 推導送出額度用的伺服器訊息額度；等於 `MESSAGE_RATE_LIMIT_PER_MIN` |
+| `ROOM_RECORD_RELAY_WINDOW_MS` | 60_000 | 房間頻道紀錄送出額度的計數窗 |
+| `ROOM_RECORD_RELAY_MAX_PER_WINDOW` | 600 | 每條 signaling 連線每窗的房間頻道紀錄送出總額度；伺服器額度的一半 |
+| `ROOM_RECORD_PERIODIC_MAX_PER_WINDOW` | 480 | 總額度中給新簽紀錄與可用確認的週期額度；等於總額度減補送額度 |
+| `ROOM_RECORD_CATCH_UP_MAX_PER_WINDOW` | 120 | 總額度中給補送的額度；容得下一次重新接上補送 63 個節點，再加 57 個新收件者 |
+| `RECORD_CHANNEL_PROBE_INTERVAL_MS` | 5_000 | signaling 可用確認的最短間隔 |
+| `RECORD_CHANNEL_PROBE_TIMEOUT_MS` | 5_000 | 可用確認未轉回而判定不可用的時間 |
+| `HOST_ABSENCE_CHANNEL_MIN_MS` | 120_000 | 送達管道中斷過時，判定房主缺席前，自最後一次收到房主公告起須累計可用的時間；等於 `ROOM_PRESENCE_LEASE_TTL_MS` |
+| `HOST_ABSENCE_CHANNEL_STABLE_MS` | 30_000 | 同一判定中，目前這一段須已連續可用的時間；等於重公告間隔 |
 
 **伺服器端常數（`open-4wd-signaling` repo）**——單一權威在本表；repo 規格檔（[部署資訊/open-4wd-signaling.md §3](../部署資訊/open-4wd-signaling.md)）的 env 表引用之。下表前四個具名常數加上本節 client 表的 `TURN_TOKEN_TTL_SEC`，由 signaling `pnpm check:constants` 透過 `O4_SPECS_DIR` 或 sibling workspace 比對；值 drift hard fail。`MAX_PEERS` 另由 signaling `protocol-limits` 與 client parser 做協定同值檢查，其他列不納入 owner gate：
 
@@ -180,14 +190,28 @@ slug: null
 | 常數                                 | 值         | 說明                                                          |
 | ------------------------------------ | ---------- | ------------------------------------------------------------- |
 | `BOOTSTRAP_DIAL_TIMEOUT_MS`          | 15_000     |                                                               |
+| `ROOM_PENDING_LEASE_WAIT_MS` | 30_000 | 先於公告到達的成員租約暫存時間；等於重公告間隔 |
+| `ROOM_PENDING_LEASES_MAX` | 64 | 每間房暫存租約的筆數上限；只暫存本機開啟中的房間，超過時捨棄該房最早收到的一筆 |
+| `DIRECT_LOSS_REDIAL_BASE_MS`         | 1_000      | 直接連線全失後重撥的第一級間隔；逐級倍增，等候取該級的一半到全額之間的亂數 |
+| `DIRECT_LOSS_REDIAL_MAX_MS`          | 16_000     | 重撥間隔上限                                                  |
+| `DIRECT_LOSS_STABLE_MS`              | 16_000     | 接上的連線持續多久才算恢復、退避歸零；等於重撥間隔上限        |
+| `DIRECT_LOSS_UNAVAILABLE_AFTER_MS`   | 60_000     | 自這段中斷開始起算，持續中斷時回報一次節點無法使用            |
+| `TRANSPORT_LOSS_RECHECK_MS`          | 2_000      | 回報時有進行中的活動，重看是否結束的間隔；比賽結束時立即重看  |
+| `CONNECTION_MONITOR_PING_TIMEOUT_MS` | 15_000     | 連線監看單次 ping 的固定逾時；間隔 10 秒                      |
 | `DHT_QUERY_TIMEOUT_MS`               | 10_000     |                                                               |
 | `DHT_QUERY_SELF_INTERVAL_MS`         | 600_000    | kad-dht `querySelfInterval`；10 分鐘                          |
 | `ROOM_REANNOUNCE_INTERVAL_MS`        | 30_000     | 公開房公告／presence 名目刷新間隔；timer 只負責喚醒           |
 | `ROOM_PRESENCE_LEASE_TTL_MS`         | 120_000    | 公告 lease；涵蓋一分鐘級背景節流的一次漏拍與網路延遲          |
 | `ROOM_TTL_MAX_MS`                    | 120_000    | 接收端自報 TTL 生效上限，等於公告 lease                       |
-| `TOPIC_RATE_WINDOW_MS`               | 60_000     | 每 authenticated source 跨所有 topic 共用的訊息限速窗（初估） |
-| `TOPIC_RATE_MAX_PER_WINDOW`          | 30         | source 跨 topic 窗內合計上限、逾額丟棄（初估）                |
-| `TOPIC_RATE_COUNTERS_MAX`            | 4096       | source counter map 硬上限；滿載時淘汰最久未活動來源           |
+| `TOPIC_RATE_WINDOW_MS`               | 60_000     | 每 authenticated source 的訊息限速窗；rooms 與 signaling 各自計次（初估） |
+| `TOPIC_RATE_MAX_PER_WINDOW`          | 30         | rooms topic 每來源窗內上限、逾額丟棄（初估）                |
+| `SIGNALING_TOPIC_RATE_MAX_PER_WINDOW` | 252 | 所有 signaling scope 每來源窗內合計上限；7 位對手 × 對戰連線每通單側至多 9 則 × 4，推導見 [peer-discovery.md §9](../程式架構/peer-discovery.md#9-topic-rate-limit)（初估） |
+| `GOSSIP_ICE_BATCH_DELAYS_MS` | [50, 250, 1000, 2000] | Gossip 信令合併 ICE candidate 時，同一組依已送則數的等候時間 |
+| `GOSSIP_ICE_BATCH_MESSAGES_MAX` | 4 | 每組（對象＋ICE ufrag）至多送出的合併訊息則數；組被淘汰後同一 ufrag 另成新組重新計數，取不到 ufrag 時依送出描述的次數分組 |
+| `GOSSIP_ICE_CANDIDATES_PER_MESSAGE_MAX` | 16 | 一則合併訊息的 candidate 筆數上限 |
+| `GOSSIP_ICE_BATCH_BYTES_MAX` | 32_768 | 一則合併訊息的 candidate 字串位元組合計上限 |
+| `GOSSIP_ICE_BATCH_GROUPS_MAX` | 128 | 每個 signaling session 保留的合併分組上限 |
+| `TOPIC_RATE_COUNTERS_MAX`            | 4096       | rooms 與 signaling 各一份 source counter map 的硬上限；滿載時淘汰最久未活動來源 |
 | `GOSSIP_SOURCE_STATES_MAX`           | 4096       | per-source replay registry 狀態硬上限；LRU 淘汰               |
 | `GOSSIP_NONCES_PER_SOURCE_MAX`       | 64         | 單一 authenticated source 的 replay nonce 上限                |
 | `GOSSIP_MESSAGE_MAX_BYTES`           | 65_536     | dag-cbor decode 前的單訊息 64 KiB 上限                        |

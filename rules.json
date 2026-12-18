@@ -4583,7 +4583,7 @@
         },
         {
           "file": "程式架構/interfaces.md",
-          "line": 504
+          "line": 506
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -4759,7 +4759,7 @@
         },
         {
           "file": "程式架構/interfaces.md",
-          "line": 491
+          "line": 493
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -4863,11 +4863,11 @@
         },
         {
           "file": "程式架構/interfaces.md",
-          "line": 528
+          "line": 530
         },
         {
           "file": "程式架構/interfaces.md",
-          "line": 579
+          "line": 581
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -5403,7 +5403,7 @@
         },
         {
           "file": "程式架構/interfaces.md",
-          "line": 716
+          "line": 718
         },
         {
           "file": "程式架構/ledger-admission.md",
