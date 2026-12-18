@@ -565,7 +565,9 @@ RaceMesh 對每個 remote 維護 `(peerId, 'race-mesh', generation, status)`；�
 | 成形期間的情形 | `peers()` | 離場通知 |
 | --- | --- | --- |
 | 收到 `leave` 宣告 | 包含 | 第一個 `onPeerLeft` 註冊後交付一次 |
-| 連線轉為 `failed`／`closed`、重連窗逾時、control 結構違規達上限，或回傳時任一通道已關閉 | 不包含，連線關閉、`race-mesh` 狀態為 `offline` | 不發出 |
+| 連線轉為 `failed`／`closed`、race 或 control 通道關閉、重連窗逾時、control 結構違規達上限，或回傳時任一通道已關閉 | 不包含，連線關閉、`race-mesh` 狀態為 `offline` | 不發出 |
+
+成形後，連線轉為 `failed`／`closed` 或 race、control 任一通道關閉時，`race-mesh` 記為 `offline` 並發出一次 `disconnect` 離場；每個對端只發一次離場，原因以第一個為準；本機收攤後的通道關閉不處理。
 
 ```typescript
 // mesh 端：pc 'disconnected'（WebRTC 暫態、常自癒）＝開 15s 重連窗（500ms 輪詢）而非即刻 forfeit
@@ -660,7 +662,7 @@ async function tryReconnect(disconnectedPeer: PeerId): Promise<boolean> {
 
 玩家主動離場時，離場本身必須落在已簽輸入流的確定幀上，所有 peer 才會在同一幀把該車視為退出（issue 001117，[D-20261029-01](../decisions/D-20261029-01-回合終局一致性.md)）：
 
-- **適用範圍**：只有使用者主動 abort、且 match 回合已 GO 尚未終局時才走流內 leave。回合之間、GO 前、local-test、`failSession`、分割作廢、賽前取消與自我驅逐都不等 flush，直接走傳輸層離場；對端記為斷線。
+- **適用範圍**：只有使用者主動 abort、且 match 回合已 GO 尚未終局時才走流內 leave。回合之間、GO 前、local-test、`failSession`、分割作廢、賽前取消與自我驅逐都不等 flush，直接走傳輸層離場；對端記為斷線。比賽正常結束（結算定稿後）的收攤，送出 control `leave` 後先等 control 通道的送出緩衝清空、關閉 race 與 control 通道，等 control 通道關閉完成後才關閉連線，兩段合計上限 `RACE_MESH_LEAVE_FLUSH_MAX_MS`（500 ms）；等待期間不交付收件、不發出離場。
 - **送出**：主執行緒送 `leave-round` 給模擬端，`RaceLoop.requestLeave` 讓下一步的本機輸入只含 leave，之後恆為空輸入。leave 的排程幀＝該步實際模擬幀＋D；catch-up 載入後進入分 tick 追趕時，載入當步與追趕期間的步不排程本機輸入，leave 保留到追趕結束後第一個真正排程的步，排程幀＝追趕結束時的幀＋D（[§7.1](#71-state-catch-up重連後對齊) 第 6 步），與技能輸入同樣廣播與簽章。
 - **生效**：各 peer 的引擎在步進該排程幀時寫入該車 `quitAtFrame`，受 rollback 與快照保障（[physics-engine.md §2.10](physics-engine.md)）。
 - **flush**：已確定記錄的幀超過排程幀，或 stepper 幀 ≥ 排程幀＋`STATE_BUFFER_MAX_FRAMES` 時，模擬端回覆 `leave-flushed`；每次 `leave-round` 只回一次。local-test、未開始步進或已結束的回合立即回覆。
@@ -692,7 +694,7 @@ async function tryReconnect(disconnectedPeer: PeerId): Promise<boolean> {
 
 ### 異常斷線後
 
-1. GO 後最終 offline 交 `RacePartitionGuard`；門檻固定為 original active roster 的 `floor(N/2)+1`。
+1. GO 後最終 offline 交 `RacePartitionGuard`；門檻固定為 original active roster 的 `floor(N/2)+1`。最後一回合終局（回合結果收下、該回合多簽證書的等候結束）後進入結算，此後的最終 offline 只記入 disconnects，不經分割守門；能否定稿由原 roster 嚴格多數簽章決定，簽章不足時依結算流程以沒有結算結束。
 2. 本端仍可達嚴格多數才移除該玩家並續賽；少數側／平手側立即 `partition-void`，停止 frame pump、不執行 settlement。
 3. 可續賽側的最終 `MatchResultEvent.signatures` 必須達原 roster 嚴格多數，且簽章覆蓋 `disconnects`，因此同時是 removal certificate。4 人 2–2、2 人 1–1 皆無法定稿。
 4. 首回合 GO 後的回合 race-ready 屏障停滯逾時，未到者同樣計入失聯：寫入 `disconnects` 並告知 `RacePartitionGuard`；剩餘非 forfeit 成員低於 original active roster（`ranking ∪ disconnects` 去重）的 `floor(N/2)+1` 時以 `partition-void` 收場、不開賽、不結算（[流程/比賽進行.md §1.7](../流程/比賽進行.md#17-go-前-race-ready-屏障)）。本機自身停滯則走 `lag-evicted` 驅逐收攤（§7.3 處置）。

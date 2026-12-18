@@ -146,7 +146,7 @@ Default／月兔與其他主題的 tint、shell、panel 透明度只由
 - Angular／UI Kit 只在語意穩定的節點公開 `[data-theme-part]`；主題 `theme.css` 只能選取 Style API 名錄內的 part。全域 cascade 固定 `reset → base → components → theme-default → theme → safety`，使主題能形成完整視覺，且 focus、觸控、安全區與 reduced motion 仍由 safety 最後守門。
 - Theme stylesheet 在未啟用 candidate 中完成抓取、URL 重寫與準備，成功 persist 後才與 token／snapshot 原子提交；失敗保留既有畫面。非 default 可省略 stylesheet 作輕量色票主題。
 - **Three.js 不讀 CSS 變數** → `ThemeService` 維護 token 鏡像，`setTheme` 時同步 ambient / fog / lights 與 `o4-3d-stage` preset（[§13](#13-背景策略共用底層a--b--d-頁面覆蓋)）。
-- arena 對外部 PBR 場地提供本機程序 PMREM 環境反射作可讀性底線，避免高金屬度表面在只有方向光時大面積近黑。此補光不需 HDRI／網路資產、不竄改 UGC 材質，且只套 race；主題 profile 仍控制色調、key／ambient／rim、背景與霧。
+- arena 對外部 PBR 場地提供本機程序 PMREM 環境反射作可讀性底線，避免高金屬度表面在只有方向光時大面積近黑。此補光不需 HDRI／網路資產、不竄改 UGC 材質，且只套 race（軟體繪圖的 renderer 除外，見 [themes.md](themes.md)）；主題 profile 仍控制色調、key／ambient／rim、背景與霧。
 - Skin Layer 可改字體角色、元件形狀、表面、陰影、裝飾、受控動態與既有容器內的視覺構圖，但不可改 DOM、資訊順序、權限、必要操作或共用 RWD 安全下限；Style API／token／asset 契約與頁面套用強度見 [主題外觀與 RWD.md §4·§5](../美術資源/主題外觀與%20RWD.md)。
 - `theme.json.renderProfile` 只影響車庫展示、比賽 ／ 觀戰與縮圖；改裝編輯器固定中性 PBR。除材質、燈光與環境外，`stage` palette 以 `ground/surface/raised/metal/accent/marker` 六色控制 Three.js 舞台世界材質；缺項安全回退 Default，preset 不判斷主題 id。無效 profile 整份回 default PBR，Outline 不可用時降級為無描邊 Toon／PBR；主題切換重用 GLB 與組裝結果，只換 render view 與縮圖 key（精確 schema 見 [../主題系統.md §5.3](../主題系統.md)）。
 - token 預設值 build 流見 [§5](#5-design-tokencss-變數)（自 default manifest 生成、禁手改）。
