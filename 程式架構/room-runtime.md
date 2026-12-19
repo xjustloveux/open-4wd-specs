@@ -139,7 +139,7 @@ HostRoom 只持 OPAQUE server setup／registration record；participant 成功�
 - **Ready 訊息的處理順序與自我修正**（issue 001449）：房主對同一位成員的 `ready-declaration` 與 `cancel-ready` 依到達順序逐一處理，後一則等前一則處理完才開始；聲明的檢核是非同步的，不排隊的話較早的聲明可能在撤回或較新的聲明之後才被記入。輪到一份聲明時若房間已關閉、或同一位成員後面已經排了較新的 Ready 訊息，這份聲明直接丟棄、不檢核；檢核期間才排進較新訊息的，在記入協調器之前丟棄。兩種情況都不接納、不回拒絕訊息。驗簽期間才到的訊息不在這個檢查範圍內，那份聲明會先記入，再由後面那則處理。房主自己的 `submitReady`／`cancelReady` 不經這個佇列。成員端送出聲明後、看到房主的結果（房間狀態把本機標為已準備，或收到這份聲明的拒絕訊息）之前，收到「本機未準備」的房間狀態不清掉手上的聲明：房主檢核需要時間，期間的例行廣播與撤回造成的廣播都還不是這份聲明的結果。看到結果之後，未準備的房間狀態才清掉聲明（房主重設 Ready 的情況）。成員端另有兩處自我修正，都是送出 `cancel-ready` 讓兩邊回到未準備，沒有訊息：一、房間狀態把本機標為已準備而本機手上沒有聲明，且房間不在倒數階段；二、收到的 ReadySet 請求裡本機的聲明不是手上那一份（或手上沒有聲明），且本機沒有較新的聲明在等房主的結果。這兩種狀態下本機簽不了 ack，不修正的話整房會停在驗證階段。已知殘餘：等待房主結果的狀態不綁定特定聲明，任何把本機標為已準備的房間狀態都會結束它。較早聲明的已準備狀態若在較新的聲明送出之後才到（例如撤回後立刻再準備，或房主還沒回應時換車再按一次準備），等待會提早結束；之後的未準備狀態或含較早聲明的 ReadySet 請求會清掉較新的聲明，最後由自我修正收斂為未準備而沒有訊息，玩家要再按一次準備。另有兩種情況不會自行收斂：成員較新的聲明沒有送達房主（在房主入口被限流丟棄）而房主已接納較早那份時，含較早聲明的 ReadySet 請求會因為本機還在等結果而被略過，整房停在驗證階段，要該成員撤回再按一次準備，或等房主因其他成員的變動重新發出請求；房主對某位成員的配裝檢核一直沒有返回時，該成員之後的 Ready 訊息都排在後面不會被處理。
 - **`activeMatch`**：race-page 進場讀點另含 `LockedStartPackage` 與 `preStartDisconnects`；RaceSession 只用鎖定包中的輪替，不重讀可變車庫。**成員端 match-start 校驗**（host 不可信）：完整驗 package、proof、matchId、canonical roster、round count、rules 與先前觀察值，不符即忽略。
 - **`cancelMatchBeforeGo`**：race-ready 在 GO 前取消時先清 rotation stash／本機 `#activeMatch`；host 角色再執行上述權威取消。RacePage 先保存 canonical `RoomId`，再取消並導回 `/room/:roomId`，避免 destroy 鉤誤走一般賽終語意。
-- **`noteMatchOver`**：race session 收攤鉤——清 `activeMatch`＋ 暫存、host 回 waiting 廣播。
+- **`noteMatchOver(matchId)`**：race session 收攤鉤。matchId 等於 `activeMatch` 的 matchId 時，清 `activeMatch` 與本場 loadout 暫存、房間聊天加入一則 `race-ended` 系統訊息，host 角色再回 waiting 廣播；matchId 不同或沒有 `activeMatch` 時不做任何事。保存的 match hint 與該 matchId 相同時一併移除，room／role／invitation 保留。
 - **`cancelQuickMatch`／`dispose`**：停待決 Quick Match discovery 輪詢；`dispose` 另收 dialer 持久 signaling WS。
 - **loadout 暫存**：等待房暫存只供建立本人的 ReadyDeclaration；match handoff 後 RaceSession 以 `LockedStartPackage` 為唯一輪替讀點。preloading 的 matchId-bound loadout 簽章仍保留為 ledger 參與證明與第二道驗證。
 - **逐回合規則**：Room UI 逐回合顯示 `disallowChip`，但所有 formal 車位仍可排入
@@ -189,7 +189,7 @@ rooms discovery 未接或中途失效回 `errors.p2p.offline`；持續無合格�
 | `network-sync/`（[network-sync.md](network-sync.md)）| 賽內 mesh 於開賽後另建（等待房 link 與其獨立）|
 | `peer-discovery/`（[peer-discovery.md](peer-discovery.md)）| Quick Match 房間公告／presence 租約、scoped Gossip signaling |
 | `chat-system/`（[chat-system.md](chat-system.md)）| `acceptChatMessage`／`ChatHistory`／`ChatRateLimiter`／封鎖清單 |
-| `pwa-offline/`（[pwa-offline.md](pwa-offline.md)）| `activeMatch` 非空＝賽用資產 pin `race-lock`；`noteMatchOver`＝解除＋延遲 GC |
+| `pwa-offline/`（[pwa-offline.md](pwa-offline.md)）| `activeMatch` 非空＝賽用資產 pin `race-lock`；`noteMatchOver` 收攤後 `activeMatch` 為空時解除＋延遲 GC，有進行中的比賽時不解除 |
 | `bootstrap/` | `room-deps.ts` 真件組裝（dialer／presence／rooms discovery snapshot）；`app-shell` race-lock 接線 |
 
 ## 9. 風險與緩解

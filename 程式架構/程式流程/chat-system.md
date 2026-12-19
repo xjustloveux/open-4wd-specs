@@ -143,7 +143,7 @@ sequenceDiagram
     participant Service as RecentTeammates Service
     participant DB as IndexedDB
 
-    Race->>Provider: noteMatchOver(開賽進場資訊)
+    Race->>Provider: noteMatchOver(本場 matchId, 開賽進場資訊)
     Provider->>Service: addFromMatch(match-start 固定 roster)（role＝participant）
     
     loop 每位非自己的成員

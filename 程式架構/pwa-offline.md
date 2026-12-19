@@ -621,7 +621,7 @@ export class UgcCacheLruService {
 | 時機                                    | 行為                                                                                                          |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | 啟動時（恆定執行）                      | `releaseAllRaceLocks()` 在既有 exclusive CID guard 下只降級 stale／expired owner lease；live owner lease 保留 |
-| 每次比賽結束（settling → closed 後 5s） | `maybeRunGc()`                                                                                                |
+| 比賽頁收攤後本機沒有進行中的比賽（解除 race-lock，`RACE_LOCK_GC_DELAY_MS` 5s 後） | `maybeRunGc()`                                                                                                |
 | 玩家手動「清除 UGC 快取」（設定頁）      | 強制 GC 所有 `lru` 類，不看用量                                                                               |
 | 啟動時 quota > 90%                      | networkless authority 即使 offline／未登入也直接強制 GC 至 active target；等於 90% 不觸發                     |
 | 上傳新 UGC 前                           | 預先 `maybeRunGc()`，避免上傳中途 quota 失敗                                                                  |

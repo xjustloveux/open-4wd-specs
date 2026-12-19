@@ -154,9 +154,10 @@ function renderMessage(m: ChatMessage, filter: ProfanityFilter, language: string
 
 唯一正式生產點是比賽頁取得本場已驗證正式結果時：race session 正常結束（`onMatchEnd`），或
 本機未能確認結算後帳本收到 matchId 相同的 match-result（`onSettlementConfirmed`）。玩家未確認
-離場時，比賽頁以開賽進場資訊呼叫 `noteMatchOver(entry)`；provider 在 `entry.role` 為
-participant 時以其 match-start 固定 roster 呼叫 `addFromMatch`。開賽失敗、pre-race cancel、
-玩家確認離場、一般 teardown 與 spectator 呼叫 `noteMatchOver()` 不帶進場資訊，不寫入。一場
+離場時，比賽頁以開賽進場資訊呼叫 `noteMatchOver(entry.matchId, entry)`；provider 在 `entry.role` 為
+participant 時以其 match-start 固定 roster 呼叫 `addFromMatch`。開賽失敗、玩家確認離場、
+一般 teardown 與 spectator 以本場 matchId 呼叫 `noteMatchOver(matchId)`、不帶進場資訊，不寫入；
+pre-race cancel 走 `cancelMatchBeforeGo`，不寫入。一場
 race session 只發出 `onMatchEnd` 與 `onSettlementConfirmed` 其中之一且至多一次，同一場只增加
 一次 `matchCount`。設定頁隱私區消費 `recentTeammates()`，顯示保存的 display snapshot 與完整
 PeerId，並提供加入個人封鎖清單的操作；無暱稱資料時使用 display-identity resolver 的穩定
