@@ -3897,6 +3897,23 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261220-01-pin-metadata只帶logicalSizeBytes.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權",
+        "版本部署"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261220-02-補發通知時訂閱者彼此隔離.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -7203,6 +7220,14 @@
       "to": "decisions/D-20261208-04-pin-metadata的physicalSizeBytes為完整DAG去重總和.md"
     },
     {
+      "from": "decisions/D-20260804-03-Pinning邏輯實體配額與共同Admission.md",
+      "to": "decisions/D-20261220-01-pin-metadata只帶logicalSizeBytes.md"
+    },
+    {
+      "from": "decisions/D-20260804-03-Pinning邏輯實體配額與共同Admission.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
       "from": "decisions/D-20260804-04-PinningTemplate資源政策.md",
       "to": "decisions/D-20260804-01-Provider-root-scoped-UGC讀取.md"
     },
@@ -9504,6 +9529,10 @@
     },
     {
       "from": "decisions/D-20261123-04-帳本recovery失敗後依退避重試.md",
+      "to": "decisions/D-20261220-02-補發通知時訂閱者彼此隔離.md"
+    },
+    {
+      "from": "decisions/D-20261123-04-帳本recovery失敗後依退避重試.md",
       "to": "程式參數/protocol.md"
     },
     {
@@ -10548,6 +10577,10 @@
     },
     {
       "from": "decisions/D-20261208-04-pin-metadata的physicalSizeBytes為完整DAG去重總和.md",
+      "to": "decisions/D-20261220-01-pin-metadata只帶logicalSizeBytes.md"
+    },
+    {
+      "from": "decisions/D-20261208-04-pin-metadata的physicalSizeBytes為完整DAG去重總和.md",
       "to": "程式架構/dmca.md"
     },
     {
@@ -10697,6 +10730,38 @@
     {
       "from": "decisions/D-20261213-01-房間公告自報存活時間的生效上限等於公告lease.md",
       "to": "程式架構/peer-discovery.md"
+    },
+    {
+      "from": "decisions/D-20261220-01-pin-metadata只帶logicalSizeBytes.md",
+      "to": "decisions/D-20260804-03-Pinning邏輯實體配額與共同Admission.md"
+    },
+    {
+      "from": "decisions/D-20261220-01-pin-metadata只帶logicalSizeBytes.md",
+      "to": "decisions/D-20261208-04-pin-metadata的physicalSizeBytes為完整DAG去重總和.md"
+    },
+    {
+      "from": "decisions/D-20261220-01-pin-metadata只帶logicalSizeBytes.md",
+      "to": "程式架構/dmca.md"
+    },
+    {
+      "from": "decisions/D-20261220-01-pin-metadata只帶logicalSizeBytes.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "decisions/D-20261220-02-補發通知時訂閱者彼此隔離.md",
+      "to": "decisions/D-20261123-04-帳本recovery失敗後依退避重試.md"
+    },
+    {
+      "from": "decisions/D-20261220-02-補發通知時訂閱者彼此隔離.md",
+      "to": "程式架構/interfaces.md"
+    },
+    {
+      "from": "decisions/D-20261220-02-補發通知時訂閱者彼此隔離.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261220-02-補發通知時訂閱者彼此隔離.md",
+      "to": "程式架構/ledger.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -12532,6 +12597,14 @@
     },
     {
       "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261220-01-pin-metadata只帶logicalSizeBytes.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261220-02-補發通知時訂閱者彼此隔離.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
       "to": "decisions/README.md"
     },
     {
@@ -13668,6 +13741,10 @@
     },
     {
       "from": "流程/比賽進行.md",
+      "to": "程式架構/versioning.md"
+    },
+    {
+      "from": "流程/比賽進行.md",
       "to": "算式表.md"
     },
     {
@@ -14221,6 +14298,10 @@
     {
       "from": "程式參數/network.md",
       "to": "程式架構/spectator.md"
+    },
+    {
+      "from": "程式參數/network.md",
+      "to": "程式架構/versioning.md"
     },
     {
       "from": "程式參數/network.md",
@@ -15460,6 +15541,10 @@
     },
     {
       "from": "程式架構/ledger-checkpoint.md",
+      "to": "decisions/D-20261220-02-補發通知時訂閱者彼此隔離.md"
+    },
+    {
+      "from": "程式架構/ledger-checkpoint.md",
       "to": "版本規範.md"
     },
     {
@@ -15521,6 +15606,10 @@
     {
       "from": "程式架構/ledger-settlement.md",
       "to": "程式架構/ugc-rating.md"
+    },
+    {
+      "from": "程式架構/ledger.md",
+      "to": "decisions/D-20261220-02-補發通知時訂閱者彼此隔離.md"
     },
     {
       "from": "程式架構/ledger.md",
@@ -16261,6 +16350,10 @@
     {
       "from": "程式架構/pwa-offline.md",
       "to": "程式架構/i18n.md"
+    },
+    {
+      "from": "程式架構/pwa-offline.md",
+      "to": "程式架構/inbox.md"
     },
     {
       "from": "程式架構/pwa-offline.md",
@@ -17117,6 +17210,10 @@
     {
       "from": "程式架構/ui-frontend.md",
       "to": "賽內機制.md"
+    },
+    {
+      "from": "程式架構/versioning.md",
+      "to": "流程/比賽進行.md"
     },
     {
       "from": "程式架構/versioning.md",

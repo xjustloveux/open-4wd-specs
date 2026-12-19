@@ -492,6 +492,11 @@ export interface LedgerRecoveryStatus {
   pendingAnnouncement?: LedgerPendingAnnouncementStatus; // 有定稿公告待送出時才存在；與 phase 互不遮蓋（ledger.md §11）
   resyncRequired?: string; // 目前的失敗要清空本機帳本資料後重新同步才能恢復時的固定代碼（ledger-checkpoint.md 〔LEDGER-R-117〕）
   sync?: LedgerSyncStatus; // 相對於對等節點的同步狀態；組裝層沒有提供時沒有這個欄位；與 phase 互不遮蓋
+  eventSubscriberFailures?: LedgerEventSubscriberFailures; // onEvent 訂閱者拋出過例外時才存在；不改變 phase（ledger.md §11）
+}
+export interface LedgerEventSubscriberFailures {
+  readonly count: number; // 本次開庫以來訂閱者拋出例外的次數；close 與 open 失敗時歸零
+  readonly lastError: string; // 最近一次例外的截短摘要
 }
 export type LedgerSyncBehindReason = "cut-full" | "entries-unavailable" | "state-unavailable";
 export type LedgerSyncQueryOutcome =
@@ -532,7 +537,8 @@ export type LedgerPendingAnnouncementErrorCode =
   | "cut-full"
   | "announcement-backlog-full"
   | "certificate-unavailable"
-  | "send-failed";
+  | "send-failed"
+  | "conflict-quarantine"; // 帳本在衝突隔離中而停送；不計入 attempts（ledger.md §11）
 export interface LedgerPendingAnnouncementStatus {
   count: number; // 待送出筆數
   oldestCheckpointCid: CID; // 最舊一筆＝目前要送或卡住的那一筆
@@ -600,6 +606,9 @@ interface LedgerStackRebaseHistory {
 ## 7. PinningProvider
 
 ```typescript
+export const PINNING_UGC_BLOCK_PATH_TEMPLATE = "/api/ugc/{rootCid}/blocks/{blockCid}";
+export const PINNING_UGC_READ_CORS_MODES = ["operator-allowlist"] as const;
+export type PinningUgcReadCorsMode = (typeof PINNING_UGC_READ_CORS_MODES)[number];
 export interface PinningProvider {
   readonly nodeName: string;
   readonly nodeUrl: string;
@@ -628,9 +637,9 @@ export interface PinningProviderDescriptor {
       };
       retrieval: {
         rootScopedBlockApi: true;
-        pathTemplate: "/api/ugc/{rootCid}/blocks/{blockCid}"; // PINNING_UGC_BLOCK_PATH_TEMPLATE
+        pathTemplate: typeof PINNING_UGC_BLOCK_PATH_TEMPLATE;
         carV1: boolean;
-        cors: "operator-allowlist"; // PINNING_UGC_READ_CORS_MODES
+        cors: PinningUgcReadCorsMode;
       };
     };
     ugcWrite: { enabled: boolean; authorization: "operator-policy" };

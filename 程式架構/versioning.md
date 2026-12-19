@@ -18,8 +18,10 @@ slug: null
 開賽前**全員對稱收集互驗**（非 host 單端收集）：各參與者同時掛 `serveVersionRequests`（應答他端 `version-request`）＋ 各自跑 `collectVersionsFromAllPeers` 收齊互驗——任一端收不齊即該端拒開（**fail-closed**；[版本規範.md §6](../版本規範.md)）：
 
 - 廣播 `version-request` → 各 peer 回 `{ type:'version-info', sender, payload: VERSION_INFO }`。
-- 嘗試 `1 + VERSION_COLLECT_RETRY` 次，每次等 `VERSION_COLLECT_TIMEOUT_MS`（[network.md §11](../程式參數/network.md#11-networkversioning版本升版)）。
-- **收齊性檢查（防靜默放行）**：少任一 peer → 整體失敗，不得以不全的版本集開賽。
+- **收集時窗與重送**：首次請求立即廣播，之後在收集時窗內每隔 `VERSION_COLLECT_TIMEOUT_MS` 重送一次，直到收齊、時窗結束或中止（[network.md §11](../程式參數/network.md#11-networkversioning版本升版)）。開賽前的收集時窗是預載時窗 `LOADOUT_SUBMIT_WINDOW_SEC`，其後的 loadout 提交窗取收集完成時的剩餘時間（[流程/比賽進行.md §1.1](../流程/比賽進行.md#11-提交時間窗)）；未指定時窗時為 `VERSION_COLLECT_TIMEOUT_MS ×（1 + VERSION_COLLECT_RETRY）`。截止時間與重送時間點以注入的單調時鐘計算，timer 只負責喚醒；回到前景時立即重評，時窗已過即結束，重送時間點已過只補送一次並從當下排下一次。
+- 收到未回報版本的成員送來的 `version-request` 時，補送一次本端請求（一次收集至多一次）。
+- 回報版本前最終離場的成員移出等待清單，不列為缺漏。
+- **收齊性檢查（防靜默放行）**：少任一未離場的 peer → 整體失敗，不得以不全的版本集開賽。
 - **身分綁定**：handler 收傳輸層認證身分 `from`，自報 `sender !== from` ＝ 冒名丟棄（與 roster／ 結算訊息同規）。
 
 ```typescript
@@ -31,21 +33,31 @@ function serveVersionRequests(wire, myPeerId, myInfo): Unsubscribe {   // host /
   });
 }
 
-async function collectVersionsFromAllPeers(roomMembers, wire, myPeerId): Promise<Map<PeerId, ClientVersionInfo>> {
-  const collected = new Map([[myPeerId, VERSION_INFO]]);
+async function collectVersionsFromAllPeers(roomMembers, wire, myPeerId, myInfo, deps): Promise<VersionCollection> {
+  const collected = new Map([[myPeerId, myInfo]]);
   const expected = roomMembers.filter(p => p !== myPeerId);
+  const departed = new Set<PeerId>();                       // deps.onPeerLeft 通知的最終離場者
+  const intervalMs = deps.timeoutMs ?? VERSION_COLLECT_TIMEOUT_MS;
+  const windowMs = deps.windowMs ?? intervalMs * (1 + VERSION_COLLECT_RETRY);
+  const deadline = deps.now() + windowMs;
+  const maxRequests = Math.max(1, Math.ceil(windowMs / intervalMs));  // 定期請求次數上限；補送另計
+  let requests = 0, nextRequestAt = -Infinity;
   const unsubscribe = wire.onMessage((message, from) => {
-    if (message.type !== 'version-info' || !expected.includes(message.sender)) return;
-    if (message.sender !== from) return;                    // 身分綁定：自報 sender ≠ 連線來源 → 丟棄
-    collected.set(message.sender, message.payload);
+    if (message.sender !== from || !expected.includes(message.sender)) return;  // 身分綁定
+    if (message.type === 'version-info') {
+      if (!collected.has(message.sender)) collected.set(message.sender, message.payload);  // 只取第一份
+      return;
+    }
+    // 未回報者送來的 version-request：補送一次本端請求
   });
-  for (let i = 0; i <= VERSION_COLLECT_RETRY; i++) {
-    wire.send({ type: 'version-request', sender: myPeerId });
-    await waitUntil(() => expected.every(p => collected.has(p)), VERSION_COLLECT_TIMEOUT_MS);
-    if (expected.every(p => collected.has(p))) break;
+  while (!complete() && !aborted()) {
+    const now = deps.now();
+    if (requests > 0 && now >= deadline) break;             // 首次請求一律送出
+    if (now >= nextRequestAt && requests < maxRequests) request(now);  // nextRequestAt＝now＋intervalMs
+    await wakeAt(requests < maxRequests ? Math.min(nextRequestAt, deadline) : deadline);  // 收齊、離場、中止、回前景時提早喚醒
   }
   unsubscribe();
-  return collected;  // 收齊性由 §3 preRaceVersionCheck 把關
+  return { versions: collected, departed: [...departed] };  // 收齊性由 §3 preRaceClientVersionCheck 把關
 }
 ```
 
@@ -76,13 +88,13 @@ function checkCompatibility(mine, peerVersions): { compatible: boolean; incompat
 ## 3. 開賽前驗證
 
 ```typescript
-async function preRaceVersionCheck(roomMembers, signaling, myPeerId): Promise<Result<void>> {
-  const all = await collectVersionsFromAllPeers(roomMembers, signaling, myPeerId);
-  const missing = roomMembers.filter(p => !all.has(p));
+async function preRaceClientVersionCheck(roomMembers, wire, myPeerId, myInfo, deps): Promise<Result<Map<PeerId, ClientVersionInfo>>> {
+  const { versions: all, departed } = await collectVersionsFromAllPeers(roomMembers, wire, myPeerId, myInfo, deps);
+  const missing = roomMembers.filter(p => !all.has(p) && !departed.includes(p));
   if (missing.length) return error(`版本收集失敗，缺：${missing.map(p => p.slice(-4)).join(', ')}`);  // 防靜默放行
-  const r = checkCompatibility(VERSION_INFO, all);
+  const r = checkCompatibility(myInfo, all);
   if (!r.compatible) return error(formatIncompatible(r.incompatible));
-  return ok();
+  return ok(all);
 }
 ```
 

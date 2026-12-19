@@ -113,9 +113,9 @@ Live 回應全部符合下列條件才採用，任何一項不符時整份回應
    `before`；`nextBefore` 不是 null 時本頁恰為 100 筆且 `nextBefore` 等於最後一筆的案號。
 5. 摘要：鍵集合精確（`waitingPeriodEndDate` 可省略，出現時為安全整數）；`noticeId` 為 ULID；`legalStatus` 為六個
    `DMCANoticeStatus` 之一；`resourceAvailability` 為 `withdrawn`、`restoring`、`available`、`partial`、`missing` 之一；
-   `litigationHold` 為布林；`updatedAt` 為安全整數；`cidCount` 為 1 到 100 的整數；`resourceCounts` 恰有 `withdrawn`、
+   `litigationHold` 為布林；`updatedAt` 為安全整數；`cidCount` 為 1 到 20 的整數；`resourceCounts` 恰有 `withdrawn`、
    `restoring`、`restored`、`absent`、`unrestorable` 五個鍵，各為 0 以上的安全整數，總和等於 `cidCount`。
-6. 明細：案件欄位同摘要；`noticeId` 等於請求的案號；`affectedCIDs` 為 1 到 100 項、各項為 CIDv1 的 canonical base32 字串且不重複；
+6. 明細：案件欄位同摘要；`noticeId` 等於請求的案號；`affectedCIDs` 為 1 到 20 項、各項為 CIDv1 的 canonical base32 字串且不重複；
    `resourceByCid` 的鍵與 `affectedCIDs` 一一對應，每個值為五個資源狀態之一。
 7. 通過以上各項後，signer 與 nonce 寫入共用的 `ProviderDmcaReplayGuard`；五分鐘內重複出現時為 `invalid-signature`。
 

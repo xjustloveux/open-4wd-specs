@@ -117,8 +117,6 @@ graph LR
     DB --> S8[composed-vehicle-thumbnails]
     DB --> S9[ledger-admission-outbox]
     DB --> S10[physics-manifest-receipts]
-    DB --> S11[inbox-snapshots]
-    DB --> S12[inbox-read-markers]
     KDB[IndexedDB: open4wd-keys 金鑰獨立 db] --> K1[加密金鑰]
 
     S1 --> V1[本機測試零件 1]
@@ -126,7 +124,7 @@ graph LR
 
     S4 --> U1[UGC 縮圖]
     S5 --> U2[UGC metadata]
-    S9 --> U3[完整組裝車縮圖<br/>keyPath: cacheKey]
+    S8 --> U3[完整組裝車縮圖<br/>keyPath: cacheKey]
 ```
 
 `open-4wd` 的 schema 版本為 **1**，新建資料庫必須一次建立完整 stores。runtime 不得用 `indexedDB.deleteDatabase()` 自動清資料；缺少必要 store 時 fail closed 並交由產品內明示的重設流程處理。獨立的 `open4wd-keys` 不屬此資料庫生命週期。

@@ -83,6 +83,11 @@ slug: null
 
 **〔LEDGER-R-056〕** 多簽事件的 publisher `peerId` 不代表被簽署者身分，不得寫入其 `registeredAt` 或 `lastEventAt`。
 
+晚到的事件依同一規則記錄：一筆已簽章的單簽事件第一次寫進 log 時，只要時戳不低於 fold 的年齡下限（〔LEDGER-R-124〕；下限不早於
+`derivedAt` 減 `LEDGER_FOLD_EVENT_DEDUP_WINDOW_MS`，即 8 天），fold 照常套用，`lastEventAt` 記的是套用時鐘而不是事件時戳。
+套用時鐘 `max(derivedAt, timestamp)` 與事件時戳的差因此不超過 8 天：簽署者的最近活動時間最多比事件時戳晚約 8 天，只影響這位
+簽署者自己的 `lastEventAt`（例如創作者離開的判定）。這是接受的偏差，不以自報時戳修正。
+
 ```typescript
 // P2P deterministic「現在」：derive 禁用 Date.now()（各 peer 機器時間不同 → 結果不一致 → 驗簽炸裂）
 function consensusNow(events: ReadonlyArray<LedgerEvent>): Timestamp {
@@ -291,7 +296,7 @@ interface LedgerApi {
   syncFromCheckpoint(): Promise<Result<void>>;
   syncEventsSince(cids: ReadonlyArray<CID>): Promise<Result<number>>; // 完整 multi-head frontier
   getLatestLogHeads(): Promise<ReadonlyArray<CID>>; // 診斷／同步用完整 frontier；空帳本回 []
-  onEvent(handler: (e: LedgerEvent) => void): Unsubscribe; // 同一事件以事件鍵去重，但仍可能重複、跨次送出不保證順序；訂閱者須冪等（ledger-checkpoint.md 〔LEDGER-R-049〕）
+  onEvent(handler: (e: LedgerEvent) => void): Unsubscribe; // 同一事件以事件鍵去重，但仍可能重複、跨次送出不保證順序；訂閱者須冪等（ledger-checkpoint.md 〔LEDGER-R-049〕）；訂閱者彼此隔離，拋出的例外由 getRecoveryStatus 的 eventSubscriberFailures 回報
   getRecoveryStatus(): LedgerRecoveryStatus; // 自動復原狀態與定稿公告待送出的情形，供介面顯示（ledger-checkpoint.md §4.1）
   countOwnUncoveredEntries(): Promise<number | null>; // 唯讀：已寫入 log、尚未被最新已採納檢查點涵蓋的自有條目數；帳本沒有開啟、log 不提供或查詢失敗時為 null
   countOwnUnrebuildableEntries(): Promise<number | null>; // 唯讀：上一項中清空或重新啟動之後無法自動以同一事件重新送出的筆數；失敗條件同上
@@ -303,6 +308,7 @@ interface LedgerRecoveryStatus {
   pendingAnnouncement?: LedgerPendingAnnouncementStatus; // 有定稿公告待送出時才存在；與 phase 互不遮蓋
   resyncRequired?: string; // 目前的失敗屬於「清空本機帳本資料後重新同步才能恢復」時的固定代碼（ledger-checkpoint.md 〔LEDGER-R-117〕）
   sync?: LedgerSyncStatus; // 相對於對等節點的同步狀態；組裝層沒有提供時沒有這個欄位；與 phase 互不遮蓋
+  eventSubscriberFailures?: { count: number; lastError: string }; // 本次開庫以來 onEvent 訂閱者拋出例外的次數與最近一次的截短摘要；沒有發生過時沒有這個欄位；不改變 phase；close 與 open 失敗時歸零
 }
 interface LedgerSyncStatus {
   trustedBase: CID | null; // 同步中：以簽章鏈信任為起點、尚未以全量重算驗過任何一代時為起點那一代（〔LEDGER-R-115〕）
@@ -330,12 +336,14 @@ interface LedgerPendingAnnouncementStatus {
   count: number; // 待送出筆數（上限 24）
   oldestCheckpointCid: CID; // 最舊一筆＝目前要送或卡住的那一筆
   attempts: number; // 連續失敗的送出輪數；任何一輪把清單送完即歸零
-  lastErrorCode: "cut-full" | "announcement-backlog-full" | "certificate-unavailable" | "send-failed" | null;
+  lastErrorCode: "cut-full" | "announcement-backlog-full" | "certificate-unavailable" | "send-failed" | "conflict-quarantine" | null;
   lastError: string | null; // 錯誤名稱與訊息的截短摘要
 }
 ```
 
-`pendingAnnouncement` 的資料來源是記憶體中的清單快照（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-040〕）。`lastErrorCode` 是最近一次的錯誤：`cut-full` 為公告因切面容量被拒，`announcement-backlog-full` 為清單已滿而新的定稿被拒，`certificate-unavailable` 為該本體的憑證在本機取不到，`send-failed` 為其他寫入或儲存失敗；清單已滿時前兩者可能交替出現，是否已滿以 `count` 判斷。清單非空而尚無任何一輪失敗時為 null；衝突隔離期間清單保留、欄位照常存在，沒有專屬代碼。
+`eventSubscriberFailures` 的語意見 [ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-048〕，決策見 [D-20261220-02](../decisions/D-20261220-02-補發通知時訂閱者彼此隔離.md)。
+
+`pendingAnnouncement` 的資料來源是記憶體中的清單快照（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-040〕）。`lastErrorCode` 是最近一次的錯誤：`cut-full` 為公告因切面容量被拒，`announcement-backlog-full` 為清單已滿而新的定稿被拒，`certificate-unavailable` 為該本體的憑證在本機取不到，`send-failed` 為其他寫入或儲存失敗，`conflict-quarantine` 為帳本在衝突隔離中而停送（進入隔離時、以及開庫時載入既有衝突時記下；不計入 `attempts`、不排重試，清單保留）；清單已滿時前兩者可能交替出現，是否已滿以 `count` 判斷。清單非空而尚無任何一輪失敗、也不在衝突隔離中時為 null。
 
 `sync` 由持有檢查點同步請求端的組裝層（`createLedgerStack` 的同步監看，[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-118〕）提供，帳本原樣放進復原狀態、不依它改變任何行為；沒有設定以簽章鏈啟動的節點沒有這個欄位。`trustedBase` 非 null 表示節點以簽章鏈信任某一代為起點、還沒有以全量重算驗過任何一代（〔LEDGER-R-115〕），只供標示，不擋業務讀寫。`lastQuery.outcome` 的 `newer` 表示來源有本機鏈之後的有效各代，`base-unavailable` 表示本機讀不到比對所需的資料（本機的鏈，或最新一代之後生效的簽署者集合），`failed` 表示查詢本身失敗。`resyncRequired` 的代碼見 〔LEDGER-R-117〕；重試不會使這類失敗恢復。
 

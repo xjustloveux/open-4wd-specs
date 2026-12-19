@@ -290,7 +290,7 @@ class OnlineStatusService {
 
 ## 5. IndexedDB（原生 `indexedDB.open`）
 
-統一 DB `open-4wd`（**原生 `indexedDB.open`、零套件**；`openUnifiedDb` 工廠、onblocked 顯式回報不卡死），**單一 upgrade 集中建 12 stores**：
+統一 DB `open-4wd`（**原生 `indexedDB.open`、零套件**；`openUnifiedDb` 工廠、onblocked 顯式回報不卡死），**單一 upgrade 集中建 10 stores**：
 
 ```typescript
 // openUnifiedDb（src/pwa-offline/idb.ts）：indexedDB.open(UNIFIED_DB_NAME='open-4wd', UNIFIED_DB_VERSION=1)
@@ -305,18 +305,17 @@ db.createObjectStore("blocklist", { keyPath: "peerId" }); // 個人封鎖清單�
 db.createObjectStore("composed-vehicle-thumbnails", { keyPath: "cacheKey" });
 db.createObjectStore("ledger-admission-outbox", { keyPath: "cid" }); // 准入事件日誌（鍵為 <chainId>:<紀錄 id>）
 db.createObjectStore("physics-manifest-receipts", { keyPath: "key" }); // 已驗 manifest receipt
-db.createObjectStore("inbox-snapshots", { keyPath: "id" }); // provider signed envelope 快照
-db.createObjectStore("inbox-read-markers", { keyPath: "id" }); // 本機已讀標記
 ```
 
 加密金鑰**不在統一 DB**＝ 獨立 `open4wd-keys`（[key-manager.md §5](key-manager.md) 權威——鎖定生命週期與安全隔離、不與大流量 store 同域）。**單一 upgrade 集中建全部 stores**（`openUnifiedDb` 工廠、`src/pwa-offline/`）——分散各模組自建 ＝ 版本競合（無版本 open 不觸發 upgrade、缺 store 直接 throw）；各模組經工廠取連線、**用畢即 close**（長持連線擋版本升級）。所有 readwrite 操作必等 `transaction.oncomplete` 才回報成功；`request.onsuccess` 後 transaction 仍可能因 quota／abort 回滾。共用 helper 同時監聽 `onerror`／`onabort`，UI signal 只能在 durable commit 後更新。
 
 玩家收藏不新增 unified DB object store；它使用 `open4wd-keys` 的 sealed identity container
 `favorites` domain，避免未解鎖時洩漏社交偏好，詳見 [player-favorites.md](player-favorites.md)。
+收件匣的快照、明細與已讀標記同樣存於 sealed identity container，不在 unified DB，詳見 [inbox.md §3](inbox.md#3-本機儲存)。
 
 `ledger-admission-outbox` 存准入事件日誌：紀錄格式、狀態、名額、保留期與重送見本節末的准入事件日誌。
 
-schema version 為 `UNIFIED_DB_VERSION=1`，新建資料庫必須包含完整 12-store 名錄。程式不得自動 `deleteDatabase` 或靜默清資料；缺少必要 store 時 fail closed 並要求使用產品內明示的重設流程。`local-parts` 只存非 track 的本機測試資產；組裝車輛 loadout 的唯一權威是目前 profile 中 `open4wd-keys` 的 sealed `garage-loadouts` identity domain。pre-launch 期間若本機 schema 不相容，使用產品內明示重設，不匯入舊資料。
+schema version 為 `UNIFIED_DB_VERSION=1`，新建資料庫必須包含完整 10-store 名錄。程式不得自動 `deleteDatabase` 或靜默清資料；缺少必要 store 時 fail closed 並要求使用產品內明示的重設流程。`local-parts` 只存非 track 的本機測試資產；組裝車輛 loadout 的唯一權威是目前 profile 中 `open4wd-keys` 的 sealed `garage-loadouts` identity domain。pre-launch 期間若本機 schema 不相容，使用產品內明示重設，不匯入舊資料。
 
 **持久化**：onboarding 階段 `navigator.storage.persist()` 請求 persistent storage（防瀏覽器靜默清除）。UGC 本機分享保留新選擇 `standard`／`generous` 也必須確認 `navigator.storage.persisted() === true`；請求失敗或 API 不可用時不保存這次選擇。已載入的非 `off` 偏好可保持保存，但 persistence 未確認時額外 retention 休眠並顯示 `storage-not-persistent`。公開設定頁可顯示 raw usage，但 pre-runtime quota check 不得依舊固定 0.70 門檻發出貢獻警告；貢獻感知的清理與警告只屬已安裝 LRU authority 的 app runtime。
 

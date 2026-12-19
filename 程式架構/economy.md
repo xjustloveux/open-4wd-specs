@@ -25,7 +25,7 @@ slug: null
 
 ## 2. applyEvent（經濟相關 case）
 
-〔LEDGER-R-060〕 事件按 ledger 總序依序套用；rolling window、月 rollover、信譽與結算時序一律使用套用前 `state.derivedAt`，不得用可由發布者倒填的 `event.timestamp`。**〔ECON-R-039〕** config 一律讀 `state.economyConfig`（epoch 化，[ledger-checkpoint.md §2](ledger-checkpoint.md)／[ledger.md §8](ledger.md)）——fold 至任一 log 位置即取該位置生效值、任何 peer 任何時刻重算同判定；下方 `config` 皆指此讀點。
+〔LEDGER-R-060〕 事件按 ledger 總序依序套用；rolling window、月 rollover、信譽與結算時序一律使用 fold 推進後的 `state.derivedAt`（前一狀態的 `derivedAt` 與事件時戳取大者），倒填的 `event.timestamp` 不會讓時鐘倒退。**〔ECON-R-039〕** config 一律讀 `state.economyConfig`（epoch 化，[ledger-checkpoint.md §2](ledger-checkpoint.md)／[ledger.md §8](ledger.md)）——fold 至任一 log 位置即取該位置生效值、任何 peer 任何時刻重算同判定；下方 `config` 皆指此讀點。
 
 ```typescript
 function applyEvent(
@@ -138,7 +138,7 @@ function applyEvent(
 - **〔ECON-R-044〕** royalty 產生必須排除黑名單、退役與相似度審查中的 CID，並以 `(cid, triggerPlayer)` 的上次實際發放時間套用去重窗。
 - **match-prize / royalty 皆產出型**（計入 `monthMinted`、受月軟曲線）；上鏈費 / slot / sponsor 是 burn。
 - **月度跨界**：不寫 month-reset 事件，每筆 mint/burn 前純函數 `checkMonthRollover`（`monthMinted=0`、`monthStartTimestamp=startOfUtcMonth`）。
-- **月硬頂的月份歸屬**：`match-result` 計入 fold 處理到該事件時 `state.derivedAt` 所在的 UTC 月份（共識月份），與比賽本身的 `finishedAt` 或事件時戳無關。`monthMinted` 是單一全域累加器，只隨共識月份前進而重置；比賽事件在共識月份跨入下個月之後才被處理時，鑄幣與硬頂檢查都計入處理當下的月份。
+- **月硬頂的月份歸屬**：`match-result` 計入 fold 處理該事件時推進後的 `state.derivedAt`（前一狀態的 `derivedAt` 與事件時戳取大者）所在的 UTC 月份（共識月份），與比賽本身的 `finishedAt` 無關。`monthMinted` 是單一全域累加器，只隨共識月份前進而重置；前一狀態的 `derivedAt` 已跨入下個月時，時戳較舊的比賽事件計入處理當下的月份。
 - **〔ECON-R-045〕** **GC**：讀點自帶窗過濾 ＋ 同 key append 時就地裁剪（`appendRecentMatchCombo` 等）；帳本檢查點時另對 `recentMatchCombos` / `ugcUsageStats[cid].lastRoyaltyAtByPlayer` / `recentPrizedMatches` 裁剪 > 24h entry。不寫事件。
 
 ## 3. 首次上鏈負資產

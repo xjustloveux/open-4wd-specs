@@ -70,6 +70,11 @@ type CounterNoticeSubmissionV1 =
   | { mode: "manual-review"; payload: DMCACounterNoticeV1 };
 ```
 
+反通知的 `takenDownContent` 為 1 到 20 項，每項的 `url` 與 `description` 上限與下架通知的
+`infringingContent[]` 相同（[§1.1](#11-下架通知的請求內容驗證)）；`uploaderEmail` 只檢查長度（至多 320），不檢查形狀。
+各項 CID 正規化後都必須屬於原通知的 `affectedCIDs`，有不屬於的就回 400 `{ error: 'invalid_body' }`。原通知不存在回 404
+`{ error: 'not_found' }`；原通知不是 `taken_down` 時回 409 `{ error: 'counter_not_eligible' }`。三者都不建立案卷。
+
 反通知不接受表單自報 PeerId。`signed-uploader` 的 signer 必須是該 provider 下架前保存的
 全部 affected CID 原上傳者；驗簽成功即受理。沒有該私鑰或 metadata 無法一致對應時，使用
 `manual-review`，案件停在 `pending-identity-review`，維運者明確 accept 後才設定
@@ -108,11 +113,11 @@ type CounterNoticeSubmissionV1 =
 | `copyrightedWork.descriptionOfWork` | 必填 | 文字，至多 4,000 |
 | `copyrightedWork.registrationNumber` | 可選 | 文字，至多 200 |
 | `copyrightedWork.dateOfFirstPublication` | 可選 | 文字，至多 32 |
-| `infringingContent` | 必填 | 陣列，1 到 100 項 |
+| `infringingContent` | 必填 | 陣列，1 到 20 項 |
 | `infringingContent[].type` | 必填 | `part`、`track`、`audio`、`creator-profile` 之一 |
 | `infringingContent[].cid` | 必填 | 依 [§1.2](#12-cid-正規化) 正規化；同一張通知中正規化後不得重複 |
 | `infringingContent[].url` | 必填 | 文字，至多 2,048；可解析為 URL，scheme 為 `http` 或 `https` |
-| `infringingContent[].description` | 必填 | 文字，至多 4,000 |
+| `infringingContent[].description` | 必填 | 文字，至多 1,000 |
 | `infringingContent[].creatorPeerId` | 可選 | 文字，至多 128 |
 | `goodFaithStatement` | 必填 | 必須為 `true` |
 | `perjuryStatement` | 必填 | 必須為 `true` |
@@ -154,8 +159,10 @@ type CounterNoticeSubmissionV1 =
 | `POST /api/dmca/admin/counter-notice/:id/identity-decision` | **維運者**只處理 `pending-identity-review`：`accept` 設定一次性的 `acceptedAt` 並啟動轉寄／等待期；`reject` 結案且不起算                                                                                                         |
 
 **收件限流與上限**：`POST /api/dmca/notice` 與 `POST /api/dmca/counter-notice` 合用一個固定窗限流，每個連線位址每分鐘
-5 次，在讀取請求本體與寄信之前檢查，逾額回 429 `{ error: 'rate_limited' }`；請求本體有位元組上限，逾限回 413
-`{ error: 'payload_too_large' }`。收件匣兩個端點另有自己的限流與本體上限（[§3.1](#31-provider-scoped-簽章收件匣)）。`/api/dmca/*`
+5 次，在讀取請求本體與寄信之前檢查，逾額回 429 `{ error: 'rate_limited' }`；請求本體上限 262,144 bytes（256 KiB），逾限回 413
+`{ error: 'payload_too_large' }`。欄位上限（[§1](#1-表單-schema)、[§1.1](#11-下架通知的請求內容驗證)）與本體上限的關係：每個文字欄位都寫滿、
+每個字以 UTF-8 的 3 bytes 計（CID 欄位只收 ASCII，以 1 byte 計）、內容項目數取上限時，整份通知或反通知請求（含 `signed-uploader`
+的簽章外層）的 JSON 不超過本體上限。收件匣兩個端點另有自己的限流與本體上限（[§3.1](#31-provider-scoped-簽章收件匣)）。`/api/dmca/*`
 不經管理 API 的 token bucket（[pinning-service.md §6](pinning-service.md)）。Notice 另有 email 確認關、同信箱冷卻與全域寄信速率上限；未確認 Notice 72h 自動清除。Counter-Notice 不寄確認信：簽章模式使用五分鐘 freshness 與 nonce 防重放，人工模式由私有 Admin 身分審查關卡承擔。CAPTCHA 不採用（第三方 script 違 CSP 自 host 鐵則，[../資安規範.md §4](../資安規範.md)）。
 
 **Admin 安全契約**：`DMCA_ENABLE=true` 時 `DMCA_ADMIN_TOKEN` 必填，缺席即中止啟動，不得
@@ -201,8 +208,8 @@ collection。Swagger 是互動 API 文件，不是案件管理儀表板；完整
 ```typescript
 // dmca-notices：_id(ULID); type:'notice'|'counter-notice'; status;
 //   payload: DMCANotice|DMCACounterNoticeV1; affectedCIDs; uploaderByCid（可信 signer）；
-//   pinMetadataByCid（category/source/signer/logicalSizeBytes/physicalSizeBytes，恢復 ownership 用；
-//   DMCA 恢復嘗試呼叫 Cluster pin 時重新量測完整 DAG，以量測結果寫入 metadata 的 logicalSizeBytes 與 physicalSizeBytes）；
+//   pinMetadataByCid（category/source/signer/logicalSizeBytes，恢復 ownership 用；
+//   DMCA 恢復嘗試呼叫 Cluster pin 時重新量測完整 DAG，以量測的 logical 寫入 metadata 的 logicalSizeBytes）；
 //   resourceByCid?（各 CID 的資源狀態 DmcaCidResource，notice 下架開始時建立，§5.3）; createdAt; processedAt?;
 //   legalStateChangedAt（status、hold 的有無或 waitingPeriodEndDate 最後一次改變的時刻；建立時等於 createdAt）;
 //   publicView: { noticeIdShort(前8); claimantOrgRedacted(組織公開/個人遮蔽); cidsAffected; status; timestamps }
@@ -554,7 +561,7 @@ type DmcaResourceAvailability = "withdrawn" | "restoring" | "available" | "parti
 1. 案卷沒有保存該 CID 的 pin metadata → `unrestorable`（`pin-metadata-missing`）。
 2. CID 仍在下架集合內（其他 notice 仍在下架期間）→ 維持 `restoring`（`blocked-by-other-notice`）。
 3. 保存的 pin metadata 不完整 → `unrestorable`（`pin-metadata-missing`）。完整是指：`category` 為字串；`source` 為 `api` 或
-   `auto`；`logicalSizeBytes` 與 `physicalSizeBytes` 為 0 以上的安全整數；有 `signer` 時為字串；`source` 為 `api` 時有 `signer`。
+   `auto`；`logicalSizeBytes` 為 0 以上的安全整數；有 `signer` 時為字串；`source` 為 `api` 時有 `signer`。
 4. 查 Cluster 的 pin 記錄：查詢失敗 → 維持 `restoring`（`pin-record-check-failed`）；有記錄，而且配額帳已有該 CID，或記錄的
    擁有者（signer）、source、category 與案卷保存的不同 → `restored`（`already-pinned`），不入帳。
 5. 從本機 Kubo 以離線語意讀取並量測完整 DAG，不從網路抓取：有塊不在本機 → `absent`（`not-found-locally`）；內容不合格 →
