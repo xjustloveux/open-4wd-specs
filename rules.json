@@ -966,7 +966,7 @@
       },
       "anchor": {
         "file": "程式架構/economy.md",
-        "line": 276,
+        "line": 293,
         "excerpt": "`MatchResultEvent` 只承載可驗證的 match facts，不承載 wire settlement。完賽者在簽章前驗證 match facts"
       },
       "refs": [
@@ -990,7 +990,7 @@
       },
       "anchor": {
         "file": "程式架構/economy.md",
-        "line": 318,
+        "line": 335,
         "excerpt": "> 分潤跟血緣、與祖先可用性狀態正交（退役 / 黑名單 / unusable / yanked 的祖先仍照分；見 [版權.md §3.4](../版權.md)）"
       },
       "refs": []
@@ -1009,7 +1009,7 @@
       },
       "anchor": {
         "file": "程式架構/economy.md",
-        "line": 362,
+        "line": 379,
         "excerpt": "`addBalance` / `subBalance`（ReadonlyMap 不可變更新）、`appendRecentMatchCombo`（24h 視窗過濾"
       },
       "refs": []
@@ -1028,7 +1028,7 @@
       },
       "anchor": {
         "file": "程式架構/economy.md",
-        "line": 378,
+        "line": 395,
         "excerpt": "- `month_soft_cap_minor`／`month_hard_cap_minor`、`match_prize`（base_amount、rank_m"
       },
       "refs": []
@@ -1068,7 +1068,7 @@
       },
       "anchor": {
         "file": "程式架構/economy.md",
-        "line": 364,
+        "line": 381,
         "excerpt": "月流水與創作者收益是 fold 時同步維護的衍生讀模型，不得在 provider 掃描 raw log 重建：`monthlyFlowsByMonth: Map"
       },
       "refs": [

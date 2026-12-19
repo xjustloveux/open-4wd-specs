@@ -176,7 +176,13 @@ function computeMatchSettlement(
   const config = derived.economyConfig;
   const now = derived.derivedAt;
   const econ = checkMonthRollover(derived.economy, now);
-  const factorX100 = monthFactorX100(econ, config); // 算式表 §12
+  const factorX100 = monthFactorX100(
+    econ.monthMinted,
+    BigInt(config.month_soft_cap_minor),
+  ); // 算式表 §12
+  // 評分查詢（ugc-rating.md §8 RatingApi 的 fold 實作 ratingApiFor）：以血緣節點為鍵讀評分統計，
+  // 沒有統計時依血緣節點使用量查隱式評分表（算式表 ECON-R-035／036）
+  const ratingOf = ratingApiFor(derived).getRatingX100;
   // finishers = 完成整場 N 回合者（依總名次序、扣中途 forfeit）；forfeit = disconnects（'voluntary' 棄賽 / 'network' 斷線）
   const forfeited = new Set(match.disconnects.map((d) => d.peerId));
   const finishers = match.ranking.filter((p) => !forfeited.has(p));
@@ -185,8 +191,9 @@ function computeMatchSettlement(
 
   // 場級鑄幣資格（經濟系統 §6.2）：void（finisherCount < 3）或 combo 達 K=5 → 整場不鑄（prizes / royalties 全空、usage 統計不記）
   const mintEligible =
-    finisherCount >= config.match_prize.min_player_count &&
+    match.roundAnchors.length === match.rounds.length &&
     match.roundAnchors.every((anchor) => anchor !== null) &&
+    finisherCount >= config.match_prize.min_player_count &&
     shouldGrantMatchPrize(comboHash, econ, config, now);
   const matchPrizes: MatchPrizeShare[] = [];
   const royalties: RoyaltyShare[] = [];
@@ -227,38 +234,48 @@ function computeMatchSettlement(
       })
       .filter((cid) => !derived.ugc.similarityPending.has(cid)) // 相似度審查中：經濟隔離（anti-piracy.md §5.1）
       .sort();
-    const authors = extractUgcAuthors(derived.ugc.ugcRecords);
+    const authors = extractUgcAuthors(
+      derived.ugc.ugcRecords,
+      derived.assetVersion.lineageNodeByCid,
+    );
     for (const cid of ugcsUsed)
       for (const peerId of finishers) {
+        // 去重錨、評分與分潤血緣都以血緣節點為鍵（資料系統 §4.1）
+        const nodeCid = resolveLineageNode(cid, derived.assetVersion);
         if (
           !shouldMintRoyalty(
-            cid,
+            nodeCid,
             peerId,
-            econ,
             derived.ugc.ugcUsageStats,
             config.creator_royalty.dedup_window_hours,
             now,
           )
         )
           continue;
-        const amount = computeRoyaltyForUgc(
-          derived.ratings.ugcRatings.get(cid)?.ratingX100 ?? 0,
-          factorX100,
-          config,
-        ); // 算式表 §14/§15
-        if (amount > 0n)
+        const amount = computeRoyaltyForUgc(ratingOf(cid), factorX100, config); // 算式表 §14/§15
+        if (amount > 0n) {
+          // 節點血緣的祖先 CID 也先解析成各自的血緣節點
+          const nodeLineage = (derived.ugc.forkLineage.get(nodeCid) ?? []).map(
+            (ancestor) => resolveLineageNode(ancestor, derived.assetVersion),
+          );
+          const lineage =
+            nodeLineage.length === 0
+              ? derived.ugc.forkLineage
+              : new Map(derived.ugc.forkLineage).set(nodeCid, nodeLineage);
           royalties.push(
             ...computeRoyaltyShares(
-              cid,
+              nodeCid,
               amount,
-              derived.ugc.forkLineage,
+              lineage,
               authors,
+              config.revShare,
             ).map((share) => ({
               ...share,
               sourceCid: cid,
               triggerPlayer: peerId,
             })),
           );
+        }
       }
   }
   return {
@@ -369,7 +386,7 @@ async function processSponsor(
 
 - **頁面資料入口 ＝`pages/contracts` 的 `EconomyData` 契約**（餘額 ／ 流水等投影；頁面不直呼本模組）。`monthlyFlows(peer)` 直讀 `monthlyFlowsByMonth`並依月份升序回傳；創作者 `totalEarnedX100` 直讀 `lifetimeRoyaltyMintedByPeer`。兩者都不得掃 raw log 的事件或以 log heads memo 重算。作品贊助榜由 economy query 即時掃 `ugc.ugcRecords`，依 `sponsoredTotalMinor` 降序、CID 字典序平手裁決後才套 caller 的 top-N；榜是作品能見度／支持度訊號，不是作者收入。贊助者／人物榜與 `EconomyData.sponsorBoard()` 不存在。
 - **貨幣格式化 ＝i18n `formatMoney(minor, lang)`**（minor units → 帶千分位 ＋ 兩位小數；UI 除以 100，[i18n.md](i18n.md)）。
-- `ratingX100`（0–500 整數）由 `ugc-rating` 模組經 `RatingApi` **依賴注入**（避免循環依賴）；`high-rated-ugc +20` 信譽由 ugc-rating 自己觸發、非 economy 責任。
+- `ratingX100`（0–500 整數）由 `ugc-rating` 模組的 `ratingApiFor(derived)` 提供（`RatingApi` 形；結算與退役判定讀同一查詢，經深路徑匯入 `ugc-rating/appliers`，不經 barrel）；`high-rated-ugc +20` 信譽由 ugc-rating 自己觸發、非 economy 責任。
 
 ## 8. EconomyConfig 結構
 

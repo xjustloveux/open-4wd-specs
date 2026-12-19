@@ -164,7 +164,7 @@ function deriveRetireStatus(
   //   閾值取自 cfg.ugc_lifecycle.*；now = consensusNow
   // rec.retired 為 true → 退役（retired 由 retire／unretire 依 LEDGER-R-070 改寫；升版（未啟用保留案，LEDGER-R-032）建立的新 CID 紀錄沿用舊紀錄的值）；候選期內有使用/續租 → 取消候選；過 maintenance_grace_ms → 自動退役
   //
-  // 觸發點精確式（實作即權威，src/economy/lifecycle.ts）：lastUsed = usage.lastUsedAt ?? uploadedAt
+  // 觸發點精確式（實作即權威，src/economy/lifecycle.ts）：lastUsed = ugcUsageStats[resolveLineageNode(rec.cid)].lastUsedAt ?? uploadedAt
   //   noUse           = lastUsed + candidate_no_use_ms
   //   lowRatingNoUse  = rating(ratingApiFor) < candidate_low_rating_threshold_x100 時：lastUsed + candidate_low_rating_no_use_ms
   //   creatorGone     = max(lastEventTimestampOf(author), lastUsed) + candidate_creator_gone_ms   // 離開「且」該窗內無人用才候選
