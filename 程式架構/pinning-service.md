@@ -61,8 +61,9 @@ Kubo 寫入 root 使用 `cid-codec=dag-pb`；非 canonical DAG fail-closed。
 provider 的 root-scoped HTTP API。Provider fallback 的每個 block request 必須同時帶 UGC root；
 不得把 raw `/ipfs/<cid>` 視為受 provider policy 控制的候選。每條路徑共用 CID 驗證、回應／
 DAG 大小上限與 GLB sanitizer。有限 provider candidates 採 first-valid-wins：transport 2xx 但
-CID／GLB／sanitizer 驗證失敗只淘汰該 candidate，必須繼續下一個；不可在外層拒絕後提早終止
-整組 fallback。Bootstrap／DHT 只發現 peer，不承載 UGC payload；只有某個
+區塊 bytes 與 CID 不符只淘汰該 candidate，必須繼續下一個；不可在外層拒絕後提早終止
+整組 fallback。GLB sanitizer 驗證的是由已驗 CID 的區塊組回的完整內容：同一 CID 從任何來源取得的
+bytes 都相同，sanitizer 拒收時這次讀取直接回報資產不可用。Bootstrap／DHT 只發現 peer，不承載 UGC payload；只有某個
 app 實際經 ledger-only Bitswap 供塊、作 Circuit Relay 轉送，或回應 root-scoped API 時，流量才
 經該營運者伺服器。初期不強制 Bitswap 排除任何 peer，以[§10](#10-可觀測性與告警)分來源指標
 與 relay 上限觀察。
@@ -330,15 +331,13 @@ diff；所以 unpin 失敗的 orphan 仍留在下一輪候選，會持續重試�
 
 ```ts
 async function onCheckpointAdopted(cp: LedgerCheckpoint): Promise<void> {
+  const state = await fetchDerivedState(cp.derived_state_cid);
+  // 每一筆 pinDag 的搬運、配額或 cluster 失敗記為這一次 reconcile 的警告，續 pin 其他項目
   await pinDag(cp.cid, "checkpoint");
   await pinDag(cp.derived_state_cid, "derived-state");
-  const state = await fetchDerivedState(cp.derived_state_cid);
-  for (const [key, cid] of Object.entries(state.coldMatchPartitions)) {
-    try {
-      await pinDag(cid, `cold-match-${key}`);
-    } catch (error) {
-      logWarn(`pin cold partition ${key}`, error);
-    } // 不中斷，續 pin 其他
+  await pinDag(cp.signer_set_cid, "signer-set");
+  for (const cid of state.coldMatchPartitions.values()) {
+    await pinDag(cid, "cold-partition"); // coldMatchPartitions 是 Map
   }
   await reconcileColdPartitions(state.coldMatchPartitions);
 }

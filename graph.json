@@ -3914,6 +3914,15 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261220-03-評分事件不帶比賽編號.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權",
+        "共識帳本"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -9365,6 +9374,10 @@
     },
     {
       "from": "decisions/D-20261122-03-評分資格改由fold以使用紀錄判定.md",
+      "to": "decisions/D-20261220-03-評分事件不帶比賽編號.md"
+    },
+    {
+      "from": "decisions/D-20261122-03-評分資格改由fold以使用紀錄判定.md",
       "to": "程式架構/bootstrap.md"
     },
     {
@@ -10762,6 +10775,18 @@
     {
       "from": "decisions/D-20261220-02-補發通知時訂閱者彼此隔離.md",
       "to": "程式架構/ledger.md"
+    },
+    {
+      "from": "decisions/D-20261220-03-評分事件不帶比賽編號.md",
+      "to": "decisions/D-20261122-03-評分資格改由fold以使用紀錄判定.md"
+    },
+    {
+      "from": "decisions/D-20261220-03-評分事件不帶比賽編號.md",
+      "to": "程式架構/ledger-settlement.md"
+    },
+    {
+      "from": "decisions/D-20261220-03-評分事件不帶比賽編號.md",
+      "to": "程式架構/ugc-rating.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -12602,6 +12627,10 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261220-02-補發通知時訂閱者彼此隔離.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261220-03-評分事件不帶比賽編號.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -16252,6 +16281,10 @@
       "to": "賽內機制.md"
     },
     {
+      "from": "程式架構/physics-engine.md",
+      "to": "車輛組裝.md"
+    },
+    {
       "from": "程式架構/pinning-service.md",
       "to": "程式參數/protocol.md"
     },
@@ -16306,6 +16339,10 @@
     {
       "from": "程式架構/pinning-service.md",
       "to": "部署資訊/open-4wd-pinning.md"
+    },
+    {
+      "from": "程式架構/player-favorites.md",
+      "to": "程式架構/race-routing.md"
     },
     {
       "from": "程式架構/player-favorites.md",
@@ -17110,10 +17147,6 @@
     {
       "from": "程式架構/ugc-rating.md",
       "to": "程式架構/economy.md"
-    },
-    {
-      "from": "程式架構/ugc-rating.md",
-      "to": "程式架構/ledger-settlement.md"
     },
     {
       "from": "程式架構/ugc-rating.md",
@@ -18726,6 +18759,10 @@
     {
       "from": "車輛組裝.md",
       "to": "程式架構/matchmaking.md"
+    },
+    {
+      "from": "車輛組裝.md",
+      "to": "程式架構/physics-engine.md"
     },
     {
       "from": "車輛組裝.md",

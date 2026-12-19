@@ -82,7 +82,10 @@ async function handleUpload(file, user, copyright, asFork, parentCid): Promise<U
                         // 正主救濟＝report-match 引導檢舉命中對象（仲裁下架後再上傳降級 pending，moderation.md §5.7）
                         // 全部 ≥90 match 皆為「仲裁判抄下架」→ 降級走 pending（防鹽化占位，§5.1 分層規則）
       if (allRejectMatchesArbitrationBlacklisted) return warn({ message: '相似對象皆已判抄下架——可立即上鏈（經濟隔離待審）', options: ['upload-pending', 'cancel'] });
-      return asFork ? uploadAsFork(...) : warn({ message: `與 …高度相似`,
+      // fork 只豁免 parent 及既有 ancestors 的命中；命中無關作品時依 reject／pending 處理（ugc-fork.md §5）
+      const unrelated = rejectMatches.filter((m) => !(asFork && forkLineage(parentCid).includes(m.cid)));
+      if (unrelated.length === 0) return uploadAsFork(...);
+      return warn({ message: `與 …高度相似`,
                           options: matchTakenDown ? ['report-match'] : ['fork', 'report-match'] });            // 已下架對象不給 fork 選項（版權.md §4）
     case 'arbitrate':   return warn({ message: '中等相似度——可立即上鏈（經濟隔離待審）或改走 fork',            // 70–90%：similarity-pending（§5.1）；無「先上鏈拿全權益」的路
                           options: matchTakenDown ? ['upload-pending', 'cancel'] : ['upload-pending', 'fork', 'cancel'] });

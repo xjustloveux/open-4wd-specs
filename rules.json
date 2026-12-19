@@ -2243,7 +2243,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 257
+          "line": 258
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -2438,7 +2438,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 257
+          "line": 258
         },
         {
           "file": "資料系統.md",
@@ -2736,7 +2736,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger-settlement.md",
-        "line": 159,
+        "line": 157,
         "excerpt": "完賽 → 主 peer 組裝自包含 match-facts candidate → 完賽者各自核對 → `⌊N/2⌋+1` 簽章 → 寫 ledger。cand"
       },
       "refs": []
@@ -3997,7 +3997,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 234
+          "line": 235
         }
       ]
     },
@@ -4047,7 +4047,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 257
+          "line": 258
         },
         {
           "file": "資料系統.md",
@@ -4095,7 +4095,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 257
+          "line": 258
         }
       ]
     },
@@ -4359,7 +4359,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 294
+          "line": 295
         }
       ]
     },
@@ -4551,7 +4551,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 263
+          "line": 264
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -4635,7 +4635,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 263
+          "line": 264
         }
       ]
     },
@@ -4731,7 +4731,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 264
+          "line": 265
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -4823,7 +4823,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 298
+          "line": 299
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -4947,7 +4947,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 295
+          "line": 296
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -5159,7 +5159,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 250
+          "line": 251
         },
         {
           "file": "資料系統.md",
@@ -5263,7 +5263,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 267
+          "line": 268
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -5379,7 +5379,7 @@
         },
         {
           "file": "程式架構/ugc-rating.md",
-          "line": 44
+          "line": 43
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -6805,7 +6805,7 @@
       },
       "anchor": {
         "file": "程式架構/anti-piracy.md",
-        "line": 114,
+        "line": 117,
         "excerpt": "similarity-pending 必須限制同一上傳者的同時待審量與判抄安全港使用次數，並依作品狀態分層相似度處置。"
       },
       "refs": []
@@ -6824,7 +6824,7 @@
       },
       "anchor": {
         "file": "程式架構/ugc-rating.md",
-        "line": 188,
+        "line": 187,
         "excerpt": "**評分與撤回的時序守門**：同一評分者對同一血緣節點的 `ugc-rate` 與 `ugc-rate-revoke`，只在事件的 (時戳, 事件鍵)"
       },
       "refs": []

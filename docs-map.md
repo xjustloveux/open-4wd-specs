@@ -18,10 +18,10 @@ slug: null
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [共識帳本](#共識帳本11-檔) | — | 9 | 6 | 0 | 8 | 14 | 13 | 17 | 2 | 5 | 4 | 8 |
 | [經濟](#經濟8-檔) | 16 | — | 6 | 0 | 4 | 4 | 1 | 3 | 0 | 1 | 2 | 3 |
-| [UGC版權](#ugc版權17-檔) | 15 | 8 | — | 3 | 24 | 5 | 16 | 6 | 4 | 9 | 1 | 12 |
+| [UGC版權](#ugc版權17-檔) | 14 | 8 | — | 3 | 24 | 5 | 16 | 6 | 4 | 9 | 1 | 12 |
 | [材質](#材質2-檔) | 2 | 0 | 2 | — | 5 | 2 | 0 | 3 | 0 | 1 | 0 | 0 |
-| [建模物理](#建模物理12-檔) | 9 | 2 | 11 | 7 | — | 12 | 1 | 10 | 0 | 6 | 0 | 9 |
-| [比賽房間](#比賽房間28-檔) | 19 | 4 | 3 | 2 | 20 | — | 12 | 16 | 10 | 11 | 0 | 17 |
+| [建模物理](#建模物理12-檔) | 9 | 2 | 11 | 7 | — | 13 | 1 | 10 | 0 | 6 | 0 | 9 |
+| [比賽房間](#比賽房間28-檔) | 19 | 4 | 3 | 2 | 21 | — | 12 | 16 | 10 | 11 | 0 | 17 |
 | [信譽仲裁](#信譽仲裁8-檔) | 14 | 3 | 11 | 0 | 4 | 8 | — | 1 | 3 | 0 | 0 | 2 |
 | [版本部署](#版本部署19-檔) | 23 | 5 | 1 | 2 | 3 | 14 | 7 | — | 10 | 6 | 5 | 8 |
 | [資安](#資安6-檔) | 11 | 1 | 5 | 1 | 4 | 9 | 4 | 5 | — | 1 | 2 | 1 |
@@ -45,7 +45,7 @@ slug: null
 | [程式架構/程式流程/ledger.md](程式架構/程式流程/ledger.md) | impl-flow | 程式級流程圖：Checkpoint／Partition／Sync |
 | [資料系統.md](資料系統.md) | canon | ledger／IPFS／canonical 序列化／治理事件 |
 
-決策檔 83 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 84 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ```mermaid
 flowchart TB
@@ -178,7 +178,7 @@ flowchart TB
 | [編輯器操作.md](編輯器操作.md) | canon | Stage 2 編輯器互動與 UI 操作（零件＋場地共用、PC／Mobile 雙端） |
 | [資產政策.md](資產政策.md) | canon | 資產生命週期玩家面說明＋廢止材質登記（絕版品模型） |
 
-決策檔 50 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 51 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ### UGC版權依賴圖（1/2）
 
@@ -440,10 +440,8 @@ flowchart TB
   n12["player-favorites"]
   n13["race-messages"]
   n14["race-routing"]
-  n15["room-runtime"]
   n0 --> n1
   n0 --> n8
-  n0 --> n15
   n1 --> n2
   n1 --> n7
   n1 --> n8
@@ -454,92 +452,96 @@ flowchart TB
   n2 --> n13
   n3 --> n5
   n3 --> n8
-  n3 --> n15
   n4 --> n9
   n4 --> n11
   n5 --> n1
   n5 --> n4
   n5 --> n7
   n5 --> n8
-  n5 --> n15
   n6 --> n14
-  n6 --> n15
   n7 --> n12
   n7 --> n13
-  n7 --> n15
   n8 --> n7
   n8 --> n9
   n8 --> n11
-  n8 --> n15
   n9 --> n1
   n9 --> n4
   n9 --> n8
   n9 --> n13
-  n9 --> n15
   n10 --> n6
   n10 --> n14
   n11 --> n4
   n11 --> n8
-  n12 --> n15
+  n12 --> n14
   n13 --> n7
   n13 --> n9
-  n13 --> n15
-  n15 --> n1
-  n15 --> n3
-  n15 --> n7
-  n15 --> n8
-  n15 --> n9
-  n15 --> n11
-  n15 --> n12
 ```
 
 ### 比賽房間依賴圖（2/2）
 
 ```mermaid
 flowchart TB
-  n0["spectator"]
-  n1["chat-system"]
-  n2["matchmaking"]
-  n3["network-sync"]
-  n4["spectator"]
-  n5["賽內機制"]
-  n6["車輛組裝"]
-  n0 --> n4
-  n0 --> n5
+  n0["room-runtime"]
+  n1["spectator"]
+  n2["chat-system"]
+  n3["matchmaking"]
+  n4["network-sync"]
+  n5["spectator"]
+  n6["賽內機制"]
+  n7["車輛組裝"]
+  n1 --> n0
   n1 --> n5
-  n4 --> n0
-  n5 --> n0
-  n5 --> n6
-  n6 --> n5
+  n1 --> n6
+  n2 --> n6
+  n5 --> n1
+  n6 --> n0
+  n6 --> n1
+  n6 --> n7
+  n7 --> n6
 ```
 
 #### 比賽房間依賴圖跨頁關係
 
 | 來源 | 目標 | 關係 |
 | --- | --- | --- |
+| [README](conformance/README.md) | [room-runtime](程式架構/room-runtime.md) | 連結 |
 | [比賽進行](流程/比賽進行.md) | [賽內機制](賽內機制.md) | 連結 |
 | [比賽進行](流程/比賽進行.md) | [車輛組裝](車輛組裝.md) | 連結 |
 | [觀戰](流程/觀戰.md) | [spectator](程式架構/spectator.md) | 連結 |
+| [配對](流程/配對.md) | [room-runtime](程式架構/room-runtime.md) | 連結 |
 | [配對](流程/配對.md) | [賽內機制](賽內機制.md) | 連結 |
 | [network](程式參數/network.md) | [spectator](程式架構/spectator.md) | 連結 |
+| [protocol](程式參數/protocol.md) | [room-runtime](程式架構/room-runtime.md) | 連結 |
 | [protocol](程式參數/protocol.md) | [賽內機制](賽內機制.md) | 連結 |
+| [bootstrap](程式架構/bootstrap.md) | [room-runtime](程式架構/room-runtime.md) | 連結 |
+| [chat-system](程式架構/chat-system.md) | [room-runtime](程式架構/room-runtime.md) | 連結 |
 | [chat-system](程式架構/chat-system.md) | [spectator](程式架構/spectator.md) | 連結 |
 | [chat-system](程式架構/chat-system.md) | [chat-system](程式架構/程式流程/chat-system.md) | 連結 |
 | [chat-system](程式架構/chat-system.md) | [賽內機制](賽內機制.md) | 連結 |
+| [matchmaking](程式架構/matchmaking.md) | [room-runtime](程式架構/room-runtime.md) | 連結 |
 | [matchmaking](程式架構/matchmaking.md) | [matchmaking](程式架構/程式流程/matchmaking.md) | 連結 |
 | [matchmaking](程式架構/matchmaking.md) | [賽內機制](賽內機制.md) | 連結 |
+| [network-sync](程式架構/network-sync.md) | [room-runtime](程式架構/room-runtime.md) | 連結 |
 | [network-sync](程式架構/network-sync.md) | [spectator](程式架構/spectator.md) | 連結 |
 | [network-sync](程式架構/network-sync.md) | [network-sync](程式架構/程式流程/network-sync.md) | 連結 |
 | [network-sync](程式架構/network-sync.md) | [賽內機制](賽內機制.md) | 連結 |
+| [player-favorites](程式架構/player-favorites.md) | [room-runtime](程式架構/room-runtime.md) | 連結 |
+| [race-messages](程式架構/race-messages.md) | [room-runtime](程式架構/room-runtime.md) | 連結 |
 | [race-messages](程式架構/race-messages.md) | [spectator](程式架構/spectator.md) | 連結 |
 | [race-messages](程式架構/race-messages.md) | [賽內機制](賽內機制.md) | 連結 |
+| [room-runtime](程式架構/room-runtime.md) | [比賽進行](流程/比賽進行.md) | 連結 |
+| [room-runtime](程式架構/room-runtime.md) | [配對](流程/配對.md) | 連結 |
+| [room-runtime](程式架構/room-runtime.md) | [chat-system](程式架構/chat-system.md) | 連結 |
+| [room-runtime](程式架構/room-runtime.md) | [matchmaking](程式架構/matchmaking.md) | 連結 |
+| [room-runtime](程式架構/room-runtime.md) | [network-sync](程式架構/network-sync.md) | 連結 |
+| [room-runtime](程式架構/room-runtime.md) | [peer-discovery](程式架構/peer-discovery.md) | 連結 |
+| [room-runtime](程式架構/room-runtime.md) | [player-favorites](程式架構/player-favorites.md) | 連結 |
 | [spectator](程式架構/spectator.md) | [觀戰](流程/觀戰.md) | 連結 |
 | [spectator](程式架構/spectator.md) | [chat-system](程式架構/chat-system.md) | 連結 |
 | [spectator](程式架構/spectator.md) | [matchmaking](程式架構/matchmaking.md) | 連結 |
 | [spectator](程式架構/spectator.md) | [network-sync](程式架構/network-sync.md) | 連結 |
 | [spectator](程式架構/spectator.md) | [peer-discovery](程式架構/peer-discovery.md) | 連結 |
 | [spectator](程式架構/spectator.md) | [race-messages](程式架構/race-messages.md) | 連結 |
-| [spectator](程式架構/spectator.md) | [room-runtime](程式架構/room-runtime.md) | 連結 |
 | [chat-system](程式架構/程式流程/chat-system.md) | [配對](流程/配對.md) | 連結 |
 | [chat-system](程式架構/程式流程/chat-system.md) | [chat-system](程式架構/chat-system.md) | 連結 |
 | [chat-system](程式架構/程式流程/chat-system.md) | [race-messages](程式架構/race-messages.md) | 連結 |
@@ -557,7 +559,6 @@ flowchart TB
 | [賽內機制](賽內機制.md) | [network-sync](程式架構/network-sync.md) | 連結 |
 | [賽內機制](賽內機制.md) | [player-favorites](程式架構/player-favorites.md) | 連結 |
 | [賽內機制](賽內機制.md) | [race-messages](程式架構/race-messages.md) | 連結 |
-| [賽內機制](賽內機制.md) | [room-runtime](程式架構/room-runtime.md) | 連結 |
 | [車輛組裝](車輛組裝.md) | [比賽進行](流程/比賽進行.md) | 連結 |
 | [車輛組裝](車輛組裝.md) | [配對](流程/配對.md) | 連結 |
 | [車輛組裝](車輛組裝.md) | [matchmaking](程式架構/matchmaking.md) | 連結 |
