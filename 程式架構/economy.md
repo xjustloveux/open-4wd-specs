@@ -138,6 +138,7 @@ function applyEvent(
 - **〔ECON-R-044〕** royalty 產生必須排除黑名單、退役與相似度審查中的 CID，並以 `(cid, triggerPlayer)` 的上次實際發放時間套用去重窗。
 - **match-prize / royalty 皆產出型**（計入 `monthMinted`、受月軟曲線）；上鏈費 / slot / sponsor 是 burn。
 - **月度跨界**：不寫 month-reset 事件，每筆 mint/burn 前純函數 `checkMonthRollover`（`monthMinted=0`、`monthStartTimestamp=startOfUtcMonth`）。
+- **月硬頂的月份歸屬**：`match-result` 計入 fold 處理到該事件時 `state.derivedAt` 所在的 UTC 月份（共識月份），與比賽本身的 `finishedAt` 或事件時戳無關。`monthMinted` 是單一全域累加器，只隨共識月份前進而重置；比賽事件在共識月份跨入下個月之後才被處理時，鑄幣與硬頂檢查都計入處理當下的月份。
 - **〔ECON-R-045〕** **GC**：讀點自帶窗過濾 ＋ 同 key append 時就地裁剪（`appendRecentMatchCombo` 等）；帳本檢查點時另對 `recentMatchCombos` / `ugcUsageStats[cid].lastRoyaltyAtByPlayer` / `recentPrizedMatches` 裁剪 > 24h entry。不寫事件。
 
 ## 3. 首次上鏈負資產
