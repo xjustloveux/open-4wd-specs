@@ -83,6 +83,11 @@ slug: null
 
 **〔LEDGER-R-056〕** 多簽事件的 publisher `peerId` 不代表被簽署者身分，不得寫入其 `registeredAt` 或 `lastEventAt`。
 
+晚到的事件依同一規則記錄：一筆已簽章的單簽事件第一次寫進 log 時，只要時戳不低於 fold 的年齡下限（〔LEDGER-R-124〕；下限不早於
+`derivedAt` 減 `LEDGER_FOLD_EVENT_DEDUP_WINDOW_MS`，即 8 天），fold 照常套用，`lastEventAt` 記的是套用時鐘而不是事件時戳。
+套用時鐘 `max(derivedAt, timestamp)` 與事件時戳的差因此不超過 8 天：簽署者的最近活動時間最多比事件時戳晚約 8 天，只影響這位
+簽署者自己的 `lastEventAt`（例如創作者離開的判定）。這是接受的偏差，不以自報時戳修正。
+
 ```typescript
 // P2P deterministic「現在」：derive 禁用 Date.now()（各 peer 機器時間不同 → 結果不一致 → 驗簽炸裂）
 function consensusNow(events: ReadonlyArray<LedgerEvent>): Timestamp {
@@ -159,9 +164,9 @@ function deriveRetireStatus(
   //   閾值取自 cfg.ugc_lifecycle.*；now = consensusNow
   // rec.retired 為 true → 退役（retired 由 retire／unretire 依 LEDGER-R-070 改寫；升版（未啟用保留案，LEDGER-R-032）建立的新 CID 紀錄沿用舊紀錄的值）；候選期內有使用/續租 → 取消候選；過 maintenance_grace_ms → 自動退役
   //
-  // 觸發點精確式（實作即權威，src/economy/lifecycle.ts）：lastUsed = usage.lastUsedAt ?? uploadedAt
+  // 觸發點精確式（實作即權威，src/economy/lifecycle.ts）：lastUsed = ugcUsageStats[resolveLineageNode(rec.cid)].lastUsedAt ?? uploadedAt
   //   noUse           = lastUsed + candidate_no_use_ms
-  //   lowRatingNoUse  = rating(ratingApiFor) < candidate_low_rating_threshold_x100 時：lastUsed + candidate_low_rating_no_use_ms
+  //   lowRatingNoUse  = rating(ratingApiFor；沒有顯式票時依判定當下的使用量查隱式表) < candidate_low_rating_threshold_x100 時：lastUsed + candidate_low_rating_no_use_ms
   //   creatorGone     = max(lastEventTimestampOf(author), lastUsed) + candidate_creator_gone_ms   // 離開「且」該窗內無人用才候選
   //   since = max(min(成立觸發點), rec.lastMaintenanceAt ?? 0)   // 續租屏障：renew/unretire 只買一個 grace 窗
   //   since > now ＝ 非候選；now > since + maintenance_grace_ms ＝ 自動退役；否則候選（回 since）
@@ -188,7 +193,7 @@ interface UgcMaintenanceEvent extends BaseEvent {
 **〔LEDGER-R-070〕** apply 時：fold 守門依 LEDGER-R-064（含 `cid` 須已有 UGC 紀錄），任一不符＝no-op（**費率收口**：`burnAmount` 必須 ＝`state.economyConfig.ugc_lifecycle.maintenance_burn_minor`，[§6.1](#61-fold-守門foldguard-歷史-append-繞過收件驗證的最後防線)）。通過守門的每筆事件都扣 payer `burnAmount`、記付款意向（`paymentIntentDigest`）、計入燒幣總額與付款人的月流水（事件月份早於月流水保留窗時不記，保留窗以已存月份的最大值為錨點，[economy.md](economy.md) 〔ECON-R-053〕），並清 `maintenanceCandidateSince`；位置不大於退役順序標記的 `retire`／`unretire` 也是如此。紀錄欄位各自合併：
 
 - `lastMaintenanceAt`（續租 grace 屏障）：`renew`／`unretire` 取現值與事件時戳的最大值（現值為 `null` 時即事件時戳）；`retire` 不動；位置不大於退役順序標記的 `unretire` 仍參與取最大值。
-- `retired`：既有紀錄的 `retired` 只由 `retire`／`unretire` 依 (時戳, 事件鍵) 全序決定，事件鍵沿用 fold 去重鍵（LEDGER-R-124）。`retirementOrderMark`（`null` 或 `{at, eventKey}`）記下決定 `retired` 的那筆事件位置。事件鍵算得出、且尚無標記或事件位置嚴格大於標記時，`retire` 設 `retired=true`、`unretire` 設 `retired=false`，並以該事件位置更新標記；否則兩欄不變。`renew` 不讀也不寫標記。`ugc-upload` 建立的紀錄 `retired=false`、標記與 `lastMaintenanceAt` 皆為 `null`；`asset-version-upgrade` 的 reducer（未啟用保留案，[ledger-admission.md](ledger-admission.md) 〔LEDGER-R-032〕）以舊 CID 紀錄為底建立新 CID 紀錄，沿用 `retired`、`retirementOrderMark`、`lastMaintenanceAt`、`maintenanceCandidateSince` 與其他欄位（只換 `cid`、`uploadedAt`、`metadata`）。
+- `retired`：既有紀錄的 `retired` 只由 `retire`／`unretire` 依 (時戳, 事件鍵) 全序決定，事件鍵沿用 fold 去重鍵（LEDGER-R-124）。`retirementOrderMark`（`null` 或 `{at, eventKey}`）記下決定 `retired` 的那筆事件位置。事件鍵算得出、且尚無標記或事件位置嚴格大於標記時，`retire` 設 `retired=true`、`unretire` 設 `retired=false`，並以該事件位置更新標記；否則兩欄不變。`renew` 不讀也不寫標記。`ugc-upload` 建立的紀錄 `retired=false`、標記與 `lastMaintenanceAt` 皆為 `null`；`asset-version-upgrade` 的 reducer（未啟用保留案，[ledger-admission.md](ledger-admission.md) 〔LEDGER-R-032〕）以舊 CID 紀錄為底建立新 CID 紀錄，沿用 `retired`、`retirementOrderMark`、`lastMaintenanceAt`、`maintenanceCandidateSince` 與其他欄位（只換 `cid`、`uploadedAt`、`metadata`）；贊助累計不在紀錄上，而在 `ugcSponsorStats` 以血緣節點為鍵（[經濟系統.md §9.1](../經濟系統.md#91-作品贊助的永久聚合與榜單語意)），新舊版本共用同一筆。
 - 順序無關的成立範圍：在所考慮的每一種套用順序下都通過守門的事件集合內，`lastMaintenanceAt` 與 `retired` 與套用順序無關。餘額是否足夠、`retire` 的創作者判定、費率現值等守門依狀態判定，與其他事件的相對順序會影響哪些事件通過；共通欄位 `lastEventAt` 記的是 fold 時鐘的累計最大值，不在此範圍內。
 
 **`lastUsedAt` 不更新**（續租不算使用，避免付費延期但無人用造成 pinning 浪費）。續租只買一個 grace 窗、買不到永久保留。設計見 [資料系統.md §13](../資料系統.md)。
@@ -291,7 +296,7 @@ interface LedgerApi {
   syncFromCheckpoint(): Promise<Result<void>>;
   syncEventsSince(cids: ReadonlyArray<CID>): Promise<Result<number>>; // 完整 multi-head frontier
   getLatestLogHeads(): Promise<ReadonlyArray<CID>>; // 診斷／同步用完整 frontier；空帳本回 []
-  onEvent(handler: (e: LedgerEvent) => void): Unsubscribe; // 同一事件以事件鍵去重，但仍可能重複、跨次送出不保證順序；訂閱者須冪等（ledger-checkpoint.md 〔LEDGER-R-049〕）
+  onEvent(handler: (e: LedgerEvent) => void): Unsubscribe; // 同一事件以事件鍵去重，但仍可能重複、跨次送出不保證順序；訂閱者須冪等（ledger-checkpoint.md 〔LEDGER-R-049〕）；訂閱者彼此隔離，拋出的例外由 getRecoveryStatus 的 eventSubscriberFailures 回報
   getRecoveryStatus(): LedgerRecoveryStatus; // 自動復原狀態與定稿公告待送出的情形，供介面顯示（ledger-checkpoint.md §4.1）
   countOwnUncoveredEntries(): Promise<number | null>; // 唯讀：已寫入 log、尚未被最新已採納檢查點涵蓋的自有條目數；帳本沒有開啟、log 不提供或查詢失敗時為 null
   countOwnUnrebuildableEntries(): Promise<number | null>; // 唯讀：上一項中清空或重新啟動之後無法自動以同一事件重新送出的筆數；失敗條件同上
@@ -300,9 +305,11 @@ interface LedgerRecoveryStatus {
   phase: "idle" | "ingest-recovery" | "checkpoint-scan-retry";
   attempts: number; // 該階段已失敗並排定下一次重試的重建（啟動掃描為掃描）次數；第一次立即 recovery 的失敗也計入
   lastError: string | null; // 錯誤名稱與訊息的截短摘要，不含事件內容
+  localStorageFailure?: string; // 最近的錯誤帶本機內容儲存故障摘要時的摘要本身（固定代碼、錯誤名稱與字串 code，不截短；ledger-checkpoint.md 〔LEDGER-R-048〕）；其餘情形沒有這個欄位
   pendingAnnouncement?: LedgerPendingAnnouncementStatus; // 有定稿公告待送出時才存在；與 phase 互不遮蓋
   resyncRequired?: string; // 目前的失敗屬於「清空本機帳本資料後重新同步才能恢復」時的固定代碼（ledger-checkpoint.md 〔LEDGER-R-117〕）
   sync?: LedgerSyncStatus; // 相對於對等節點的同步狀態；組裝層沒有提供時沒有這個欄位；與 phase 互不遮蓋
+  eventSubscriberFailures?: { count: number; lastError: string }; // 本次開庫以來 onEvent 訂閱者拋出例外的次數與最近一次的截短摘要；沒有發生過時沒有這個欄位；不改變 phase；close 與 open 失敗時歸零
 }
 interface LedgerSyncStatus {
   trustedBase: CID | null; // 同步中：以簽章鏈信任為起點、尚未以全量重算驗過任何一代時為起點那一代（〔LEDGER-R-115〕）
@@ -330,12 +337,14 @@ interface LedgerPendingAnnouncementStatus {
   count: number; // 待送出筆數（上限 24）
   oldestCheckpointCid: CID; // 最舊一筆＝目前要送或卡住的那一筆
   attempts: number; // 連續失敗的送出輪數；任何一輪把清單送完即歸零
-  lastErrorCode: "cut-full" | "announcement-backlog-full" | "certificate-unavailable" | "send-failed" | null;
+  lastErrorCode: "cut-full" | "announcement-backlog-full" | "certificate-unavailable" | "send-failed" | "conflict-quarantine" | null;
   lastError: string | null; // 錯誤名稱與訊息的截短摘要
 }
 ```
 
-`pendingAnnouncement` 的資料來源是記憶體中的清單快照（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-040〕）。`lastErrorCode` 是最近一次的錯誤：`cut-full` 為公告因切面容量被拒，`announcement-backlog-full` 為清單已滿而新的定稿被拒，`certificate-unavailable` 為該本體的憑證在本機取不到，`send-failed` 為其他寫入或儲存失敗；清單已滿時前兩者可能交替出現，是否已滿以 `count` 判斷。清單非空而尚無任何一輪失敗時為 null；衝突隔離期間清單保留、欄位照常存在，沒有專屬代碼。
+`eventSubscriberFailures` 的語意見 [ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-048〕，決策見 [D-20261220-02](../decisions/D-20261220-02-補發通知時訂閱者彼此隔離.md)。
+
+`pendingAnnouncement` 的資料來源是記憶體中的清單快照（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-040〕）。`lastErrorCode` 是最近一次的錯誤：`cut-full` 為公告因切面容量被拒，`announcement-backlog-full` 為清單已滿而新的定稿被拒，`certificate-unavailable` 為該本體的憑證在本機取不到，`send-failed` 為其他寫入或儲存失敗，`conflict-quarantine` 為帳本在衝突隔離中而停送（進入隔離時、以及開庫時載入既有衝突時記下；不計入 `attempts`、不排重試，清單保留）；清單已滿時前兩者可能交替出現，是否已滿以 `count` 判斷。清單非空而尚無任何一輪失敗、也不在衝突隔離中時為 null。
 
 `sync` 由持有檢查點同步請求端的組裝層（`createLedgerStack` 的同步監看，[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-118〕）提供，帳本原樣放進復原狀態、不依它改變任何行為；沒有設定以簽章鏈啟動的節點沒有這個欄位。`trustedBase` 非 null 表示節點以簽章鏈信任某一代為起點、還沒有以全量重算驗過任何一代（〔LEDGER-R-115〕），只供標示，不擋業務讀寫。`lastQuery.outcome` 的 `newer` 表示來源有本機鏈之後的有效各代，`base-unavailable` 表示本機讀不到比對所需的資料（本機的鏈，或最新一代之後生效的簽署者集合），`failed` 表示查詢本身失敗。`resyncRequired` 的代碼見 〔LEDGER-R-117〕；重試不會使這類失敗恢復。
 
@@ -343,7 +352,7 @@ interface LedgerPendingAnnouncementStatus {
 
 檢查點協定方法的型別與錯誤碼見 [interfaces.md §5](interfaces.md#5-ledger)；協定層的拒絕以帶 `code` 的 `CheckpointProtocolError` 回報；儲存與 log 的失敗原樣回傳，其中公告待送出清單已滿時是 `CheckpointAnnouncementBacklogError`（`code` 為 `announcement-backlog-full`）。規則見 [ledger-checkpoint.md §3](ledger-checkpoint.md)。`getCheckpointCertificate(cid)`（本機保存的憑證）與 `onCheckpointVotingChange(handler)`（待定稿索引改變通知）只在具體類 `Open4wdLedger` 上提供。
 
-**〔LEDGER-R-078〕** `getDerivedState`、`getMatchRecord`、`getMatchFromPartition`、`getRecentMatchesForPlayer` 共用同一 business-read readiness gate：呼叫前與 state queue drain 後都檢查。startup checkpoint reconciliation 未達 stable watermark 時以 `checkpoint startup reconciliation 尚未完成` 拒絕；durable sibling conflict 時以 `checkpoint sibling conflict：帳本已隔離` 拒絕；ingest recovery 尚未完成時原樣拋出其 ingest error。不得在這三種狀態下回傳 stale／fallback business view；gate 清除後恢復正常讀取。`open` 回成功不代表 business view 已可讀：啟動掃描超過前景等待上限時 reconciliation 仍在進行；最新 checkpoint 的狀態塊取不到時 runtime 處於 ingest recovery（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-048〕，此時拋出的 ingest error 帶 code `checkpoint-state-unavailable`）。呼叫端須以 `getRecoveryStatus` 或讀取結果判斷，不得以 `open` 的結果代替。`open` 回成功也不代表已追上網路：以簽章鏈啟動的節點開庫時只有起點那一代的狀態與邊界條目，之後的條目由分頁拉取補上（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-114〕、〔LEDGER-R-116〕），相對於對等節點的情形見 `getRecoveryStatus` 的 `sync`。具體類 `Open4wdLedger` 另提供 `onBusinessReady(handler)`：startup reconciliation 達成 stable 時、以及 ingest failure 由成功的重建解除時通知（當下仍被其他條件擋下時不通知，可能重複，訂閱者拋錯不影響帳本）；開庫就在 recovery 的 runtime 恢復時既有 entry 併入 notified baseline、沒有 `onEvent`，持有狀態快照的呼叫端以此重讀。定稿公告待送出與採納的背景重掃不屬 business readiness gate，不影響業務讀寫；前者由 `getRecoveryStatus` 的 `pendingAnnouncement` 回報，後者不反映在 `getRecoveryStatus`。`readEvents`、head、`getRecoveryStatus` 與 sync/checkpoint 診斷面不屬 business view，仍可用於同步與修復；其中沒有讀全部事件的入口（§10）。`readEvents` 讀指定 checkpoint 的 `log_head_cids` 到目前 heads：這組 heads 就是 log 的 boundary 時（一般是最新已採納的 checkpoint），讀到的是本機保留範圍；指定較舊的 checkpoint 時，這一段含 boundary 之前的 entry，本機仍留著就一併回傳，已被淘汰則拋錯、不回傳部分結果。
+**〔LEDGER-R-078〕** `getDerivedState`、`getMatchRecord`、`getMatchFromPartition`、`getRecentMatchesForPlayer` 共用同一 business-read readiness gate：呼叫前與 state queue drain 後都檢查。startup checkpoint reconciliation 未達 stable watermark 時以 `checkpoint startup reconciliation 尚未完成` 拒絕；durable sibling conflict 時以 `checkpoint sibling conflict：帳本已隔離` 拒絕；ingest recovery 尚未完成時原樣拋出其 ingest error。不得在這三種狀態下回傳 stale／fallback business view；gate 清除後恢復正常讀取。`open` 回成功不代表 business view 已可讀：啟動掃描超過前景等待上限時 reconciliation 仍在進行；最新 checkpoint 的狀態塊取不到時 runtime 處於 ingest recovery（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-048〕，此時拋出的 ingest error 帶 code `checkpoint-state-unavailable`）。呼叫端須以 `getRecoveryStatus` 或讀取結果判斷，不得以 `open` 的結果代替。`open` 回成功也不代表已追上網路：以簽章鏈啟動的節點開庫時只有起點那一代的狀態與邊界條目，之後的條目由分頁拉取補上（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-114〕、〔LEDGER-R-116〕），相對於對等節點的情形見 `getRecoveryStatus` 的 `sync`。具體類 `Open4wdLedger` 另提供 `onBusinessReady(handler)`：startup reconciliation 達成 stable 時、以及 ingest failure 由成功的重建解除時通知（當下仍被其他條件擋下時不通知，可能重複，訂閱者拋錯不影響帳本）；開庫就在 recovery 的 runtime 恢復時既有 entry 併入 notified baseline、沒有 `onEvent`，持有狀態快照的呼叫端以此重讀。`onStateRebuilt(handler)` 在每次全量重建成功（檢查點採納或定稿後、recovery、`syncFromCheckpoint`、增量套用改走的 refold）與 `onBusinessReady` 的每個時點通知（當下業務讀取被擋下時不通知，可能重複，訂閱者拋錯不影響帳本）：重建前接受而重建後不被接受的 entry 不發任何通知（〔LEDGER-R-049〕），組裝層（`assembleLedger`）的狀態鏡像與指紋 hint 索引以此重讀。定稿公告待送出與採納的背景重掃不屬 business readiness gate，不影響業務讀寫；前者由 `getRecoveryStatus` 的 `pendingAnnouncement` 回報，後者不反映在 `getRecoveryStatus`。`readEvents`、head、`getRecoveryStatus` 與 sync/checkpoint 診斷面不屬 business view，仍可用於同步與修復；其中沒有讀全部事件的入口（§10）。`readEvents` 讀指定 checkpoint 的 `log_head_cids` 到目前 heads：這組 heads 就是 log 的 boundary 時（一般是最新已採納的 checkpoint），讀到的是本機保留範圍；指定較舊的 checkpoint 時，這一段含 boundary 之前的 entry，本機仍留著就一併回傳，已被淘汰則拋錯、不回傳部分結果。
 
 `deriveStateAt` **純函數**（不改本機 cache、每次產生新 DerivedState object），依目標 `logHeadCids` 分下列情形：
 

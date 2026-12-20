@@ -16,6 +16,9 @@ deprecates: []
 
 > **2026-12-09 關聯追補**：DMCA 恢復嘗試呼叫 Cluster pin 時重新量測完整 DAG，以量測結果寫入 metadata，見 [D-20261209-04](D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md)。
 
+> **2026-12-20 關聯追補**：pin metadata 只帶 `logicalSizeBytes`，本檔所述 metadata 的 `physicalSizeBytes` 已移除；physical 只從配額帳入帳時的
+> block 清單算出，管理 API 保留的 physical 以既有記錄的 `logicalSizeBytes` 加上 `sizeHintBytes`，見 [D-20261220-01](D-20261220-01-pin-metadata只帶logicalSizeBytes.md)。
+
 ## 背景與驅動力
 
 pinning 服務把每個 root 的 `logicalSizeBytes` 與 `physicalSizeBytes` 寫進 Cluster pin metadata。provider-global 配額以所有 roots

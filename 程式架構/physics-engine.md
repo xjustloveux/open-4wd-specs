@@ -295,7 +295,7 @@ hinge body）上所有仍完好節點的質量性質，以平行軸定理合成�
 
 hinge anchor 與 axis 只由完整 Mount frame 決定：anchor 是 chassis-side Mount position，axis 是
 chassis-side Mount local `+X`，視覺與 collider attachment 則為
-`chassisMount × inverse(partMount)`。runtime 不以 AABB 最短軸、三角形、builtin 姿態或外觀猜軸；
+`chassisMount × slotCorrection × inverse(partMount)`（`slotCorrection` 見 [車輛組裝.md §8.1](../車輛組裝.md#81-視覺與物理共用組裝位姿)）。runtime 不以 AABB 最短軸、三角形、builtin 姿態或外觀猜軸；
 part-side Mount 可有任意複合旋轉，幾何也可刻意不對稱或非圓盤。AABB box 只允許縮減測試 fixture；
 正式 admitted asset 的非圓 proxy 一律使用逐 convex proxy 拓樸，cylinder 只由 admitted manifest 的 `shape` 標記
 決定，runtime 不從 mesh 重推圓柱。hinge descriptor 的 `radiusM` 是驅動與滾阻換算用的半徑，組裝時由

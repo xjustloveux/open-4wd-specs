@@ -489,9 +489,15 @@ export interface LedgerRecoveryStatus {
   phase: "idle" | "ingest-recovery" | "checkpoint-scan-retry";
   attempts: number; // 該階段已失敗並排定下一次重試的重建（啟動掃描為掃描）次數；第一次立即 recovery 的失敗也計入
   lastError: string | null; // 錯誤名稱與訊息的截短摘要，不含事件內容
+  localStorageFailure?: string; // 最近的錯誤帶本機內容儲存故障摘要時的摘要本身（固定代碼、錯誤名稱與字串 code，不截短）；其餘情形沒有這個欄位
   pendingAnnouncement?: LedgerPendingAnnouncementStatus; // 有定稿公告待送出時才存在；與 phase 互不遮蓋（ledger.md §11）
   resyncRequired?: string; // 目前的失敗要清空本機帳本資料後重新同步才能恢復時的固定代碼（ledger-checkpoint.md 〔LEDGER-R-117〕）
   sync?: LedgerSyncStatus; // 相對於對等節點的同步狀態；組裝層沒有提供時沒有這個欄位；與 phase 互不遮蓋
+  eventSubscriberFailures?: LedgerEventSubscriberFailures; // onEvent 訂閱者拋出過例外時才存在；不改變 phase（ledger.md §11）
+}
+export interface LedgerEventSubscriberFailures {
+  readonly count: number; // 本次開庫以來訂閱者拋出例外的次數；close 與 open 失敗時歸零
+  readonly lastError: string; // 最近一次例外的截短摘要
 }
 export type LedgerSyncBehindReason = "cut-full" | "entries-unavailable" | "state-unavailable";
 export type LedgerSyncQueryOutcome =
@@ -532,7 +538,8 @@ export type LedgerPendingAnnouncementErrorCode =
   | "cut-full"
   | "announcement-backlog-full"
   | "certificate-unavailable"
-  | "send-failed";
+  | "send-failed"
+  | "conflict-quarantine"; // 帳本在衝突隔離中而停送；不計入 attempts（ledger.md §11）
 export interface LedgerPendingAnnouncementStatus {
   count: number; // 待送出筆數
   oldestCheckpointCid: CID; // 最舊一筆＝目前要送或卡住的那一筆
@@ -600,6 +607,9 @@ interface LedgerStackRebaseHistory {
 ## 7. PinningProvider
 
 ```typescript
+export const PINNING_UGC_BLOCK_PATH_TEMPLATE = "/api/ugc/{rootCid}/blocks/{blockCid}";
+export const PINNING_UGC_READ_CORS_MODES = ["operator-allowlist"] as const;
+export type PinningUgcReadCorsMode = (typeof PINNING_UGC_READ_CORS_MODES)[number];
 export interface PinningProvider {
   readonly nodeName: string;
   readonly nodeUrl: string;
@@ -628,9 +638,9 @@ export interface PinningProviderDescriptor {
       };
       retrieval: {
         rootScopedBlockApi: true;
-        pathTemplate: "/api/ugc/{rootCid}/blocks/{blockCid}"; // PINNING_UGC_BLOCK_PATH_TEMPLATE
+        pathTemplate: typeof PINNING_UGC_BLOCK_PATH_TEMPLATE;
         carV1: boolean;
-        cors: "operator-allowlist"; // PINNING_UGC_READ_CORS_MODES
+        cors: PinningUgcReadCorsMode;
       };
     };
     ugcWrite: { enabled: boolean; authorization: "operator-policy" };
@@ -658,6 +668,27 @@ export const PINNING_QUOTA_REASONS = [
   "reservation-exceeded",
   "accounting-unavailable",
 ] as const;
+// DMCA 通知與反通知表單的上限；各欄規則見 dmca.md §1.1，長度以 UTF-16 碼元計、量去除前後空白後的值
+export const DMCA_FORM_LIMITS = {
+  requestMaxBytes: 262_144,
+  personNameMaxChars: 200,
+  emailMaxChars: 320,
+  phoneMaxChars: 100,
+  postalAddressMaxChars: 2000,
+  signatureMaxChars: 200,
+  signatureDateMaxChars: 32,
+  contentUrlMaxChars: 2048,
+  contentDescriptionMaxChars: 1000,
+  contentItemsMax: 20,
+  agentRelationshipMaxChars: 500,
+  workTitleMaxChars: 500,
+  workDescriptionMaxChars: 4000,
+  workRegistrationNumberMaxChars: 200,
+  workPublicationDateMaxChars: 32,
+  creatorPeerIdMaxChars: 128,
+  originalNoticeIdMaxChars: 128,
+  federalDistrictMaxChars: 500,
+} as const;
 export type PinRequestCategory = (typeof PIN_REQUEST_CATEGORIES)[number];
 
 export interface PinRequest {
@@ -803,6 +834,8 @@ interface AppRuntimeSnapshot {
 interface AppLedgerStatus {
   phase: 'connecting' | 'recovering' | 'ready'; // 連線中（尚未開庫）／已開庫、業務狀態還讀不到／可讀
   resyncRequired: string | null; // 執行中出現要清空才能恢復的失敗時的固定代碼
+  lastErrorKind?: string; // 帳本自動復原最近一次錯誤的名稱（LedgerRecoveryStatus.lastError 開頭、符合識別字形狀時才帶，不含錯誤訊息）；沒有時沒有這個欄位
+  localStorageFailure?: string; // 最近錯誤的本機內容儲存故障摘要（LedgerRecoveryStatus.localStorageFailure）；沒有時沒有這個欄位
   sync: AppLedgerSyncStatus | null; // 沒有設定以簽章鏈啟動時為 null
 }
 

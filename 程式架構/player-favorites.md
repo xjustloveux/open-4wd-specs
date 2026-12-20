@@ -40,8 +40,9 @@ RoomId 排序決定，避免網路到達順序造成不穩定 UI。
 
 ## 3. Provider 與 UI
 
-`AppDataProviders.favorites` 是頁面的唯一資料入口，提供 `list/add/remove`。Home 顯示收藏及公開
-房間入口；Room 成員列、Result 排名與 Creator 公開頁提供加入／移除；Settings 隱私分類提供
+`AppDataProviders.favorites` 是頁面的唯一資料入口，提供 `list/add/remove`。Home 顯示收藏；`public-room` 與 `racing`
+兩態提供「加入或觀戰」，導向 `/race-config` 並帶入房號（[race-routing.md](race-routing.md)），由玩家在
+加入或觀戰表單沿用既有 admission；Room 成員列、Result 排名與 Creator 公開頁提供加入／移除；Settings 隱私分類提供
 清單管理。UI 用語固定為「收藏清單／Favorites／お気に入り／收藏」，不得稱為好友。
 
 ## 4. 授權通關邊界

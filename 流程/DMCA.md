@@ -39,14 +39,14 @@ flowchart TD
 
 1. **版權方提交 Notice**——Client 只列玩家已設定且宣告 `legal_notice`
    的 provider；表單直送該 provider，不經主 repo 或共同信箱。
-2. **後端受理與自動下架**——per-IP rate limit＋請求本體位元組上限＋email
+2. **後端受理與自動下架**——per-IP rate limit＋請求本體上限 256 KiB（每個字以 UTF-8 的 3 bytes 計、CID 以 1 byte 計，欄位上限寫滿時整份請求不超過這個值）＋email
    確認關（[../程式架構/dmca.md §2](../程式架構/dmca.md#2-後端-api)）。列出的 CID 屬於服務自動 pin 的內容時回 422 `service_managed_content`，暫時無法完成
    內容檢查時回 503 `content_check_unavailable`，兩者不建立案卷、不寄信。確認後先把列出的 CID
    加入下架期間的 CID 集合：下架期間該 provider 的 `/pin`（通過驗章、限流、授權與仲裁黑名單檢查之後）回 403
    `DMCA_TAKEN_DOWN`，checkpoint
    reconcile 不 pin，UGC 讀取不供應（[../程式架構/dmca.md §5.1](../程式架構/dmca.md#51-下架期間的-cid)）。
    再從 provider pin metadata 保存可信 uploader PeerId 與恢復所需的最小
-   category/source/logical/physical 計量，逐 CID unpin 並同步釋放 provider quota，再轉寄私有
+   category/source/logical 計量，逐 CID unpin 並同步釋放 provider quota，再轉寄私有
    維運信箱；不採信 claimant 自報 PeerId。
 3. **失敗可重試**——unpin 失敗保持 `received`，CID 留在下架期間的集合內，背景 sweep 重試；
    不得在副作用失敗時假報 `taken_down`。同一案件的確認信寄送時刻記錄、信箱確認、反通知的受理
@@ -62,7 +62,9 @@ flowchart TD
 5. **（可選）原上傳者提交 Counter-Notice**——Inbox row 只有 `taken_down`、provider 仍可用且
    沒有 litigation hold 時提供準備入口；deep link 固定原 provider
    與 notice id。持有原 uploader 私鑰者簽署整份 payload；否則提交人工身分審查，不能自報
-   PeerId。兩種模式的法律聲明與聯絡欄位相同。
+   PeerId。兩種模式的法律聲明與聯絡欄位相同。provider 只受理原通知為 `taken_down` 的反通知，
+   其他狀態回 409 `counter_not_eligible`，頁面顯示暫不受理；列出的 CID 必須都屬於原通知
+   （[../程式架構/dmca.md §1](../程式架構/dmca.md#1-表單-schema)）。
 6. **身分通過 → 私密轉寄、起算等待期**——可信原 uploader 簽章自動接受；人工模式由維運者
    accept 後才固定 `acceptedAt`。完整反通知只轉寄原權利人並留在 provider 私有案卷，不進
    inbox、透明度聚合或 Ledger。寄送失敗排程重試，但不重設期限。第 13 個工作日起可恢復，

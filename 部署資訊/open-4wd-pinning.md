@@ -378,7 +378,9 @@ pnpm ledger:resync -- --confirm "resync <chainId>"
 `private metrics 就緒` 一行；採用的值不合法即以設定錯誤結束，不退回下一層。yaml 的值是字串時，去除前後空白後只由數字組成
 才接受；是數值時依檔案中的原始寫法判定，只由數字組成的十進位寫法（例如 `8000`）才接受，`0x1F90`、`1e3`、`8000.0` 這類寫法
 即使 YAML 讀成數值也拒絕；其他型別的值拒絕。經別名帶入的值，以及在以 `%YAML 1.1` 宣告的檔案中經合併鍵 `<<` 帶入的值，同樣依這些規則判定。這兩個埠的環境變數或 yaml 鍵
-留空、寫成空字串或只有空白時視為未設定。
+留空、寫成空字串或只有空白時視為未設定。啟用 metrics 時，兩者採用的值相同且不是 0 即以設定錯誤結束；任一個是 0 時不檢查。
+
+yaml 檔解析時的警告（例如未知標籤）以 process warning 輸出，內容只有警告代碼與行列位置，不含設定檔原文。
 
 `LISTEN_WS` 的每一項必須是 `/ip4` 或 `/ip6` 位址接 `/tcp/<埠>/ws`（服務監聽明文 WebSocket，TLS 由 ingress 或反向代理終止）、
 單獨的 `/p2p-circuit`，或一個本身不含 `/p2p-circuit` 的合法中繼位址（條件同 `BOOTSTRAP`）之後接 `/p2p-circuit`；`BOOTSTRAP`
@@ -396,7 +398,7 @@ pnpm ledger:resync -- --confirm "resync <chainId>"
 
 ## 4. CI（公版）與營運者部署
 
-- **公版 repo CI＝test＋ 發佈、永不部署**：push `master` → `pnpm lint` → `pnpm check:types` → `pnpm test:scripts`（node:test 腳本契約）→ `pnpm test`（＋ 整合測試：真 kubo／cluster service containers）→ `pnpm check:vendor -- --local-only`（只驗 MANIFEST 與本機 vendored bytes）→ **只 build `app` image**（kubo / ipfs-cluster 用上游官方 image、manifests 直接引用）→ tag＝ **時間戳 ＋ 短 SHA** → push **GHCR**（public；內建 `GITHUB_TOKEN`）。Main 公開且 provenance 前置成立後，另由 remote provenance gate 比對 immutable 上游 commit 與 npm 帳本套件版本。**actions 一律鎖完整 commit SHA**，禁 tag 或 `@master` 浮動引用。
+- **公版 repo CI＝test＋ 發佈、永不部署**：push `master` → `pnpm lint` → `pnpm check:types` → `pnpm test:scripts`（node:test 腳本契約）→ `pnpm test`（＋ 整合測試：真 kubo／cluster service containers）→ `pnpm check:vendor -- --local-only`（只驗 MANIFEST 與本機 vendored bytes）→ **只 build `app` image**（kubo / ipfs-cluster 用上游官方 image、manifests 直接引用）→ tag＝ **時間戳 ＋ 短 SHA** → push **GHCR**（public；內建 `GITHUB_TOKEN`）。Main 公開且 provenance 前置成立後，另由 remote provenance gate 比對 immutable 上游 commit 與 npm 帳本套件版本。`pnpm vendor:sync` 只接受已提交的主 repo 內容：vendored 檔與 `package.json` 的套件版本都取自主 repo HEAD 提交內的 git 物件，不讀工作區檔；同步範圍內的上游工作區檔有修改、未追蹤或被 Git 忽略時中止且不寫入任何檔案。同步成功時把該提交的 40 字元雜湊寫入 `core/vendor/MANIFEST.json` 的 `upstreamCommit`，同步寫入的 vendored 檔與該提交內同路徑的檔逐位元組相同。`check:vendor` 的 `--local-only` 模式檢查這個欄位是 40 字元小寫十六進位，連網模式逐檔比對該提交的上游原檔。**actions 一律鎖完整 commit SHA**，禁 tag 或 `@master` 浮動引用。
 - 註解語言不屬映像或部署契約，不加入公版 CI、聚合 test、build 或營運者 deploy 前置；英文與繁中皆可，vendored core 保留來源語言。
 - **維運者 fork** 設 `DEPLOY_ENABLED=true` 後才啟用 dispatch-only deploy job：
   1. 手動 dispatch → secrets／公開 trust roots 注入（`AUTHORIZED_SIGNERS` / `GOVERNANCE_SIGNERS` / `LEDGER_NETWORK_LABEL` / `LEDGER_CHAIN_GENERATION` / `LEDGER_DB_ADDRESS` / 依世代的 `GENESIS_TIMESTAMP` 或來源檢查點證明的兩項設定 / `BOOTSTRAP` / `CLUSTER_SECRET` → checkout 外的 kustomize render）。Fork 的 repository variables 須設定 `LEDGER_DB_ADDRESS`、`GOVERNANCE_SIGNERS`、`LEDGER_NETWORK_LABEL`、`LEDGER_CHAIN_GENERATION` 與 `BOOTSTRAP`（啟動時要連的已在線節點）；`LEDGER_CHAIN_GENERATION` 為 1 時另須設定 `GENESIS_TIMESTAMP`，大於 1 時另須設定 `LEDGER_INITIAL_CHECKPOINT_BUNDLE_PATH`（服務容器內的絕對路徑，每一段只能含英數字與 `.`、`_`、`-`）與 `LEDGER_INITIAL_CHECKPOINT_PROOF_COMMITMENT`（64 個小寫十六進位字元）、不設定 `GENESIS_TIMESTAMP`。流程依世代檢查這組對應與格式，不符即在套用到叢集之前中止；流程在依世代分岔之前先確認 `LEDGER_CHAIN_GENERATION` 是不以 0 開頭的十進位正整數，任一渲染進範本的變數值含有 `REPLACE_` 時，流程在替換之前中止。不屬於該世代的設定在範本裡渲染成空字串（服務把空字串的環境變數當作未設定）。流程不搬運 bundle 檔；bundle 檔的唯讀掛載由營運者在自己的部署設定提供。流程在渲染之前以 `pnpm --silent ledger:address` 核對 `LEDGER_DB_ADDRESS` 等於由三個信任根變數算出的位址，不符即中止。

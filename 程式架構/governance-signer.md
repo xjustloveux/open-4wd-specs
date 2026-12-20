@@ -345,6 +345,11 @@ halted 時行程不退出，持續提供健康端點：`/healthz` 仍回 200，`
 - 這項確認依賴其他簽署者如實告知：其他簽署者若未揭露自己已送出的簽章，人工確認無法發現。此時釋放後改投可能使同一錨上兩個本體
   都達到定稿門檻，驗過兩者的節點依 [ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-042〕 進入衝突隔離。
 - 改投前確認投票對象有誠實簽署者的第一票支撐；這項確認不成立時不釋放。
+- 上一項的確認同樣依賴其他簽署者如實告知。改投之後、投票對象定稿之前，它的提案者在此錨 canonical 順序較前的另一個本體出現時，
+  投票對象若沒有任何簽署者以此錨的第一張票投給它，就失去候選資格（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-099〕），
+  改投的票不計入定稿。本錨的釋放已用過（〔LEDGER-R-104〕），本節點在此錨不能再釋放或改投；此錨只能由其他簽署者的票定稿，或維持卡死。
+  待定稿表（`getPendingCheckpoints` 只列候選本體）中已沒有投票對象時即屬此情形：依上述方式聯絡其他簽署者確認各自的票，等待此錨
+  由其他簽署者定稿；錨前進之後本節點照常投票。
 
 ## 12. 治理設定更新（`config-export`、`config-update`）
 
@@ -446,8 +451,10 @@ digest，不打 latest。映像與部署細節見 [部署資訊/open-4wd-signer.
   `locked-without-votable-candidate`（issue 001544）。
 - 切面的硬上限也滿時提案與投票事件寫不進，工具以 `cut-full` 退避（issue 001563）；保留額度在三位以上簽署者時的限制見
   [ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-110〕（issue 001566）。
-- 定稿公告待送出清單中最舊一筆的憑證在本機取不到時，帳本每輪都停在那一筆，`pendingAnnouncement` 不會自行清空，目前沒有人工移除的
-  指令（issue 001567）。清單滿 24 筆後新的定稿以 `announcement-backlog-full` 被拒，工具退避、不 halt。
+- 定稿公告待送出清單中最舊一筆的憑證在本機取不到時，帳本每輪都停在那一筆，`pendingAnnouncement` 不會自行清空，
+  `lastErrorCode` 一直是 `certificate-unavailable`；這只在本機儲存遺失時出現，出口是停掉實例後執行 `resync`（第 8.1 節），清空時
+  一併清除待送出清單。清單滿 24 筆後新的定稿以 `announcement-backlog-full` 被拒，工具退避、不 halt。帳本在衝突隔離中時停送，
+  `lastErrorCode` 為 `conflict-quarantine`。
 - 帳本的採納背景重掃不反映在 `/status`（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-041〕）。
 - 只有一個瀏覽器加簽署工具的拓撲下，開房的房間公告因 rooms topic 沒有其他訂閱者而失敗；工具只訂閱帳本 topic，不改變這個
   限制（issue 001550）。

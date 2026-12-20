@@ -138,13 +138,15 @@ flowchart TD
 
 ```mermaid
 sequenceDiagram
-    participant Race as participant 已驗證正式結果
+    participant Race as RacePage（onMatchEnd／本場 onSettlementConfirmed）
+    participant Provider as MatchmakingData provider
     participant Service as RecentTeammates Service
     participant DB as IndexedDB
 
-    Race->>Service: addFromMatch(match-start 固定 roster)
+    Race->>Provider: noteMatchOver(本場 matchId, 開賽進場資訊)
+    Provider->>Service: addFromMatch(match-start 固定 roster)（role＝participant）
     
-    loop 每位 participant
+    loop 每位非自己的成員
         Service->>DB: get peer data
         alt 已存在
             Service->>DB: update lastPlayedAt + matchCount++
@@ -161,7 +163,7 @@ sequenceDiagram
     end
 ```
 
-開賽失敗、賽前取消、單純 teardown 與 spectator 不進入此流程。設定頁隱私區讀取這份本機
+開賽失敗、賽前取消、玩家確認離場、單純 teardown 與 spectator 不帶開賽進場資訊，不進入此流程。設定頁隱私區讀取這份本機
 清單，供玩家辨識最近隊友並直接加入個人封鎖清單；資料不建立好友關係且不上鏈。
 
 ## 房內聊天 UI

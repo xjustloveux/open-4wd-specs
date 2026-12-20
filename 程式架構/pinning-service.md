@@ -38,7 +38,7 @@ app 為何必須是 TypeScript：檢查點事件走**帳本自身的 OrbitDB 複
 伺服器不正規化 `cid`。這項判定與 payload 的欄位形狀一起檢查，排在時戳窗、nonce 重放檢查與簽章核對之前。client 送出 pin、unpin 之前
 以同一判定檢查 `cid`，不合格時在本地回 `invalid-cid`，不簽章也不送出請求（[interfaces.md §7](interfaces.md)）。
 
-`/pin` 對 DMCA 下架期間的 CID（[dmca.md §5.1](dmca.md#51-下架期間的-cid)）回 403 `{ error:'DMCA_TAKEN_DOWN' }`，不分 signer 與
+`/pin` 對 DMCA 下架期間的 CID（[dmca.md §5.1](dmca.md#51-下架期間的-cid) 〔UGC-R-008〕）回 403 `{ error:'DMCA_TAKEN_DOWN' }`，不分 signer 與
 category。這項檢查在驗章、授權與 signer 限流之後，接在仲裁黑名單（`BLACKLISTED`）之後、既有 pin 記錄的冪等短路之前。`cluster.pin`
 完成後、配額提交之前再查一次，命中時取消這次 pin、同步配額帳、不入帳，同樣回 403 `DMCA_TAKEN_DOWN`。
 
@@ -61,8 +61,9 @@ Kubo 寫入 root 使用 `cid-codec=dag-pb`；非 canonical DAG fail-closed。
 provider 的 root-scoped HTTP API。Provider fallback 的每個 block request 必須同時帶 UGC root；
 不得把 raw `/ipfs/<cid>` 視為受 provider policy 控制的候選。每條路徑共用 CID 驗證、回應／
 DAG 大小上限與 GLB sanitizer。有限 provider candidates 採 first-valid-wins：transport 2xx 但
-CID／GLB／sanitizer 驗證失敗只淘汰該 candidate，必須繼續下一個；不可在外層拒絕後提早終止
-整組 fallback。Bootstrap／DHT 只發現 peer，不承載 UGC payload；只有某個
+區塊 bytes 與 CID 不符只淘汰該 candidate，必須繼續下一個；不可在外層拒絕後提早終止
+整組 fallback。GLB sanitizer 驗證的是由已驗 CID 的區塊組回的完整內容：同一 CID 從任何來源取得的
+bytes 都相同，sanitizer 拒收時這次讀取直接回報資產不可用。Bootstrap／DHT 只發現 peer，不承載 UGC payload；只有某個
 app 實際經 ledger-only Bitswap 供塊、作 Circuit Relay 轉送，或回應 root-scoped API 時，流量才
 經該營運者伺服器。初期不強制 Bitswap 排除任何 peer，以[§10](#10-可觀測性與告警)分來源指標
 與 relay 上限觀察。
@@ -173,7 +174,7 @@ quotas:
 ```
 
 per-signer 件數與 logical 用量的事實來源是 Cluster pin metadata（每筆 pin 記 `signer`／
-`category`／`logicalSizeBytes`／`physicalSizeBytes`／`source:'api'|'auto'`）；provider-global
+`category`／`logicalSizeBytes`／`source:'api'|'auto'`，大小欄位只有 `logicalSizeBytes`）；provider-global
 physical 用量則以「目前所有 Cluster roots 引用的唯一 Kubo blocks」為權威。啟動時列出 roots、
 逐一量測完整 DAG 並建立記憶體引用索引，之後在 pin/unpin 成功後增量維護，零獨立資料庫。
 
@@ -181,10 +182,13 @@ physical 用量則以「目前所有 Cluster roots 引用的唯一 Kubo blocks�
 - provider-global 配額是所有 roots 的 block CID 聯集大小總和；跨 root shared child 只計一次，
   任一 root unpin 不會釋放仍被其他 root 引用的 bytes，最後一個引用解除才扣除。API、checkpoint
   reconcile 與 DMCA restore 共用同一 admission，Cluster pin/unpin 成功後才更新引用索引。
-- metadata `physicalSizeBytes` 是該 root 完整 DAG 逐塊實量依 CID 去重後的總和，同一 root 不論入帳或
-  重試幾次都相同，供診斷，不作 provider-global quota 權威。API pin、checkpoint reconcile 與 DMCA
-  restore 以同一算法寫入；DMCA 恢復嘗試呼叫 Cluster pin 時重新量測完整 DAG，以量測結果寫入 metadata。
-  同 CID replacement 先移除舊引用再套新實量。
+- 每個 root 在引用索引中的 physical 量是完整 DAG 逐塊實量依 CID 去重後的總和，由入帳時的 block
+  清單算出，不寫進 metadata。API pin、checkpoint reconcile 與 DMCA restore 的 reservation 以同一算法
+  計算 physical 提案；DMCA 恢復嘗試呼叫 Cluster pin 時重新量測完整 DAG，以量測的 logical 寫入
+  metadata。同 CID replacement 先移除舊引用再套新實量。
+- 配額帳入帳一個 root（同 CID 取代時在寫入完成後算一次）、移除某個 root 的帳目，或重建完成換帳
+  之後，每筆進行中的 reservation 對 signer 件數、signer logical 與 provider-global 的增量都依變動後
+  的帳重新計算。
 - `total_size_bytes` 是目前 root logical bytes 合計；`quota_used_bytes`／`quota_limit_bytes` 與
   `accepting_pins` 是 provider-global unique referenced block 帳本。`available_space_bytes` 則是 Kubo
   repo 容量訊號，兩者不可混稱。
@@ -202,20 +206,23 @@ Kubo 完整重做一次，時機有三個：服務啟動時一次；啟動時那
 （[§7](#7-訂閱帳本檢查點自動-pin)）。兩處的重建重疊時只進行一次。重建成功即恢復可用，
 管理 API 的 pin 與 restore 不需要其他動作就跟著恢復；重建失敗時維持不可用。
 
-超 `per_signer_max_pins`、per-signer logical 或 provider-global unique referenced block bytes 即拒。
+**〔VERSION-R-001〕** 超 `per_signer_max_pins`、per-signer logical 或 provider-global unique referenced block bytes 即拒。
 HTTP rate limit 由兩個 token bucket 並行：讀 body 前先依 TCP remote IP 限制；授權通過後再依
 signer 身分限制（pin 與 unpin 各一個桶，只由已授權的請求扣除），身分層與來源 IP 無關。兩桶各有獨立 `capacity`／`refill_per_sec` 設定，
 逾額皆回 429。
 
 `sizeHintBytes` 是簽章涵蓋的**正整數、完整 DAG logical bytes 硬上限**，不是可低報的估值。
-流程固定為：仲裁黑名單與 DMCA 下架期間的檢查 → 既有 pin 記錄的冪等短路 → 以提案的最壞情況做 in-flight reservation（signer logical 為 `sizeHintBytes`，同一 signer 重送時只計超出配額帳中該 CID 已入帳 logical 的部分；physical 為
-該 CID 的 Cluster pin metadata `physicalSizeBytes`（沒有記錄或記錄沒有這個值時為 0）加上 `sizeHintBytes`，provider-global 額度只計這個值
-超出配額帳中該 CID 已入帳值的部分）→ 有界搬運 → 以
+流程固定為：仲裁黑名單與 DMCA 下架期間的檢查 → 同一 CID 有進行中的 reservation 時不分 signer 回 507 `in-flight` → 既有 pin 記錄的冪等短路 → 以提案的最壞情況做 in-flight reservation（signer logical 為 `sizeHintBytes`，同一 signer 重送時只計超出配額帳中該 CID 已入帳 logical 的部分；physical 為
+該 CID 的 Cluster pin metadata `logicalSizeBytes`（沒有記錄、或記錄缺 `logicalSizeBytes` 時為 0）加上 `sizeHintBytes`，provider-global 額度只計這個值
+超出配額帳中該 CID 已入帳 physical 的部分）→ 查 Cluster 時沒有這個 CID 的記錄、配額帳卻已入帳時，釋放 reservation、回 507 `in-flight`，不送 Cluster pin → 有界搬運 → 以
 `logicalDagBytes` 與完整 block 清單逐塊實量複查（實量的 logical 與依 CID 去重的 physical 都不得超過
 reservation）→ Cluster pin → 再查一次 DMCA 下架期間 → reservation 原子轉正式 metadata 與引用索引。不同 CID 的並行 reservation 會互相占額度；同 CID 同時只允許
-一筆。超限、逾時、實量複查或 Cluster 失敗均釋放 reservation，不留下可供應的 Cluster pin；
+一筆。超限、逾時、實量複查或 Cluster 失敗均不入帳並釋放 reservation；超限與實量複查失敗發生在送出 Cluster pin 之前，逾時與 Cluster 失敗依下述取消，取消完成時 Cluster 上沒有這次請求的 pin；
 先前已寫入但未 pin 的 Kubo blocks 只屬可由 repo GC 淘汰的 cache。
 Cluster pin 之後的 DMCA 複查命中時，取消這次 pin、同步配額帳並釋放 reservation，回 403 `DMCA_TAKEN_DOWN`。
+逾時或 Cluster pin 失敗（兩者都回 504 `PIN_TIMEOUT`）時，若 Cluster pin 請求已經送出、且這個 CID 在進入流程前沒有 pin 記錄，服務先回應，再等這個
+pin 請求結束後以 unpin 取消（Cluster 回 404 視為已取消）；這時配額帳已有這個 CID（例如重建完成時載入了 Cluster 上的這筆）就不取消。取消完成後同步配額帳，進行中的重建不載入這筆。這次請求不入帳，reservation 在這一步結束後才釋放，
+這段期間同一 CID 的 pin 以 507 `in-flight` 拒絕。同一 signer 重送既有 CID 時原記錄有效，不取消。取消失敗時只記警告。
 
 所有 `raw`／`dag-cbor` 搬運（含 checkpoint reconcile）共用硬界：預設 logical bytes 2 GiB、
 4,096 blocks、graph depth 128、每 block 1,024 links、decoded IPLD container nesting 64；API
@@ -318,21 +325,19 @@ pinning 的定位：只採納與 pin，不提案、不投票、不定稿，`ledg
 block 進 kubo（CID 不變；raw 是 opaque leaf、dag-cbor 才解析 links，未知 codec fail-closed）→
 套用 §6 的 byte／block／depth／fan-out／IPLD nesting 硬界 → 共用 provider-global quota
 admission → cluster pin（metadata
-`source:'auto'`＋雙計量）→ 成功後即時記帳。單筆搬運、配額或 cluster 失敗只記為警告、不中斷同一次
+`source:'auto'`＋`logicalSizeBytes`）→ 成功後即時記帳。單筆搬運、配額或 cluster 失敗只記為警告、不中斷同一次
 reconcile 的其餘項目；有警告的一代不算完成，依上方「未完成時重試」再執行。冷分區清理以 Cluster 持久 pin 現況對目前 state 做全量差集，不依賴相鄰 checkpoint
 diff；所以 unpin 失敗的 orphan 仍留在下一輪候選，會持續重試。unpin 只在 Cluster 成功後釋放帳面用量。
 
 ```ts
 async function onCheckpointAdopted(cp: LedgerCheckpoint): Promise<void> {
+  const state = await fetchDerivedState(cp.derived_state_cid);
+  // 每一筆 pinDag 的搬運、配額或 cluster 失敗記為這一次 reconcile 的警告，續 pin 其他項目
   await pinDag(cp.cid, "checkpoint");
   await pinDag(cp.derived_state_cid, "derived-state");
-  const state = await fetchDerivedState(cp.derived_state_cid);
-  for (const [key, cid] of Object.entries(state.coldMatchPartitions)) {
-    try {
-      await pinDag(cid, `cold-match-${key}`);
-    } catch (error) {
-      logWarn(`pin cold partition ${key}`, error);
-    } // 不中斷，續 pin 其他
+  await pinDag(cp.signer_set_cid, "signer-set");
+  for (const cid of state.coldMatchPartitions.values()) {
+    await pinDag(cid, "cold-partition"); // coldMatchPartitions 是 Map
   }
   await reconcileColdPartitions(state.coldMatchPartitions);
 }

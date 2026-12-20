@@ -16,6 +16,10 @@ deprecates: []
 
 > **2026-12-08 關聯追補**：pin metadata 的 `physicalSizeBytes` 記錄該 root 完整 DAG 逐塊實量依 CID 去重後的總和，供診斷；
 > 管理 API 的配額保留量取提案的最壞情況，見 [D-20261208-04](D-20261208-04-pin-metadata的physicalSizeBytes為完整DAG去重總和.md)。
+> provider-global 容量計法以該決策與 [pinning-service.md 第 6 節](../程式架構/pinning-service.md)為準。
+
+> **2026-12-20 關聯追補**：上一則所述 pin metadata 的 `physicalSizeBytes` 已移除，metadata 只帶 `logicalSizeBytes`；physical 只從配額帳的
+> block 清單算出，見 [D-20261220-01](D-20261220-01-pin-metadata只帶logicalSizeBytes.md)。
 
 ## 背景與驅動力
 

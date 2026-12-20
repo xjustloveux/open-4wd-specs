@@ -18,7 +18,7 @@ slug: null
 > Login／Home；Identity 導向 Login／本人 Creator。餘額不在 App Shell，只有本人 Creator
 > 頁可讀取。參賽者與觀戰者共用 Race 沉浸 shell，角色由已驗 RoomSession 決定。
 
-> **Race Config 入口狀態**：`/race-config` 不使用 `?mode=local`。一般狀態不帶產品 History State；本機入口以 Browser History State `{ mode: 'local', track?, loadout? }` 傳入偏好資產。頁面只接受驗證後的產品欄位，並在一般／本機狀態間重設互動模型；URL 始終保持 `/race-config`。
+> **Race Config 入口狀態**：`/race-config` 不使用 `?mode=local`。一般狀態不帶產品 History State；本機入口以 Browser History State `{ mode: 'local', track?, loadout? }` 傳入偏好資產。Home 收藏清單的「加入或觀戰」以 Browser History State `{ mode: 'room', roomId }` 帶入房號：頁面把房號填進加入與觀戰表單、不開對話框也不送出，焦點移到「加入」，讀取後把 History State 換成只留 router 中繼資料；房號格式由表單送出時檢查。頁面只接受驗證後的產品欄位，並在一般／本機狀態間重設互動模型；URL 始終保持 `/race-config`。
 
 > **共用比賽與結果 route identity**：`/race/:sessionId` 的正式分支只接受 canonical RoomId，並由既有 RoomSession 取得真正 matchId；本機分支只接受 `local-session-<uuid>`。`/result/:resultId` 的正式分支只接受 64 位小寫 matchId digest；本機分支只接受 `local-result-<uuid>`，只讀 session-scoped 本機摘要儲存，缺資料即回 `/race-config`。route key 只定位頁面資料，不冒充 Match／Round／Race domain id；不保留 `local-test` sentinel、巢狀 result route 或舊參數 alias。兩種分支共用 `RacePage`／`ResultPage` 與 race runtime。E2E harness／fixture 專用控制只屬測試基礎設施，不是產品 route、History State 或 UI 合約。
 

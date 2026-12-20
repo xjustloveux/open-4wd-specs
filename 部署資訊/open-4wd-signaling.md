@@ -73,7 +73,7 @@ open-4wd-signaling/
 └── README.md                      # 自架 quickstart（= 本檔 §5 摘要）
 ```
 
-`core/protocol/vendor/` 與主專案的位元組一致性由**雙層漂移檢查**維護：本地 MANIFEST hash 比對（防手改、永遠執行；公版 CI 以 `pnpm check:vendor -- --local-only` 自給自足，不讀取其他 repository）＋ main 公開後對 locked main SHA 的 remote provenance gate（逐檔抓上游原檔比對，上游變動即 fail；main 尚 private 時不啟用、也不用暫時 PAT 或 GitHub App，見 [專案生命週期 §5](../專案生命週期.md#5-首次公開的跨-repo-順序)）；同步以 `pnpm check:vendor -- --write` 執行。
+`core/protocol/vendor/` 與主專案的位元組一致性由**雙層漂移檢查**維護：本地 MANIFEST hash 比對（防手改、永遠執行；公版 CI 以 `pnpm check:vendor -- --local-only` 自給自足，不讀取其他 repository）＋ main 公開後對 locked main SHA 的 remote provenance gate（逐檔抓上游原檔比對，上游變動即 fail；main 尚 private 時不啟用、也不用暫時 PAT 或 GitHub App，見 [專案生命週期 §5](../專案生命週期.md#5-首次公開的跨-repo-順序)）。同步以 `pnpm vendor:sync` 執行，只接受已提交的主 repo 內容：vendored 檔取自主 repo HEAD 提交內的 git 物件，不讀工作區檔；同步範圍內的上游工作區檔有修改、未追蹤或被 Git 忽略時中止且不寫入任何檔案。同步成功時把該提交的 40 字元雜湊寫入 `core/protocol/vendor/MANIFEST.json` 的 `upstreamCommit`，同步寫入的 vendored 檔與該提交內同路徑的檔逐位元組相同。`check:vendor` 只讀不寫，永遠檢查這個欄位是 40 字元小寫十六進位，連網模式逐檔比對該提交的上游原檔。
 
 ## 3. 部署變數與 Secrets
 

@@ -28,8 +28,7 @@ UI 顯示時除以 100 還原成「★4.6」。
 ```typescript
 interface UgcRateEvent extends BaseEvent {
   type: 'ugc-rate';
-  rater: PeerId;  cid: CID;  score: 1 | 2 | 3 | 4 | 5;
-  useMatchId: string;       // 稽核欄：評分者自述用過此 UGC 的比賽；資格判定不讀此欄（見第 4 節）
+  rater: PeerId;  cid: CID;  score: 1 | 2 | 3 | 4 | 5;   // 恰含這三個欄位；評分資格見第 4 節
 }
 
 interface UgcRateRevokeEvent extends BaseEvent {
@@ -42,7 +41,7 @@ interface UgcRateRevokeEvent extends BaseEvent {
 > 已列於 [資料系統.md §3 事件目錄](../資料系統.md)；併入 [ledger.md `LedgerEvent`](ledger.md) union。
 
 **時序與覆蓋**：同一評分者對同一血緣節點的評分與撤回事件，以 (事件時戳, 事件鍵) 全序決定哪一筆生效：全序先比時戳，時戳相同時比事件鍵（[ledger.md](ledger.md) 〔LEDGER-R-124〕 的 16 bytes 去重鍵，等長小寫十六進位，字串序即位元組序）。事件的位置嚴格大於該評分者現有紀錄（現票或撤回紀錄）的位置才套用，相等或較小的不套用；在第 6.1 節所列的成立範圍內，log 中的先後不影響哪一筆生效；事件無法編碼而算不出事件鍵時不套用。被取代的事件保留在 log，不參與計算（第 6.1 節）。
-**24h 覆蓋防抖**：同 `(rater, cid)` 上一筆未撤回的 `UgcRateEvent` 若在 24h 內，新評分被 `submitRating` 擋下、不寫 ledger（避免被覆蓋的事件永久佔 log）。修正錯評走「撤回 → 重評」雙步驟。24h 比對的「現在」採 `consensusNow(events)`（見 [ledger.md](ledger.md)）。
+**24h 覆蓋防抖**：同一評分者在同一血緣節點上一筆未撤回的 `UgcRateEvent` 若在 24h 內，新評分被 `submitRating` 擋下、不寫 ledger。修正錯評走「撤回 → 重評」雙步驟。24h 比對的「現在」採 `consensusNow(events)`（見 [ledger.md](ledger.md)）。
 
 ## 3. 計算
 
@@ -88,7 +87,7 @@ function computeRatingX100(stat: UgcRatingStat, ugcUsageCount: number): { rating
 ## 4. 提交流程
 
 ```typescript
-async function submitRating(cid: CID, score: 1|2|3|4|5, useMatchId: string, ledger: Ledger, state: DerivedState): Promise<Result<EventId>> {
+async function submitRating(cid: CID, score: 1|2|3|4|5, ledger: Ledger, state: DerivedState): Promise<Result<EventId>> {
   const rater = keyManager.getPeerId();
   const now = state.derivedAt; // 共識時鐘＝已折疊狀態的 derivedAt；不讀 raw log（ledger.md §10）
   const RATE_DEBOUNCE_MS = 24 * 3600 * 1000;
@@ -98,8 +97,9 @@ async function submitRating(cid: CID, score: 1|2|3|4|5, useMatchId: string, ledg
   if (state.ugc.ugcRecords.get(cid)?.retired) return error('已歸檔作品不可評分（可先續租激活）');  // 退役 derive 見 ledger.md P5
   if (state.ugc.similarityPending.has(cid)) return error('相似度審查中、暫不可評分');             // anti-piracy.md §5.1（防審查期刷高評分里程碑）
 
-  // 24h 覆蓋防抖
-  const prev = state.ratings.ugcRatings.get(cid)?.explicitVotes.get(rater);
+  // 24h 覆蓋防抖（統計以血緣節點為鍵，見第 6.1 節）
+  const node = state.ratings.ugcRatings.get(resolveLineageNode(cid, state.assetVersion));
+  const prev = node?.explicitVotes.get(rater);
   if (prev && (now - prev.ratedAt) < RATE_DEBOUNCE_MS) return error('24 小時內已評分過，請先撤回再重評');
 
   // 評分資格：與 fold 同一個判定（isRatingEligible，見下）
@@ -107,11 +107,10 @@ async function submitRating(cid: CID, score: 1|2|3|4|5, useMatchId: string, ledg
 
   // 送出端時戳（見下）：送出前讀一次本機時鐘，帳本寫入時另讀一次同一個時鐘蓋時戳
   const stampAt = clock.now();
-  const node = state.ratings.ugcRatings.get(resolveLineageNode(cid, state.assetVersion));
   const recordedAt = node?.explicitVotes.get(rater)?.ratedAt ?? node?.revocations.get(rater)?.revokedAt;
   if (recordedAt !== undefined && stampAt <= recordedAt) return error('errors.rating.device-time-not-later');
 
-  return ok(await ledger.appendEvent({ type: 'ugc-rate', rater, cid, score, useMatchId }));
+  return ok(await ledger.appendEvent({ type: 'ugc-rate', rater, cid, score }));
 }
 ```
 
@@ -125,16 +124,16 @@ async function submitRating(cid: CID, score: 1|2|3|4|5, useMatchId: string, ledg
 其他版本）出現在其中的比賽——作品由任何參賽者的配裝或場地帶入都算（`collectAllUgcUsedInMatch`），當時在相似審查中
 （`similarity-pending`）或當時還沒有上傳紀錄的作品不記錄。即 `ugcUsageStats.get(resolveLineageNode(cid)).uniqueUsers` 含評分者
 （`recordUgcUsage` 的寫入條件見 [economy.md](economy.md) ECON-R-050）。`uniqueUsers` 是永久欄位、隨檢查點序列化，
-不隨 hot 窗輪轉，所以 fold 與 builder 都用這個判定，refold 與首播的結果一致。`useMatchId` 只是稽核欄，
-不參與判定。
+不隨 hot 窗輪轉，所以 fold 與 builder 都用這個判定，refold 與首播的結果一致。評分事件不指定比賽，
+送出前的檢查也不讀本機保留的最近比賽紀錄。
 
 ## 5. 撤回評分
 
 ```typescript
-// 純函數形：以 (rater, cid) 自 state 定位現行投票、不查 ledger 原事件；rateEventId＝合成 `${rater}@${ratedAt}`（純審計引用）
+// 純函數形：以 (rater, cid 的血緣節點) 自 state 定位現行投票、不查 ledger 原事件；rateEventId＝合成 `${rater}@${ratedAt}`（純審計引用）
 async function revokeRating(cid: CID, ledger: Ledger, state: DerivedState): Promise<Result<void>> {
   const rater = keyManager.getPeerId();
-  const vote = state.ratings.ugcRatings.get(cid)?.explicitVotes.get(rater);
+  const vote = state.ratings.ugcRatings.get(resolveLineageNode(cid, state.assetVersion))?.explicitVotes.get(rater);
   if (!vote) return error('你對此作品沒有現行評分');
   // 送出端時戳檢查與第 4 節相同（stampAt 須嚴格大於現有紀錄時戳）
   await ledger.appendEvent({ type: 'ugc-rate-revoke', rateEventId: `${rater}@${vote.ratedAt}`, rater, cid });
@@ -159,12 +158,11 @@ interface UgcRatingStat {
   explicitVotes: ReadonlyMap<PeerId, ExplicitVote>;
   revocations: ReadonlyMap<PeerId, RatingRevocation>;  // 撤回紀錄；與 explicitVotes 的評分者互斥，同一評分者至多一筆紀錄
   weightedSumX10000: bigint;  totalWeightX100: bigint;  voteCount: number;
-  computedRatingX100: number;       // 0-500
-  isImplicit: boolean;              // computedRating 是否來自隱式 fallback
+  computedRatingX100?: number;      // 顯式評分 0-500，只在 voteCount ≥ 1 時存在（零票時評分由 ratingApiFor 依使用量查表，第 8 節）
   lastUpdatedAt: Timestamp;         // 已套用的評分與撤回事件中最大的時戳
 }
 
-interface ExplicitVote { score: 1|2|3|4|5; weightX100: number; ratedAt: Timestamp; useMatchId: string; eventKey: string; }  // eventKey＝評分事件的 fold 事件鍵，與 ratedAt 構成全序位置
+interface ExplicitVote { score: 1|2|3|4|5; weightX100: number; ratedAt: Timestamp; eventKey: string; }  // eventKey＝評分事件的 fold 事件鍵，與 ratedAt 構成全序位置
 interface RatingRevocation { revokedAt: Timestamp; eventKey: string; }  // 評分者對此血緣節點全序最大的已套用事件是撤回
 interface CreatorRatingMilestone { peerId: PeerId; awardedCids: ReadonlySet<CID>; }
 ```
@@ -177,13 +175,16 @@ interface CreatorRatingMilestone { peerId: PeerId; awardedCids: ReadonlySet<CID>
 **`ugc-rate`** 依序判定，任一不符即 no-op（回傳原狀態）：`rater` 等於 `peerId`；`score` 是 1–5 的整數；對象可評分（非 `builtin:`、
 不在黑名單、不在相似審查中、未退役）；評分者具評分資格（第 4 節 `isRatingEligible`）；時序守門——事件的 (時戳, 事件鍵) 嚴格大於
 該評分者現有紀錄。通過後：有舊票時先扣舊票，再以 `getEffectiveScore(rater, reputation, event.timestamp)` 的權重加入新票，記下
-`ratedAt` 與 `eventKey`，移除該評分者的撤回紀錄，重算 `computedRatingX100`，`lastUpdatedAt` 取現值與事件時戳的較大者，再做里程碑
-判定（第 7 節）。
+`ratedAt` 與 `eventKey`，移除該評分者的撤回紀錄，以 Bayesian 算式重算 `computedRatingX100`，`lastUpdatedAt` 取現值與事件時戳的較大者，
+再做里程碑判定（第 7 節）。
 
 **`ugc-rate-revoke`**：`rater` 必須等於 `peerId`。評分者在此節點已有紀錄（現票或撤回紀錄）時，只受時序守門約束，對象是否可評分都
 照常套用；兩種紀錄都沒有時，評分者必須具評分資格且對象可評分才記錄（撤回紀錄數因此不超過該節點的 `uniqueUsers`）。通過時序守門後：
-有現票就扣除，留下撤回紀錄（`revokedAt` 為事件時戳、`eventKey`），重算評分，`lastUpdatedAt` 取較大者，再做里程碑判定（撤低分票可
-令評分升越 4.5）。撤回紀錄使較舊的評分事件之後才套用時不會恢復票。
+有現票就扣除，留下撤回紀錄（`revokedAt` 為事件時戳、`eventKey`），`lastUpdatedAt` 取較大者；扣除後票數 ≥ 1 時重算 `computedRatingX100`，
+票數為 0 時統計不帶 `computedRatingX100`；再做里程碑判定（撤低分票可令評分升越 4.5）。撤回紀錄使較舊的評分事件之後才套用時不會恢復票。
+
+**零票的統計**：票數為 0 的統計只保存計票欄位、撤回紀錄與 `lastUpdatedAt`，不保存評分值。評分全部撤回的作品，與只有撤回紀錄、
+從未有票的作品，在相同的撤回紀錄下得到深度相等的統計；兩者的評分都由 `ratingApiFor` 依查詢當下的使用量查表（第 8 節）。
 
 **〔UGC-R-006〕** **評分與撤回的時序守門**：同一評分者對同一血緣節點的 `ugc-rate` 與 `ugc-rate-revoke`，只在事件的 (時戳, 事件鍵)
 全序位置嚴格大於該評分者現有紀錄（現票或撤回紀錄）的位置時套用；位置相等或較小、或事件無法編碼而算不出事件鍵時為 no-op。套用後
@@ -195,9 +196,9 @@ interface CreatorRatingMilestone { peerId: PeerId; awardedCids: ReadonlySet<CID>
 過程中一度達標就發出的一次性獎勵，它經作者信譽改變作者之後所投評分的權重；(2) 依狀態判定的 no-op（資格、可評分）取決於評分或撤回
 與改變這些狀態的其他事件的相對順序。
 
-**檢查點序列化**：現票條目恰含 `eventKey`、`ratedAt`、`score`、`useMatchId`、`weightX100` 五個欄位，撤回紀錄條目恰含 `eventKey`、
-`revokedAt` 兩個欄位；多欄或缺欄、時戳不是非負安全整數、事件鍵不是 16 bytes 的小寫十六進位、`revocations` 欄缺漏，或同一評分者同時
-出現在現票與撤回紀錄時，解碼失敗。
+**檢查點序列化**：現票條目恰含 `eventKey`、`ratedAt`、`score`、`weightX100` 四個欄位，撤回紀錄條目恰含 `eventKey`、
+`revokedAt` 兩個欄位；多欄或缺欄、時戳不是非負安全整數、事件鍵不是 16 bytes 的小寫十六進位、`revocations` 欄缺漏、同一評分者同時
+出現在現票與撤回紀錄，或 `computedRatingX100` 的有無與 `voteCount ≥ 1` 不一致時，解碼失敗。
 
 ## 7. 高評分里程碑（reputation +20，per-CID）
 
@@ -226,7 +227,7 @@ interface UgcRatingApi extends RatingApi {
   getRatingX100(cid: CID): number;                                  // 0-500，給 economy
   getRatingsX100(cids: ReadonlyArray<CID>): ReadonlyMap<CID, number>;
   getRatingDetail(cid: CID): Promise<RatingDetail>;
-  submitRating(cid: CID, score: 1|2|3|4|5, useMatchId: string): Promise<Result<EventId>>;
+  submitRating(cid: CID, score: 1|2|3|4|5): Promise<Result<EventId>>;
   revokeRating(cid: CID): Promise<Result<void>>;               // 以 (我, cid) 定位現行投票撤回（§5）
   getMyRating(cid: CID): Promise<{ score: 1|2|3|4|5; ratedAt: Timestamp } | null>;
 }
@@ -237,26 +238,13 @@ interface RatingDetail {
 }
 ```
 
-**稽核欄補位（介面層，不屬共識判定）**：介面送出評分而沒有指定 `useMatchId` 時，先從本機保留的最近比賽找一場填入，
-再交給第 4 節的提交流程：
+**評分查詢（`ratingApiFor(state).getRatingX100(cid)`）**：以 `resolveLineageNode(cid)` 找血緣節點；統計帶 `computedRatingX100`
+（有顯式票）時回傳它；統計不帶這個欄位或沒有統計（從未被評分或評分全部撤回）時依 `state` 中該節點的 `ugcUsageStats.totalUses` 查隱式表（[算式表.md §19](../算式表.md)
+ECON-R-035／036）。economy 的 fold 結算（傳入比賽結果事件位置的前態）與退役判定（`deriveRetireStatus`）都經這個函式取評分；介面卡片在統計不帶
+`computedRatingX100` 時也經這個函式取評分，所以零票作品的評分隨查詢當下的使用量改變。
 
-```typescript
-// state＝呼叫當下的已折疊狀態；me＝評分者
-const useMatchId =
-  given ??
-  [...state.match.recentMatches.values()]
-    .filter((match) => match.ranking.includes(me) && collectAllUgcUsedInMatch(match, state.ugc.ugcRecords).has(cid))
-    .sort((a, b) => b.finishedAt - a.finishedAt)[0]?.matchId;   // 取 finishedAt 最大的一場
-if (useMatchId === undefined) return error('找不到可填入稽核欄的比賽');   // 不送出評分
-return submitRating(cid, score, useMatchId);                    // 資格在這裡由 isRatingEligible 判定
-```
-
-- 掃場只為了填稽核欄，掃到的場不代表評分資格。這裡用的是呼叫當下的上傳紀錄，不是各場事件位置的前態，所以作品上傳前
-  引用它的場次也會被掃到；那種場次不為該作品記使用量（[ledger-settlement.md](ledger-settlement.md) LEDGER-R-053），評分者若不在
-  該作品使用量的 `uniqueUsers` 裡，`submitRating` 會以資格不符擋下。
-- 評分資格只由第 4 節的 `isRatingEligible` 判定（讀使用量的 `uniqueUsers`）；fold 與收件驗證都不以 `useMatchId`
-  判定評分是否成立：fold 只把它原樣存入投票紀錄，schema 只檢查它是 1 到 256 位元組的字串；填哪一場不影響評分
-  是否成立。
+介面送出評分只帶作品與分數，直接交給第 4 節的提交流程；評分資格只由 `isRatingEligible` 判定（讀使用量的
+`uniqueUsers`），不讀本機保留的最近比賽紀錄。
 
 ## 9. UI 顯示規則
 

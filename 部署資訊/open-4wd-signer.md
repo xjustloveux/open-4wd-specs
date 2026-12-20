@@ -202,7 +202,9 @@ halt 紀錄，不解除帳本的隔離，不得用它讓工具在原鏈上繼續
 - `recovery` 長時間停在 `ingest-recovery`：最新檢查點的狀態塊取不到，確認工具至少連上一個持有該塊的節點（例如 pinning 節點）；
   不需要重啟，取到後自行恢復。
 - `pendingAnnouncement` 長時間不為 null 或 `count` 持續增加：定稿公告送不出去。`lastErrorCode` 為 `cut-full` 表示本機切面仍在業務上限
-  之上，待之後的檢查點使切面縮小後由帳本重送；`certificate-unavailable` 不會自行恢復（issue 001567）；`count` 到 24 後新的定稿會被拒。
+  之上，待之後的檢查點使切面縮小後由帳本重送；`certificate-unavailable` 長時間停在同一筆（`oldestCheckpointCid` 不變）時不會自行恢復，
+  表示本機儲存遺失了該代的憑證，依第 6.7 節停掉實例後執行 `resync`，清空時一併清除待送出清單；`conflict-quarantine` 表示帳本在
+  衝突隔離中而停送，同步閘讀到衝突時工具以 `conflict` halt，依第 6.4 節處理；`count` 到 24 後新的定稿會被拒。
 - `sync.behindGenerations` 大於 0：對等節點有本機之後的有效檢查點，同步閘不通過（`checkpoint-sync-behind`）。工具先由一般的條目同步
   與採納追上；`behindReason` 出現（寬限時間過後仍未追上）而 `rebaseAdvised` 為 true 時，工具不會自動處理，由操作者依第 6.7 節以
   `resync` 重新同步。`sync.conflict` 為 true 時同步閘不通過（`checkpoint-sync-conflict`），牽涉本機的鏈時 halt。
@@ -211,7 +213,8 @@ halt 紀錄，不解除帳本的隔離，不得用它讓工具在原鏈上繼續
 
 `release-lock` 只在卡死滿 24 小時等前置成立時可用，前置與殘餘風險確認見
 [程式架構/governance-signer.md](../程式架構/governance-signer.md) 第 11 節。執行前必須逐一聯絡其他簽署者完成確認；
-完成後重新啟動 `run`。
+完成後重新啟動 `run`。改投之後投票對象可能失去候選資格，這時改投的票不計入、本節點在這一錨不能再釋放；判定與處理見同一節
+（聯絡其他簽署者，等這一錨由其他簽署者定稿）。
 
 ### 6.6 擴編（候補就位後由一位升到四位）
 
