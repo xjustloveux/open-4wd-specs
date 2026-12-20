@@ -155,6 +155,10 @@ slug: null
 | `HANDSHAKE_TIMEOUT_MS`          | 30_000             |                                                                                                                                             |
 | `TURN_TOKEN_TTL_SEC`            | 300                | TURN REST auth 憑證 TTL（signaling 發放、coturn shared secret 驗證；部署資訊 [§4.3](../部署資訊.md#43-turn--stuncoturnopen-4wd-turn-repo)） |
 | `TURN_TOKEN_RESPONSE_MAX_BYTES` | 32 × 1024          | client 讀取 `/turn-token` 成功回應的 byte 硬上限；先驗 `Content-Length`，無宣告時逐 chunk 累計，超限立即 cancel                             |
+| `PRESENCE_QUERY_MAX_ROOMS`      | 16                 | 快速配對的房主在線查詢（signaling `POST /presence`）一次查詢的房間數上限；等於伺服器端 `PRESENCE_MAX_QUERIES` |
+| `PRESENCE_QUERY_TIMEOUT_MS`     | 1_500              | 房主在線查詢等候回應的逾時；同時查詢的所有 signaling 共用同一個期限，逾時的伺服器視為沒有回答                                               |
+| `PRESENCE_RESPONSE_MAX_BYTES`   | 4_096              | client 讀取房主在線查詢回應的 byte 上限；先驗 `Content-Length`，無宣告時逐 chunk 累計，超限立即 cancel                                     |
+| `PRESENCE_QUERY_REFRESH_MS`     | 5_000              | 同一次快速配對中，同一房號與房主的在線查詢結果沿用的時間                                                                                    |
 | `RETRY_MAX`                     | 3                  |                                                                                                                                             |
 | `RETRY_BACKOFF_MS`              | [1000, 2000, 4000] |                                                                                                                                             |
 | `ROOM_RECONNECT_BACKOFF_MS`     | [1000, 2000, 4000, 8000, 16000, 30000]| 房間在線狀態留在 Gossip 期間，signaling 重新連線的等候級數。每次重試失敗進到下一級，超過級數時沿用最後一級；每次斷線從第一級算起；頁面重新可見時立即重試 |
@@ -179,6 +183,10 @@ slug: null
 | `REGISTER_DEADLINE_MS`       | 10_000  | 連線須在此窗內完成 register 否則關閉（固定常數、不開放 env）                                            |
 | `MESSAGE_RATE_LIMIT_PER_MIN` | 1_200   | 已註冊連線的訊息級限流（每連線每分鐘）；逾額靜默丟棄不斷線                                              |
 | `MAX_PEERS`                  | 64      | 單一 signaling room 的已註冊連線上限；觀戰者 register 亦短暫佔一席，超額回 `room-full`                  |
+| `PRESENCE_MAX_QUERIES`       | 16      | `POST /presence` 一次請求的查詢筆數上限                                                                 |
+| `PRESENCE_MAX_BODY_BYTES`    | 4_096   | `POST /presence` 請求本文的 byte 上限，超限回 413                                                       |
+| `PRESENCE_RATE_LIMIT_PER_MIN` | 30     | `POST /presence` 每 IP 每分鐘次數，逾額 429；與連線級限流分開計數（預設值；部署 env 可調）              |
+| `CORS_PREFLIGHT_MAX_AGE_SEC` | 7_200   | `/presence` 與 `/turn-token` 的 `OPTIONS` 預檢回應的 `Access-Control-Max-Age` 秒數                       |
 | 傳輸層 maxPayload            | 256 KiB | ws 單 frame 上限＝協定單訊息上限（`MAX_WIRE_BYTES`）同值；超限由 ws 以 1009 關閉                        |
 
 ### 9.1 `network/providers`（公開 provider 觀測）
@@ -202,7 +210,7 @@ slug: null
 | `CONNECTION_MONITOR_PING_TIMEOUT_MS` | 15_000     | 連線監看單次 ping 的固定逾時；間隔 10 秒                      |
 | `DHT_QUERY_TIMEOUT_MS`               | 10_000     |                                                               |
 | `DHT_QUERY_SELF_INTERVAL_MS`         | 600_000    | kad-dht `querySelfInterval`；10 分鐘                          |
-| `ROOM_REANNOUNCE_INTERVAL_MS`        | 30_000     | 公開房公告／presence 名目刷新間隔；timer 只負責喚醒           |
+| `ROOM_REANNOUNCE_INTERVAL_MS`        | 30_000     | 公開房公告／presence 週期刷新間隔；計時器每次觸發都發布，回前景刷新距上次刷新未滿此值時不發布 |
 | `ROOM_PRESENCE_LEASE_TTL_MS`         | 120_000    | 公告 lease；涵蓋一分鐘級背景節流的一次漏拍與網路延遲          |
 | `ROOM_TTL_MAX_MS`                    | 120_000    | 接收端自報 TTL 生效上限，等於公告 lease                       |
 | `TOPIC_RATE_WINDOW_MS`               | 60_000     | 每 authenticated source 的訊息限速窗；rooms 與 signaling 各自計次（初估） |

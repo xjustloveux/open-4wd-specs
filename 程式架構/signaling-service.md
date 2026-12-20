@@ -85,7 +85,7 @@ interface SignedSignalWire {
 - **`adapters/worker/`**＝Cloudflare Worker adapter：每個 scope 一個 hibernatable
   Durable Object；成員順序、register/signal nonce 與限流存 SQLite。持久化失敗時
   必須在任何轉發 effect 前 fail-closed。
-- **端點**：`GET /ws?room=<canonical-scope>`＋ 選配 `POST /turn-token`；無全域 lobby。
+- **端點**：`GET /ws?room=<canonical-scope>`＋`POST /presence`（[§3.2](#32-在線查詢-post-presence)）＋ 選配 `POST /turn-token`；無全域 lobby。
 
 **伺服器義務**（契約由 client 程式碼鎖死、伺服器必須守住）：
 
@@ -121,6 +121,25 @@ active session 設為 `null`，重跑同一份已設定的 provider chain，再�
 最多一個 reconnect in flight。若第一次重連失敗，頁面回到前景且 session 仍為 null／closed 時
 可再次有界嘗試。room port 關閉、離房或 dispose 都屬明示關閉，必須取消訂閱、釋放舊 transport，
 並禁止延遲完成的重連重新掛回。
+
+### 3.2 在線查詢 `POST /presence`
+
+快速配對挑房前，client 以一次請求查詢各候選房的房主是否已在該房間 scope 註冊（[matchmaking.md §3](matchmaking.md#3-既有公開房選擇動態窗口)）。Node 與 Worker adapters 共用 `core/presence.ts` 的請求解析與名冊判定，回應格式與限流語意相同：
+
+- **請求**：body JSON `{ queries: [{ room, peerId }] }`，只接受這兩個欄位；1–`PRESENCE_MAX_QUERIES`（16）筆、`room` 為 canonical scope、body 上限 `PRESENCE_MAX_BODY_BYTES`（4,096 bytes）；兩個 adapters 都邊讀邊累計實際收到的位元組數，超過上限即停止讀取並回 413。
+- **回應** 200：`{ present: boolean[] }`，與 `queries` 同序；每筆只表示被問到的 PeerId 是否在該房間的已註冊名單內，不回傳其他成員。
+- **限流**：每 IP 每分鐘 `PRESENCE_RATE_LIMIT_PER_MIN`（預設 30、部署 env 可調），與連線級限流分開計數；Worker 以 `presence:` 前綴的 opaque IP bucket 存於 `ADMISSION` 物件。格式錯誤與超限的請求在限流計數前回應。
+- **查詢不改變房間**：Worker 入口通過檢查與限流後，以 `INTERNAL_HMAC_SECRET` 簽發 purpose `presence`、bucket 為房間 scope 的內部 token，同時詢問各筆查詢對應的 `ROOMS` 物件；房間物件驗證 token 後只讀記憶體內名冊作答，作答時不執行 SQL、不接受連線、不排程 alarm、不送訊息；喚醒時沒有連線的房間物件到第一次接受連線或 alarm 才建立資料表，喚醒時已有連線的房間物件照常從 SQLite 恢復名冊。Node adapter 直接讀行程內名冊。
+- **錯誤面**：格式不符 **400** `invalid-request`；body 超上限 **413** `body-too-large`；限流逾額 **429** `rate-limited`。Worker 另有：取不到 `CF-Connecting-IP` **403** `client-ip-unavailable`；未設定 `INTERNAL_HMAC_SECRET` **503** `not-configured`；限流物件無法回應 **503** `admission-unavailable`；任一房間物件無法回應時整批 **503** `presence-unavailable`。
+- **client 呼叫面**：對每個設定的 signaling endpoint 各推導同 origin 的 `https://<host>/presence`（`ws:` 推導為 `http:`），同時送出同一批查詢、共用同一個 `PRESENCE_QUERY_TIMEOUT_MS`（1,500 ms）期限，請求不帶 credentials。每個回應先檢查 `Content-Length`，再逐塊累計，超過 `PRESENCE_RESPONSE_MAX_BYTES`（4,096 bytes）即取消讀取；完整本文以 strict UTF-8 解碼並驗證筆數與型別。非 2xx、逾時、請求失敗或格式不符時，該伺服器視為沒有回答。合併規則：任一伺服器回答在線＝確定在線；全部伺服器都回答且都不在線＝確定不在線；其餘（有伺服器沒有回答且沒有任何伺服器回答在線，或未設定 signaling）＝不確定。
+
+### 3.3 瀏覽器跨來源呼叫（CORS）
+
+`POST /presence` 與 `POST /turn-token`（[§6.1](#61-turn-token-憑證端點簽發面)）供瀏覽器跨來源呼叫，Node 與 Worker adapters 的預檢與 CORS 標頭相同：
+
+- **預檢**：這兩個路徑的 `OPTIONS` 回 **204**，帶 `Access-Control-Allow-Origin: *`、`Access-Control-Allow-Methods: POST, OPTIONS`、`Access-Control-Allow-Headers: content-type`、`Access-Control-Max-Age: CORS_PREFLIGHT_MAX_AGE_SEC`（7,200 秒）；預檢不計入任何限流、Worker 不呼叫任何 Durable Object。`/turn-token` 未組態時預檢同樣回 204，之後的 `POST` 回 404。
+- **回應標頭**：這兩個路徑的所有回應（含 4xx／5xx 與限流）都帶 `Access-Control-Allow-Origin: *`，不帶 `Access-Control-Allow-Credentials`。處理中拋出例外時回 **500**（Worker 本文為 `{ error: 'internal-error' }`，Node 無本文），同樣帶此標頭；Node 讀取請求本文時連線出錯則不送出回應。
+- **不適用路徑**：`/ws` 與其他路徑不帶 CORS 標頭；其他路徑的 `OPTIONS` 回 404，`/ws` 維持既有升級檢查。
 
 ## 4. 部署形狀與其他平台
 
@@ -166,15 +185,15 @@ TURN 短期憑證由 signaling 的 REST 端點簽發（`open-4wd-signaling` 的 
 adapters 共用同一驗證與回應契約；repo 層規格見
 [../部署資訊/open-4wd-signaling.md](../部署資訊/open-4wd-signaling.md)）：
 
-- **請求**：`POST /turn-token`，body JSON `{ peerId, proof: { nonce, timestamp, signatureHex } }`（body 上限 4 KiB）。
+- **請求**：`POST /turn-token`，body JSON `{ peerId, proof: { nonce, timestamp, signatureHex } }`（body 上限 4 KiB；邊讀邊累計，超過即停止讀取並回 413）。跨來源預檢與回應標頭見 [§3.3](#33-瀏覽器跨來源呼叫cors)。
 - **驗身 ＝ 重用 register 簽章證明**（[§2](#2-訊息協議)）：`proof` 與 register proof 同形同驗（身分私鑰 Ed25519 簽章 ＋ 時戳容忍窗 ＋nonce 去重），以 **purpose 哨兵 `'/turn-token'` 佔 room 位**做域分隔——沒有身分私鑰造不出合法 proof，端點不會淪為任何人可領中繼頻寬的憑證發放器。
 - **回應** 200：`{ urls, username, credential, ttlSec: 300 }`——`username`＝`"<到期 unix 秒>:<peerId>"`、`credential`＝`base64(HMAC-SHA1(secret, username))`（coturn `use-auth-secret` REST auth 本地驗證、無需回源）；`urls`＝ 部署組態 `TURN_URLS` 原樣下發。
-- **錯誤面**：端點未組態（`TURN_SHARED_SECRET`／`TURN_URLS` 任一缺席、含空值）＝ 該路徑同其他路徑回 **404**（不掛端點、signaling 其餘功能不受影響）；body 超上限 **413**；JSON 解析失敗 ／ 形不符 **400**；驗身失敗或 timestamp 超容忍窗 **403** `{ error: 'invalid-proof' }`；nonce 重放 **409** `{ error: 'nonce-replayed' }`；per-IP 限流逾額 **429**。
+- **錯誤面**：端點未組態（`TURN_SHARED_SECRET`／`TURN_URLS` 任一缺席、含空值）＝ 該路徑回 **404**（不掛端點、signaling 其餘功能不受影響；回應帶 [§3.3](#33-瀏覽器跨來源呼叫cors) 的 CORS 回應標頭）；body 超上限 **413**；JSON 解析失敗 ／ 形不符 **400**；驗身失敗或 timestamp 超容忍窗 **403** `{ error: 'invalid-proof' }`；nonce 重放 **409** `{ error: 'nonce-replayed' }`；per-IP 限流逾額 **429**。
 - **防護**：nonce 去重表與 `/turn-token` 限流窗獨立於 WS 路徑（互不干擾）；週期 tick 清掃——nonce 表剪枝窗 ＝timestamp 容忍窗（逾窗的 nonce 本就過不了驗證，剪枝不開重放縫）。
 - **哨兵房保留**：WS 註冊房名**等於 `'/turn-token'` 或以 `'/'` 開頭一律拒絕**——`'/'` 前綴命名空間整段保留給內部 purpose；房名取自 `?room=` query、值可含 `/`，不相撞非結構保證、靠此 guard 強制。
 - **部署組態**：`TURN_SHARED_SECRET`（與 `open-4wd-turn` 部署同值）＋`TURN_URLS`（逗號分隔、逐項 trim、僅接受 `turn:`／`turns:` 前綴項）；TTL＝ `network.md` 的 `TURN_TOKEN_TTL_SEC: 300`。
 - **client 呼叫面**：已接線。client 從 `wss:` endpoint 推導同 origin
-  `https://<host>/turn-token`，以身分私鑰造 proof；404 視為未提供。200 回應先依
+  `https://<host>/turn-token`，以身分私鑰造 proof，請求不帶 credentials；404 視為未提供。200 回應先依
   `Content-Length` 與串流逐 chunk 累計強制 `TURN_TOKEN_RESPONSE_MAX_BYTES: 32 × 1024`
   byte 上限，超限立即 cancel；有界完整 body 才以 strict UTF-8 解碼、JSON parse，並驗證 URL／
   欄位長度／TTL 上限。credential 僅留 session 記憶體，不寫 settings、IndexedDB 或 log；

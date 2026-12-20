@@ -53,12 +53,14 @@ open-4wd-signaling/
 │   ├── state.ts                   # RoomState 型別與初始值
 │   ├── rate-limit.ts              # 純函式固定窗計數（計數器儲存由適配器提供）
 │   ├── turn-token.ts              # TURN 短期憑證組造（signaling-service.md §6.1）
+│   ├── presence.ts                # POST /presence 請求解析與名冊判定（signaling-service.md §3.2）
+│   ├── cors.ts                    # /presence 與 /turn-token 的 CORS 路徑與標頭（signaling-service.md §3.3）
 │   └── constants.ts               # 伺服器常數（單一權威=程式參數/network.md §9 伺服器段）
 ├── adapters/node/                 # 薄傳輸適配器：ws server＋HTTP 路由＋ping 排程＋限流儲存
-│   ├── server.ts                  # /ws?room= 升級、POST /turn-token、其餘 404
+│   ├── server.ts                  # /ws?room= 升級、POST /presence、POST /turn-token（兩者含 OPTIONS 預檢與 CORS 標頭）、其餘 404
 │   └── config.ts                  # 環境變數讀取（§3）
 ├── adapters/worker/               # Cloudflare Worker＋SQLite-backed Durable Objects
-│   ├── worker.ts                  # public router；只信 CF-Connecting-IP
+│   ├── worker.ts                  # public router；只信 CF-Connecting-IP；/presence 與 /turn-token 含 OPTIONS 預檢與 CORS 標頭
 │   ├── room-object.ts             # per-scope WebSocket hibernation／成員與 nonce
 │   ├── admission-object.ts        # opaque bucket fixed-window admission
 │   └── token-object.ts            # TURN token proof／replay／rate limit
@@ -87,6 +89,7 @@ Cloudflare 營運值（account、route、custom domain、API Token、`INTERNAL_H
 | `TRUST_PROXY`        | `false`  | 是否採信反向代理的 client IP 標頭。**預設關閉**——無條件採信＝任何人可偽造標頭繞過限流；僅在代理確定會覆寫該標頭時設 `true`                                              | 視部署拓撲                                   |
 | `RATE_LIMIT_PER_MIN` | 60       | 每 IP 每分鐘連線上限，逾額 429（[程式架構/signaling-service.md §5](../程式架構/signaling-service.md)）                                                                  | 可調                                         |
 | `PEER_TIMEOUT_MS`    | 90000    | 成員存活逾時（**唯一時窗旋鈕**；ping 間隔自動派生＝本值 1/3）。只有 Node adapter 讀此變數；Cloudflare Worker adapter 固定使用內建值 90000                               | 可調                                         |
+| `PRESENCE_RATE_LIMIT_PER_MIN` | 30 | 每 IP 每分鐘 `POST /presence` 次數上限，逾額 429；與 `RATE_LIMIT_PER_MIN` 分開計數（[程式架構/signaling-service.md §3.2](../程式架構/signaling-service.md#32-在線查詢-post-presence)）。Node 與 Cloudflare Worker adapter 都讀此變數 | 可調 |
 | `TURN_SHARED_SECRET` | （未設） | TURN token 簽發密鑰——**跨 repo 耦合：與 `open-4wd-turn` 部署變數同值**；輪換須兩邊同步。與 `TURN_URLS` 皆備才掛 `POST /turn-token`，任一缺席（含空值）＝端點不掛（404） | 必改（與自架 turn 配對；無自架 turn 則不設） |
 | `TURN_URLS`          | （未設） | 簽發 token 時原樣下發的 TURN URL 清單（逗號分隔、僅接受 `turn:`／`turns:` 前綴）                                                                                        | 同上                                         |
 
@@ -112,6 +115,8 @@ Cloudflare 營運值（account、route、custom domain、API Token、`INTERNAL_H
 - **注意**：signaling 只有在營運者為同一部署明示配對 TURN，且同時提供
   `TURN_SHARED_SECRET`＋`TURN_URLS` 時才掛 `/turn-token`；否則端點回 404，client 只使用玩家
   手動設定、其他已選 provider 或 session invite 明示的 ICE，不連未選後備服務。
+- **瀏覽器跨來源**：`/presence` 與 `/turn-token` 的 `OPTIONS` 預檢回 204（不計入限流），這兩個路徑的
+  所有回應都帶 `Access-Control-Allow-Origin: *`、不帶 credentials 許可；反向代理不需另加 CORS 設定（[程式架構/signaling-service.md §3.3](../程式架構/signaling-service.md#33-瀏覽器跨來源呼叫cors)）。
 
 ## 6. 維運 Runbook
 

@@ -380,7 +380,13 @@ Prometheus labels 只使用低基數枚舉（例如 `transport=bitswap|relay|gat
 每次 scrape 以 pull-time collector 讀 Kubo `RepoSize`／`StorageMax` 與 quota snapshot，輸出
 `open4wd_pinning_repo_size_bytes`、`open4wd_pinning_storage_max_bytes`、
 `open4wd_pinning_quota_global_used_bytes`、`open4wd_pinning_quota_global_limit_bytes` 四個無 labels
-gauge；Kubo 不可讀時 `/metrics` 回 503，不輸出可能過時的容量值。
+gauge；Kubo 不可讀時 `/metrics` 回 503，不輸出可能過時的容量值。配額帳每結束一次重建（[§6](#6-配額與-rate-limit)
+的三個時機）累加 counter `open4wd_pinning_quota_rebuilds_total{outcome}` 一次，`outcome` 為
+`success`、`cluster_list`（Cluster pin 列表列不出來）、`dag_absent`（某筆 pin 的 DAG 有塊不在本機
+Kubo）、`dag_invalid`（內容不合格）、`dag_unreadable`（Kubo 暫時讀不到）、`quota_rejected`（配額帳
+拒絕量得的結果：區塊量測不合格或同一個區塊量得兩種大小）或 `superseded`（被另一次重建取代），同時
+把 gauge `open4wd_pinning_quota_accounting_available` 設為這一次是否完成（完成為 1、其餘為 0；行程
+啟動時為 0）；量不出來的那一筆 pin 的根 CID 只出現在服務記錄的錯誤訊息，不進 labels。
 至少量測：
 
 - Bitswap 供應／取得 bytes、request、timeout 與來源角色；
@@ -393,7 +399,9 @@ gauge；Kubo 不可讀時 `/metrics` 回 503，不輸出可能過時的容量值
 抓取。Grafana 私有入口、Access／MFA 與 Alertmanager 通知通道均由營運者自行選擇；公版不
 指定維護者域名、私人通道、Email 或外部 uptime 供應商。告警需同時
 設定持續時間與最低樣本數，避免低流量時以單一錯誤觸發。Kubo repo／StorageMax 與 global
-quota／limit 各有一條 `> 80%` 告警，均要求 10 分鐘內至少三次 scrape 且持續 10 分鐘；宿主
+quota／limit 各有一條 `> 80%` 告警，均要求 10 分鐘內至少三次 scrape 且持續 10 分鐘；配額帳
+另有一條 critical 告警：可用 gauge 為 0、10 分鐘內至少三次 scrape 且持續 10 分鐘，不依賴重建的
+頻率；宿主
 filesystem 仍由 node exporter 等部署層資料源負責。公版部署範例見
 [open-4wd-pinning §6](../部署資訊/open-4wd-pinning.md)。
 

@@ -79,6 +79,8 @@ interface QuickMatchRoomAdvertisement {
 2. 現有 participant 較多；
 3. `RoomId` 字典序較小。
 
+依上列順序排好的候選再依房主在線狀態穩定排序：確定在線 → 不確定 → 確定不在線，同一類維持上列順序。在線狀態由同時向每個設定的 signaling 送出的 `POST /presence` 批次查詢取得，各伺服器的回答依 [signaling-service.md §3.2](signaling-service.md#32-在線查詢-post-presence) 的規則合併（任一回答在線＝確定在線；全部回答且都不在線＝確定不在線；其餘＝不確定）：每次選房取有房主資訊、且沒有目前公告房主查詢結果的候選中排序最前的 `PRESENCE_QUERY_MAX_ROOMS`（16）間一起查詢，同一房號與房主的結果在同一次快速配對中沿用 `PRESENCE_QUERY_REFRESH_MS`（5,000 ms），房號的公告房主不同時重新查詢。某個伺服器查詢失敗、逾時（所有伺服器共用同一個 `PRESENCE_QUERY_TIMEOUT_MS`，1,500 ms 期限）、被限流或回傳筆數不符時，該伺服器視為沒有回答；未設定 signaling 時該批候選為不確定；沒有房主資訊的候選也為不確定。查詢進行中不開始另一次選房，查詢結果不阻擋配對（[network.md §9](../程式參數/network.md#9-networksignaling連線握手)）。
+
 選中後呼叫一般 `joinRoom(roomId, { role: 'participant' })`。若公告已過期、最後一席被搶走或 admission 失敗，回到 discovery 輪詢並持續到 `QUICK_MATCH_TIMEOUT_MS`（120000 ms）；逾時提示，**不得自動建房**。取消或 dispose 必須停止輪詢；若取消與成功 admission 競速，已加入者立即離房，不留下 presence 或 reservation（[D-20260802-08](../decisions/D-20260802-08-Quick-Match加入既有公開房.md)）。
 
 配對窗口設計見 [賽內機制.md §1.2](../賽內機制.md)；新手保護見 [信譽系統.md §4.1](../信譽系統.md)。

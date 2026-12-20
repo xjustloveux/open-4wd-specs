@@ -15862,6 +15862,10 @@
     },
     {
       "from": "程式架構/matchmaking.md",
+      "to": "程式參數/network.md"
+    },
+    {
+      "from": "程式架構/matchmaking.md",
       "to": "程式架構/chat-system.md"
     },
     {
@@ -15903,6 +15907,10 @@
     {
       "from": "程式架構/matchmaking.md",
       "to": "程式架構/room-runtime.md"
+    },
+    {
+      "from": "程式架構/matchmaking.md",
+      "to": "程式架構/signaling-service.md"
     },
     {
       "from": "程式架構/matchmaking.md",

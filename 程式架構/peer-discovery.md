@@ -269,11 +269,19 @@ interface RoomDiscovery {
 ```
 
 `RoomDiscoveryImpl` 以 `Map<RoomId, RoomAnnouncement>` 維護房間表：`room-announce` 寫入、
-`room-close` 刪除；每 30s 掃 `ttl` 過期清理，房主與 joiner 以絕對
-`nextRefreshAt` 每 30s 重新公告。lease TTL 為 120s：涵蓋背景分頁進入一分鐘級 timer
+`room-close` 刪除；每 30s 掃 `ttl` 過期清理。房主公告與 joiner 租約由週期計時器每 30s
+（`ROOM_REANNOUNCE_INTERVAL_MS`）重新發布，計時器每次觸發都發布一則。lease TTL 為 120s：涵蓋背景分頁進入一分鐘級 timer
 throttling 後的一次漏拍與網路延遲；接收端自報 `ttl` 的生效上限 `ROOM_TTL_MAX_MS` 等於 lease TTL。
-頁面回到 visible 時不等下一個 timer，立即補一張最新 snapshot；延遲 callback 只補一次、不追趕
-burst。明示 close 仍立即發布 `room-close`／`room-presence-left` 並解除 visibility 訂閱。
+頁面回到 visible 時不等下一個 timer，立即補一張最新 snapshot；距上一次刷新未滿 30s 時這次回前景不發布。成員在頁面離開時
+發布離開訊息後，到下一次刷新之前的回前景不受這 30s 限制，立即重新發布租約。刷新的發布失敗時，由之後的刷新重新發布。明示 close
+解除計時器與 visibility 訂閱，等進行中的刷新結束後發布 `room-close`／`room-presence-left`；刷新的發布失敗時，這則訊息照常發布。
+
+發現表收到公告與成員租約時依時戳取捨：
+
+- **公告**：時戳早於表內同一房主同一世代的公告時忽略；時戳相同或較晚時，後到的取代表內那份。
+- **成員租約**：時戳早於表內同一成員寫給同一房主世代（目前項目或墓碑）的租約時忽略；時戳相同或較晚時，後到的取代表內那份。
+- **加入事件**：租約寫給目前項目、而該成員在表內沒有未到期的租約時，視為新加入並發出加入事件；表內那份已到期但還沒被
+  到期清理移除時同樣視為新加入。未到期的租約換了入房嘗試識別（`admissionAttempt`）時也發出加入事件。
 
 房間關閉後的保留紀錄記下該房主在該世代時戳最大的一則簽章關房；`hostClose(roomId, host, epoch)`
 在保留期內且房主與世代相符時回傳這則關房。`hostRecords(roomId, host, epoch, members)` 回傳
