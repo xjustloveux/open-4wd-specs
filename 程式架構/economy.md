@@ -83,13 +83,14 @@ function applyEvent(
       )
         return state; // 治理下限／builtin／黑名單／未知 CID／自己作品共用政策
       if ((e.balances.get(event.payer) ?? 0n) < event.amount) return state; // 共識側餘額守門——無限負餘額＝免費刷贊助統計（經濟系統 §10.1）
-      const record = state.ugc.ugcRecords.get(event.targetCid)!;
-      const ugcRecords = new Map(state.ugc.ugcRecords);
-      ugcRecords.set(event.targetCid, {
-        ...record,
-        sponsoredTotalMinor: record.sponsoredTotalMinor + event.amount,
-        sponsorEventCount: record.sponsorEventCount + 1,
-        lastSponsoredAt: Math.max(record.lastSponsoredAt, event.timestamp),
+      // 贊助累計以血緣節點為鍵：同一作品線的各版本共用一筆
+      const node = resolveLineageNode(event.targetCid, state.assetVersion);
+      const previous = state.ugc.ugcSponsorStats.get(node);
+      const ugcSponsorStats = new Map(state.ugc.ugcSponsorStats);
+      ugcSponsorStats.set(node, {
+        sponsoredTotalMinor: (previous?.sponsoredTotalMinor ?? 0n) + event.amount,
+        sponsorEventCount: (previous?.sponsorEventCount ?? 0) + 1,
+        lastSponsoredAt: Math.max(previous?.lastSponsoredAt ?? 0, event.timestamp),
       });
       return {
         ...state,
@@ -99,7 +100,7 @@ function applyEvent(
           balances: subBalance(e.balances, event.payer, event.amount),
           totalBurned: e.totalBurned + event.amount,
         },
-        ugc: { ...state.ugc, ugcRecords },
+        ugc: { ...state.ugc, ugcSponsorStats },
       };
     }
 
@@ -377,7 +378,7 @@ async function processSponsor(
 
 ## 6. Derived state 輔助函數
 
-**〔ECON-R-050〕** `addBalance` / `subBalance`（ReadonlyMap 不可變更新）、`appendRecentMatchCombo`（24h 視窗過濾）、`appendRecentPrizedMatches` / `countPrizedMatches24h`（per-player 有獎場數窗，經濟系統 §6.1b）、`recordUgcUsage`（totalUses/uniqueUsers/lastUsedAt；只在場級 `mintEligible` 成立時記錄，且只記該事件位置前態已有上傳紀錄的 CID——見 [ledger-settlement.md](ledger-settlement.md) LEDGER-R-053，[§2](#2-applyevent經濟相關-case)；以血緣節點為鍵，每個血緣節點每場對每位完賽者記一次，相似度審查中的版本不計、同節點其他版本照計）、`recordRoyaltyMint`（只在實際鑄出時更新 `lastRoyaltyAtByPlayer` 去重錨；錨記在 `sourceCid` 所屬的血緣節點）、`accumulateRoyaltyMinted`、`incrementSlot`（未出現 vehicle = 1）、`incrementUploadCount`。有效 `ugc-sponsor-burn` 必須把金額、事件數與單調時間直接累加到 target `UgcRecord`；不可保存逐贊助者集合，也不可在 fold 時以 top-N 裁掉榜外作品。實作見 `src/economy/`（純函數、immutable）。
+**〔ECON-R-050〕** `addBalance` / `subBalance`（ReadonlyMap 不可變更新）、`appendRecentMatchCombo`（24h 視窗過濾）、`appendRecentPrizedMatches` / `countPrizedMatches24h`（per-player 有獎場數窗，經濟系統 §6.1b）、`recordUgcUsage`（totalUses/uniqueUsers/lastUsedAt；只在場級 `mintEligible` 成立時記錄，且只記該事件位置前態已有上傳紀錄的 CID——見 [ledger-settlement.md](ledger-settlement.md) LEDGER-R-053，[§2](#2-applyevent經濟相關-case)；以血緣節點為鍵，每個血緣節點每場對每位完賽者記一次，相似度審查中的版本不計、同節點其他版本照計）、`recordRoyaltyMint`（只在實際鑄出時更新 `lastRoyaltyAtByPlayer` 去重錨；錨記在 `sourceCid` 所屬的血緣節點）、`accumulateRoyaltyMinted`、`incrementSlot`（未出現 vehicle = 1）、`incrementUploadCount`。有效 `ugc-sponsor-burn` 必須把金額、事件數與單調時間累加到 `ugc.ugcSponsorStats` 中 target 所屬血緣節點的紀錄（同一作品線的各版本共用一筆；`UgcRecord` 不帶贊助欄位，升版建立新紀錄時沒有贊助欄位可複製）；不可保存逐贊助者集合，也不可在 fold 時以 top-N 裁掉榜外作品。實作見 `src/economy/`（純函數、immutable）。
 
 **〔ECON-R-053〕** 月流水與創作者收益是 fold 時同步維護的衍生讀模型，不得在 provider 掃描 raw log 重建：`monthlyFlowsByMonth: Map<YYYY-MM, Map<PeerId, { mintedMinor, burnedMinor }>>` 以事件 UTC 月份累加**實際被 reducer 接受**的 match prize、royalty、upload、slot purchase、maintenance 與 sponsor 流量，只保留當月含往前 11 個月；`lifetimeRoyaltyMintedByPeer` 只累加實際鑄出的 royalty，永久保留。被拒絕／no-op 的事件兩者都不可改變。月流水在 append 與 checkpoint 以同一 protocol 常數裁剪，lifetime 不 GC；兩欄都納入 canonical bigint codec 與 checkpoint，缺欄 fail-closed，開發期不讀舊 checkpoint fallback。
 
@@ -385,7 +386,7 @@ async function processSponsor(
 
 ## 7. 查詢面與 UI
 
-- **頁面資料入口 ＝`pages/contracts` 的 `EconomyData` 契約**（餘額 ／ 流水等投影；頁面不直呼本模組）。`monthlyFlows(peer)` 直讀 `monthlyFlowsByMonth`並依月份升序回傳；創作者 `totalEarnedX100` 直讀 `lifetimeRoyaltyMintedByPeer`。兩者都不得掃 raw log 的事件或以 log heads memo 重算。作品贊助榜由 economy query 即時掃 `ugc.ugcRecords`，依 `sponsoredTotalMinor` 降序、CID 字典序平手裁決後才套 caller 的 top-N；榜是作品能見度／支持度訊號，不是作者收入。贊助者／人物榜與 `EconomyData.sponsorBoard()` 不存在。
+- **頁面資料入口 ＝`pages/contracts` 的 `EconomyData` 契約**（餘額 ／ 流水等投影；頁面不直呼本模組）。`monthlyFlows(peer)` 直讀 `monthlyFlowsByMonth`並依月份升序回傳；創作者 `totalEarnedX100` 直讀 `lifetimeRoyaltyMintedByPeer`。兩者都不得掃 raw log 的事件或以 log heads memo 重算。作品贊助榜由 economy query 即時掃 `ugc.ugcSponsorStats`，每條作品線一筆、顯示該作品線最新版本的 CID（沿版本後繼邊走到底），依 `sponsoredTotalMinor` 降序、顯示的 CID 字典序平手裁決後才套 caller 的 top-N；以作品線上任一版本的 CID 查名次得到同一筆；榜是作品能見度／支持度訊號，不是作者收入。贊助者／人物榜與 `EconomyData.sponsorBoard()` 不存在。
 - **貨幣格式化 ＝i18n `formatMoney(minor, lang)`**（minor units → 帶千分位 ＋ 兩位小數；UI 除以 100，[i18n.md](i18n.md)）。
 - `ratingX100`（0–500 整數）由 `ugc-rating` 模組的 `ratingApiFor(derived)` 提供（`RatingApi` 形；結算與退役判定讀同一查詢，經深路徑匯入 `ugc-rating/appliers`，不經 barrel）；`high-rated-ugc +20` 信譽由 ugc-rating 自己觸發、非 economy 責任。
 

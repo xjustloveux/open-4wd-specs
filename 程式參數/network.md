@@ -44,6 +44,8 @@ slug: null
 | `ROOM_STATE_BROADCAST_REFILL_PER_SECOND`             | 2          | host 房間狀態一般送出 bucket 的持續補充率 |
 | `ROOM_STATE_PHASE_TRANSITION_BURST`                  | 2          | 準備階段（收集、驗證、倒數）改變的房間狀態立即送出的 bucket 容量；排定中的延後送出併入該則，用完時改用一般 bucket |
 | `ROOM_STATE_PHASE_TRANSITION_REFILL_PER_SECOND`      | 2          | 準備階段改變的房間狀態立即送出 bucket 的持續補充率 |
+| `ROOM_REJOIN_BURST`                                  | 4          | host 對不計入入房嘗試上限的身分以參賽者重新入房的逐身分受理 bucket 容量；等於成員端任一秒內至多建立的受話房間連線數，超過時排隊、補足一則時處理，每個身分至多排一則 |
+| `ROOM_REJOIN_REFILL_PER_SECOND`                      | 4          | 重新入房受理 bucket 的持續補充率；等於 1000 / `ROOM_LINK_OFFER_MIN_INTERVAL_MS` |
 | `SPECTATOR_MAX_PENDING_OPENS`                        | 8          | host 同時未完成 spectator channel open 的上限                                                                                                |
 | `CONTROL_INGRESS_TOKEN_BUCKET_MESSAGES`              | 32         | 每個真實 remote peer 的 control 訊息 burst 容量                                                                                              |
 | `CONTROL_INGRESS_MESSAGE_REFILL_PER_SECOND`          | 16         | control 持續訊息補充率；與 race channel 的 catch-up bucket 分離                                                                              |
@@ -59,8 +61,8 @@ slug: null
 | `ROOM_INGRESS_BYTE_REFILL_PER_SECOND`                | 262_144    | room-control raw byte 持續補充率                                                                                                             |
 | `ROOM_EXPENSIVE_TOKEN_BUCKET_MESSAGES`               | 11         | 入房 OPAQUE／join、發現表紀錄、房間狀態、Ready 聲明等高成本 wire 的獨立 burst 容量；成員自 host 收入房至多 5 則（OPAQUE 3、入房結果、發現表紀錄）、房間狀態一般送出 3、準備階段轉換送出 2、關閉時 1，合計 11 |
 | `ROOM_EXPENSIVE_MESSAGE_REFILL_PER_SECOND`           | 4          | 高成本 room wire 的持續補充率；不小於房間狀態一般送出與階段轉換送出的每秒補充合計（2 + 2） |
-| `ROOM_START_FLOW_TOKEN_BUCKET_MESSAGES`               | 8          | Ready 集合確認、起跑位承諾與揭露、鎖定包、起跑位協議取消與開賽等開賽流程 room wire 的獨立 burst 容量；一次開賽嘗試成員收至多 5 則、房主自每位成員收 3 則 |
-| `ROOM_START_FLOW_MESSAGE_REFILL_PER_SECOND`           | 4          | 開賽流程 room wire 的持續補充率 |
+| `ROOM_START_FLOW_TOKEN_BUCKET_MESSAGES`               | 8          | Ready 集合確認、起跑位承諾與揭露、鎖定包、起跑位協議取消與開賽等開賽流程 room wire 的獨立 burst 容量；一次開賽嘗試成員收至多 5 則、房主自每位成員收 3 則；host 送出開賽流程 wire 使用同容量的送出 bucket，不足時排隊、補足時依序送出 |
+| `ROOM_START_FLOW_MESSAGE_REFILL_PER_SECOND`           | 4          | 開賽流程 room wire 的持續補充率；host 開賽流程送出 bucket 使用同一值 |
 | `ROOM_CHAT_TOKEN_BUCKET_MESSAGES`                    | 20         | 聊天 room wire 的獨立 burst 容量；不小於 host 全房聊天中繼容量 `ROOM_CHAT_MESSAGE_CAPACITY` |
 | `ROOM_CHAT_MESSAGE_REFILL_PER_SECOND`                | 20         | 聊天 room wire 的持續補充率；不小於 host 全房聊天中繼每秒補充量 |
 | `ROOM_INGRESS_CONSECUTIVE_DROP_CLOSE_THRESHOLD`      | 16         | oversized、畸形或 quota overflow 連續達此數即關閉 link；成功分派會清除此連續計數；聊天 quota 不足的 drop 計入 `ingressStats`，連續計數維持原值                                                             |

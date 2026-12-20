@@ -489,6 +489,7 @@ export interface LedgerRecoveryStatus {
   phase: "idle" | "ingest-recovery" | "checkpoint-scan-retry";
   attempts: number; // 該階段已失敗並排定下一次重試的重建（啟動掃描為掃描）次數；第一次立即 recovery 的失敗也計入
   lastError: string | null; // 錯誤名稱與訊息的截短摘要，不含事件內容
+  localStorageFailure?: string; // 最近的錯誤帶本機內容儲存故障摘要時的摘要本身（固定代碼、錯誤名稱與字串 code，不截短）；其餘情形沒有這個欄位
   pendingAnnouncement?: LedgerPendingAnnouncementStatus; // 有定稿公告待送出時才存在；與 phase 互不遮蓋（ledger.md §11）
   resyncRequired?: string; // 目前的失敗要清空本機帳本資料後重新同步才能恢復時的固定代碼（ledger-checkpoint.md 〔LEDGER-R-117〕）
   sync?: LedgerSyncStatus; // 相對於對等節點的同步狀態；組裝層沒有提供時沒有這個欄位；與 phase 互不遮蓋
@@ -833,6 +834,8 @@ interface AppRuntimeSnapshot {
 interface AppLedgerStatus {
   phase: 'connecting' | 'recovering' | 'ready'; // 連線中（尚未開庫）／已開庫、業務狀態還讀不到／可讀
   resyncRequired: string | null; // 執行中出現要清空才能恢復的失敗時的固定代碼
+  lastErrorKind?: string; // 帳本自動復原最近一次錯誤的名稱（LedgerRecoveryStatus.lastError 開頭、符合識別字形狀時才帶，不含錯誤訊息）；沒有時沒有這個欄位
+  localStorageFailure?: string; // 最近錯誤的本機內容儲存故障摘要（LedgerRecoveryStatus.localStorageFailure）；沒有時沒有這個欄位
   sync: AppLedgerSyncStatus | null; // 沒有設定以簽章鏈啟動時為 null
 }
 

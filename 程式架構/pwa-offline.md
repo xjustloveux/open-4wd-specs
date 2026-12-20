@@ -76,7 +76,7 @@ dispose）時中止這次組裝：依序關閉帳本、傳輸棧與節點，之�
 每 2 秒讀一次帳本的 `getRecoveryStatus`，內容沒變時 signal 不更新，世代結束時停止。`phase` 為
 `connecting`（尚未開庫）、`recovering`（已開庫、業務狀態還讀不到，或執行中進入 ingest recovery）、
 `ready`；`resyncRequired` 與 `sync` 由復原狀態導出（[ledger.md §11](ledger.md#11-ledgerapi)），
-帳本沒有 `sync` 時為 null。執行中出現 `resyncRequired` 只反映在帳本狀態，phase、能力旗標與
+帳本沒有 `sync` 時為 null；`lastErrorKind` 取復原狀態 `lastError` 開頭的錯誤名稱（符合識別字形狀時才帶，不含錯誤訊息），`localStorageFailure` 原樣帶出復原狀態的同名欄位，沒有時各自沒有這個欄位。執行中出現 `resyncRequired` 只反映在帳本狀態，phase、能力旗標與
 revision 都不變。
 
 `AppRuntime.ledgerRebase` 是落後時重新啟動到其他節點最新一代的處置（〔LEDGER-R-118〕）。每次讀取
@@ -285,7 +285,7 @@ class OnlineStatusService {
 
 ## 4. 離線狀態 UI
 
-- **`OfflineBannerComponent`**：離線 ＝「離線模式 / 僅本地功能可用」常駐橫幅；恢復連線 ＝「連線已恢復」短暫提示後收（常駐 live region 容器內切換內容——SR 對動態插入節點播報不穩）。同一個橫幅也顯示帳本的啟動與同步狀態：由 snapshot、`ledgerStatus` 與 `ledgerRebase` 以純函式 `bannerStateOf` 導出，多個狀態同時成立時依固定優先順序取一個（高到低）：`locked` 不顯示 → 清空進度或重新啟動中（蓋過關閉世代時短暫出現的本機模式與重試鍵）→ `local-ready` 的失敗原因（`ledger-needs-resync` 附前往設定頁維護分類的連結；`ledger-held-elsewhere` 附「在這裡使用」、不提供重試；找不到來源、需要更新遊戲、來源無法驗證各有原因；`failureDetail.retryable` 為 false 時不提供重試，直接呼叫重試也不重新連線）→ `launching`／`reconnecting` 的帳本連線中與恢復中 → `online-ready` 依序為執行中需要重新同步（附連結）、與節點的連線中斷而正在重新連線（`networkInterrupted`，說明已建立的房間與比賽連線照常運作）、恢復中、更新提示（落後原因、筆數或無法確認、立即更新與稍後；`blocked` 時停用立即更新並說明）、來源互斥、剛恢復完整連線、落後（正在追上或原因；選過稍後而仍建議更新時附立即更新鍵）、資料可能過時、同步中。來源互斥、落後（正在追上或原因）、過時與同步中是低調的標示樣式；選過稍後而附立即更新鍵的落後用警示樣式，從這個立即更新鍵開啟的確認框一律顯示筆數無法確認，不重新讀取筆數；單一來源與部分來源無法核對只放在可展開的詳細說明裡，不單獨成為橫幅。顯示原則見 [ui-frontend.md §6.1](ui-frontend.md#61-帳本同步狀態的顯示)。
+- **`OfflineBannerComponent`**：離線 ＝「離線模式 / 僅本地功能可用」常駐橫幅；恢復連線 ＝「連線已恢復」短暫提示後收（常駐 live region 容器內切換內容——SR 對動態插入節點播報不穩）。同一個橫幅也顯示帳本的啟動與同步狀態：由 snapshot、`ledgerStatus` 與 `ledgerRebase` 以純函式 `bannerStateOf` 導出，多個狀態同時成立時依固定優先順序取一個（高到低）：`locked` 不顯示 → 清空進度或重新啟動中（蓋過關閉世代時短暫出現的本機模式與重試鍵）→ `local-ready` 的失敗原因（`ledger-needs-resync` 附前往設定頁維護分類的連結；`ledger-held-elsewhere` 附「在這裡使用」、不提供重試；找不到來源、需要更新遊戲、來源無法驗證各有原因；`failureDetail.retryable` 為 false 時不提供重試，直接呼叫重試也不重新連線）→ `launching`／`reconnecting` 的帳本連線中與恢復中 → `online-ready` 依序為執行中需要重新同步（附連結）、與節點的連線中斷而正在重新連線（`networkInterrupted`，說明已建立的房間與比賽連線照常運作）、恢復中、更新提示（落後原因、筆數或無法確認、立即更新與稍後；`blocked` 時停用立即更新並說明）、來源互斥、剛恢復完整連線、落後（正在追上或原因；選過稍後而仍建議更新時附立即更新鍵）、資料可能過時、同步中。來源互斥、落後（正在追上或原因）、過時與同步中是低調的標示樣式；選過稍後而附立即更新鍵的落後用警示樣式，從這個立即更新鍵開啟的確認框一律顯示筆數無法確認，不重新讀取筆數；單一來源與部分來源無法核對只放在可展開的詳細說明裡，不單獨成為橫幅；恢復中而 `ledgerStatus` 帶 `lastErrorKind` 或 `localStorageFailure` 時，詳細說明分別列出最近錯誤的種類與本機區塊儲存的故障代碼，不顯示錯誤訊息。顯示原則見 [ui-frontend.md §6.1](ui-frontend.md#61-帳本同步狀態的顯示)。
 - **`RequireOnlineDirective`（`[o4RequireOnline]`）**：離線時加 `.offline-disabled` 灰化 ＋`aria-disabled`＋**capture 相位**攔截 click（掛在元件宿主上也擋得住內層 button 發射）＋toast「離線無法使用此功能」。套在需連線的操作（配對三鈕、UGC 評分、上鏈等）。
 
 ## 5. IndexedDB（原生 `indexedDB.open`）
