@@ -94,7 +94,7 @@ interface MatchPrizeShare {
 } // rank = 完賽者排名（總名次序、forfeit 不佔位）
 interface RoyaltyShare {
   recipient: PeerId;
-  triggerPlayer: PeerId; // 實際觸發本筆分潤的完賽者；fold 依此更新 (sourceCid, player) 去重錨
+  triggerPlayer: PeerId; // 實際觸發本筆分潤的完賽者；fold 依此更新（sourceCid 所屬血緣節點, player）去重錨
   amount: bigint;
   sourceCid: CID;
   forkLineageDepth: 0 | 1 | 2;
@@ -148,6 +148,7 @@ function collectAllUgcUsedInMatch(
 - 這個條件在收集階段執行，早於呼叫端各自的過濾：創作回饋金結算之後再濾黑名單、退役與 `similarity-pending`，使用量記錄之後再濾 `similarity-pending`。這些過濾都是對單一 CID 判定去留、不新增 CID，所以新條件排在最前不改變它們對已有紀錄的 CID 的判定，只是先排除沒有上傳紀錄的 CID。資產升版產生的新版 CID 由升版事件建立紀錄，視同已有上傳紀錄。
 - 宣告的資產種類與配裝格位是否相符不在此比對：種類是上傳者自報，比對不能提高偽造成本（同上決策）。
 - **Set 去重 → 同一軌 / 同一台車跨多回合重複用，royalty 只算一次（per-match 去重）**；match 含越多回合 → 自然用到越多**不同** UGC → royalty 累加。
+- **同一血緣節點的多個版本 → 每個血緣節點每場計一次**：economy 在各自的過濾之後以 `lineageNodeRepresentatives` 依血緣節點分組（[資料系統.md §4.1](../資料系統.md)），代表 CID 取通過過濾的版本中字典序最小者；創作回饋金結算以代表 CID 為 `sourceCid`，使用量逐血緣節點每場對每位完賽者記一次（[經濟系統.md §8.2](../經濟系統.md)）。reputation 的使用里程碑以血緣節點記錄已發放數，同一節點的多個版本不重複發放。
 - 純函數，結果只由傳入的事件與 `ugcRecords` 決定。呼叫端都在 fold 內（共識判定）：economy 的創作回饋金結算與使用量記錄、reputation 的使用里程碑。三者處理同一個 `MatchResultEvent` 時讀到的都是該事件位置前態的上傳紀錄（套用比賽結果事件不改動上傳紀錄），所以取得同一個集合。
 - moderation 與 ugc-rating 的 fold 不呼叫本函式：黑名單由 economy 結算對本函式的結果再過濾（[moderation.md §6](moderation.md)）；評分資格只讀使用量的 `uniqueUsers`（[ugc-rating.md §4](ugc-rating.md)），因使用量只為已有上傳紀錄的 CID 累計而受同一條件約束。
 - loadout 欄位用 `chip`。

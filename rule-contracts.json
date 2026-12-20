@@ -1886,6 +1886,34 @@
       "requiredLayers": ["fold"],
       "implementationRepos": ["open-4wd"],
       "testContracts": { "fold": "ugc-r-006-fold" }
+    },
+    {
+      "id": "UGC-R-007",
+      "kind": "invariant",
+      "requiredLayers": ["service"],
+      "implementationRepos": ["open-4wd-pinning"],
+      "testContracts": { "service": "ugc-r-007-service" }
+    },
+    {
+      "id": "UGC-R-008",
+      "kind": "reject",
+      "requiredLayers": ["service"],
+      "implementationRepos": ["open-4wd-pinning"],
+      "testContracts": { "service": "ugc-r-008-service" }
+    },
+    {
+      "id": "UGC-R-009",
+      "kind": "derive",
+      "requiredLayers": ["service"],
+      "implementationRepos": ["open-4wd-pinning"],
+      "testContracts": { "service": "ugc-r-009-service" }
+    },
+    {
+      "id": "VERSION-R-001",
+      "kind": "reject",
+      "requiredLayers": ["service"],
+      "implementationRepos": ["open-4wd-pinning"],
+      "testContracts": { "service": "version-r-001-service" }
     }
   ]
 }

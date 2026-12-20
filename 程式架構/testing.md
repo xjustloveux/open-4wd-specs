@@ -285,7 +285,7 @@ scripts/import-boundaries.test.mjs             # repository contract tests
 
 ### 5.1 `e2e/` 分組與執行 profile
 
-`e2e/*.spec.ts` 依證據種類分組，而不是另建一套產品模組樹：app shell／頁面／responsive／accessibility 屬一般跨瀏覽器 UI；`editor-*` 與 `ugc-journey` 屬 Editor／UGC；`full-race-flow`、`race-config` 與 `determinism` 屬賽事行為；`builtin-canonical-*` 與 `builtin-local-*` 驗證 repository 內 shipped canonical GLB；`builtin-authoring`、`editor-real-part-import`、`full-real-local-race` 驗證 specs sibling 或其 immutable Release 的 authoring source：前者讀公版 `builtin:` 來源，後兩者讀 `e2e:` 匯入素材（`release-input/e2e/`，以公版程序化原件推導的高面數、未標記外部模型）。共用載入、session 與證據 helper 放在 `e2e/helpers/` 或同層具名 helper，不以無測試內容的根層 `test/` 目錄表示覆蓋。
+`e2e/*.spec.ts` 依證據種類分組，而不是另建一套產品模組樹：app shell／頁面／responsive／accessibility 屬一般跨瀏覽器 UI；`editor-*` 與 `ugc-journey` 屬 Editor／UGC；`full-race-flow`、`race-config` 與 `determinism` 屬賽事行為；`builtin-canonical-*` 與 `builtin-local-*` 驗證 repository 內 shipped canonical GLB；`builtin-weapon-race` 驗證正式武器零件的賽中行為；`ledger-signer-online-ready` 驗證全新資料以動態創世開庫後加入本機治理簽署工具；`builtin-authoring`、`editor-real-part-import`、`full-real-local-race` 驗證 specs sibling 或其 immutable Release 的 authoring source：前者讀公版 `builtin:` 來源，後兩者讀 `e2e:` 匯入素材（`release-input/e2e/`，以公版程序化原件推導的高面數、未標記外部模型）。共用載入、session 與證據 helper 放在 `e2e/helpers/` 或同層具名 helper，不以無測試內容的根層 `test/` 目錄表示覆蓋。
 
 一般 config 排除所有由 catalog 專屬 suite 擁有的檔案；專屬命令必須指定
 `playwright.specialized.config.ts` 與精確檔案／title。這使 full 仍涵蓋全部有效 suite，但不會由

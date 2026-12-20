@@ -218,22 +218,23 @@ function computeMatchSettlement(
       if (amount > 0n)
         matchPrizes.push({ recipient: peerId, amount, rank: idx + 1 });
     });
-    // 創作回饋金：只收前態已有上傳紀錄的 CID（ledger-settlement.md LEDGER-R-053），再過濾黑名單 + 退役；
-    // N 回合 track+car UGC 累加去重；niche 線性；70/20/10 拆分
-    const ugcsUsed = Array.from(
-      collectAllUgcUsedInMatch(match, derived.ugc.ugcRecords),
-    )
-      .filter((cid) => !derived.moderation.blacklist.has(cid))
-      .filter((cid) => {
-        // 退役過濾（共識 now＝derived.derivedAt、禁牆鐘）；查不到紀錄的 CID 一併濾除
-        const rec = derived.ugc.ugcRecords.get(cid);
-        return (
-          rec !== undefined &&
-          !deriveRetireStatus(rec, derived, config, now).retired
-        );
-      })
-      .filter((cid) => !derived.ugc.similarityPending.has(cid)) // 相似度審查中：經濟隔離（anti-piracy.md §5.1）
-      .sort();
+    // 創作回饋金：只收前態已有上傳紀錄的 CID（ledger-settlement.md LEDGER-R-053），逐具體 CID 過濾
+    // 黑名單 + 退役 + 相似度審查中；N 回合 track+car UGC 累加去重後依血緣節點分組，每個血緣節點
+    // 每場計一次：至少一個版本通過過濾才計入，來源 CID 取通過過濾的版本中字典序最小者；niche 線性；70/20/10 拆分
+    const ugcsUsed = [
+      ...lineageNodeRepresentatives(
+        collectAllUgcUsedInMatch(match, derived.ugc.ugcRecords),
+        derived.assetVersion,
+        (cid) => {
+          if (derived.moderation.blacklist.has(cid)) return false;
+          // 退役過濾（共識 now＝derived.derivedAt、禁牆鐘）；查不到紀錄的 CID 一併濾除
+          const rec = derived.ugc.ugcRecords.get(cid);
+          if (rec === undefined || deriveRetireStatus(rec, derived, config, now).retired)
+            return false;
+          return !derived.ugc.similarityPending.has(cid); // 相似度審查中：經濟隔離（anti-piracy.md §5.1）
+        },
+      ).values(), // 血緣節點 → 來源 CID（資料系統 §4.1）
+    ].sort();
     const authors = extractUgcAuthors(
       derived.ugc.ugcRecords,
       derived.assetVersion.lineageNodeByCid,
@@ -376,7 +377,7 @@ async function processSponsor(
 
 ## 6. Derived state 輔助函數
 
-**〔ECON-R-050〕** `addBalance` / `subBalance`（ReadonlyMap 不可變更新）、`appendRecentMatchCombo`（24h 視窗過濾）、`appendRecentPrizedMatches` / `countPrizedMatches24h`（per-player 有獎場數窗，經濟系統 §6.1b）、`recordUgcUsage`（totalUses/uniqueUsers/lastUsedAt；只在場級 `mintEligible` 成立時記錄，且只記該事件位置前態已有上傳紀錄的 CID——見 [ledger-settlement.md](ledger-settlement.md) LEDGER-R-053，[§2](#2-applyevent經濟相關-case)）、`recordRoyaltyMint`（只在實際鑄出時更新 `lastRoyaltyAtByPlayer` 去重錨）、`accumulateRoyaltyMinted`、`incrementSlot`（未出現 vehicle = 1）、`incrementUploadCount`。有效 `ugc-sponsor-burn` 必須把金額、事件數與單調時間直接累加到 target `UgcRecord`；不可保存逐贊助者集合，也不可在 fold 時以 top-N 裁掉榜外作品。實作見 `src/economy/`（純函數、immutable）。
+**〔ECON-R-050〕** `addBalance` / `subBalance`（ReadonlyMap 不可變更新）、`appendRecentMatchCombo`（24h 視窗過濾）、`appendRecentPrizedMatches` / `countPrizedMatches24h`（per-player 有獎場數窗，經濟系統 §6.1b）、`recordUgcUsage`（totalUses/uniqueUsers/lastUsedAt；只在場級 `mintEligible` 成立時記錄，且只記該事件位置前態已有上傳紀錄的 CID——見 [ledger-settlement.md](ledger-settlement.md) LEDGER-R-053，[§2](#2-applyevent經濟相關-case)；以血緣節點為鍵，每個血緣節點每場對每位完賽者記一次，相似度審查中的版本不計、同節點其他版本照計）、`recordRoyaltyMint`（只在實際鑄出時更新 `lastRoyaltyAtByPlayer` 去重錨；錨記在 `sourceCid` 所屬的血緣節點）、`accumulateRoyaltyMinted`、`incrementSlot`（未出現 vehicle = 1）、`incrementUploadCount`。有效 `ugc-sponsor-burn` 必須把金額、事件數與單調時間直接累加到 target `UgcRecord`；不可保存逐贊助者集合，也不可在 fold 時以 top-N 裁掉榜外作品。實作見 `src/economy/`（純函數、immutable）。
 
 **〔ECON-R-053〕** 月流水與創作者收益是 fold 時同步維護的衍生讀模型，不得在 provider 掃描 raw log 重建：`monthlyFlowsByMonth: Map<YYYY-MM, Map<PeerId, { mintedMinor, burnedMinor }>>` 以事件 UTC 月份累加**實際被 reducer 接受**的 match prize、royalty、upload、slot purchase、maintenance 與 sponsor 流量，只保留當月含往前 11 個月；`lifetimeRoyaltyMintedByPeer` 只累加實際鑄出的 royalty，永久保留。被拒絕／no-op 的事件兩者都不可改變。月流水在 append 與 checkpoint 以同一 protocol 常數裁剪，lifetime 不 GC；兩欄都納入 canonical bigint codec 與 checkpoint，缺欄 fail-closed，開發期不讀舊 checkpoint fallback。
 

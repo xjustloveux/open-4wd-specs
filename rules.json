@@ -7,8 +7,8 @@
     "PHYS": 1,
     "TRACK": 1,
     "PART": 1,
-    "UGC": 6,
-    "VERSION": 0,
+    "UGC": 9,
+    "VERSION": 1,
     "SEC": 0,
     "GSIGN": 8
   },
@@ -492,7 +492,7 @@
       },
       "anchor": {
         "file": "經濟系統.md",
-        "line": 208,
+        "line": 210,
         "excerpt": "| 上鏈零件                | 50                                       | 每次都收費、無首次免費  "
       },
       "refs": []
@@ -511,7 +511,7 @@
       },
       "anchor": {
         "file": "經濟系統.md",
-        "line": 212,
+        "line": 214,
         "excerpt": "| **schema 版本後繼升級** | **0**                                    | **升級通道僅限跨破壞牆、恆免"
       },
       "refs": []
@@ -532,7 +532,7 @@
       },
       "anchor": {
         "file": "經濟系統.md",
-        "line": 213,
+        "line": 215,
         "excerpt": "| 擴充正式車位            | 1000 扁平                                | **無上限**（純消耗入口）、不可"
       },
       "refs": []
@@ -555,7 +555,7 @@
       },
       "anchor": {
         "file": "經濟系統.md",
-        "line": 214,
+        "line": 216,
         "excerpt": "| UGC 贊助 burn           | ≥ `max(1, sponsorship.min_amount_minor)` | target 必須已有"
       },
       "refs": []
@@ -574,7 +574,7 @@
       },
       "anchor": {
         "file": "經濟系統.md",
-        "line": 236,
+        "line": 238,
         "excerpt": "新玩家的啟動資源採首次上鏈負資產，不採鑄幣：每個 PeerId **一生一次**，首次 `UgcUploadEvent` 燒上鏈費時即使餘額不足也放行，餘額允許"
       },
       "refs": []
@@ -593,7 +593,7 @@
       },
       "anchor": {
         "file": "經濟系統.md",
-        "line": 259,
+        "line": 261,
         "excerpt": "`state.firstUploadDebtUsed.has(peerId)` 為 DerivedState 快取，純函數可由任何 peer 重算驗證。其他燒幣"
       },
       "refs": []
@@ -966,7 +966,7 @@
       },
       "anchor": {
         "file": "程式架構/economy.md",
-        "line": 293,
+        "line": 294,
         "excerpt": "`MatchResultEvent` 只承載可驗證的 match facts，不承載 wire settlement。完賽者在簽章前驗證 match facts"
       },
       "refs": [
@@ -990,7 +990,7 @@
       },
       "anchor": {
         "file": "程式架構/economy.md",
-        "line": 335,
+        "line": 336,
         "excerpt": "> 分潤跟血緣、與祖先可用性狀態正交（退役 / 黑名單 / unusable / yanked 的祖先仍照分；見 [版權.md §3.4](../版權.md)）"
       },
       "refs": []
@@ -1009,7 +1009,7 @@
       },
       "anchor": {
         "file": "程式架構/economy.md",
-        "line": 379,
+        "line": 380,
         "excerpt": "`addBalance` / `subBalance`（ReadonlyMap 不可變更新）、`appendRecentMatchCombo`（24h 視窗過濾"
       },
       "refs": []
@@ -1028,7 +1028,7 @@
       },
       "anchor": {
         "file": "程式架構/economy.md",
-        "line": 395,
+        "line": 396,
         "excerpt": "- `month_soft_cap_minor`／`month_hard_cap_minor`、`match_prize`（base_amount、rank_m"
       },
       "refs": []
@@ -1068,7 +1068,7 @@
       },
       "anchor": {
         "file": "程式架構/economy.md",
-        "line": 381,
+        "line": 382,
         "excerpt": "月流水與創作者收益是 fold 時同步維護的衍生讀模型，不得在 provider 掃描 raw log 重建：`monthlyFlowsByMonth: Map"
       },
       "refs": [
@@ -1871,7 +1871,7 @@
       "refs": [
         {
           "file": "經濟系統.md",
-          "line": 272
+          "line": 274
         }
       ]
     },
@@ -2736,7 +2736,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger-settlement.md",
-        "line": 157,
+        "line": 158,
         "excerpt": "完賽 → 主 peer 組裝自包含 match-facts candidate → 完賽者各自核對 → `⌊N/2⌋+1` 簽章 → 寫 ledger。cand"
       },
       "refs": []
@@ -6826,6 +6826,87 @@
         "file": "程式架構/ugc-rating.md",
         "line": 187,
         "excerpt": "**評分與撤回的時序守門**：同一評分者對同一血緣節點的 `ugc-rate` 與 `ugc-rate-revoke`，只在事件的 (時戳, 事件鍵)"
+      },
+      "refs": []
+    },
+    {
+      "id": "UGC-R-007",
+      "kind": "invariant",
+      "requiredLayers": [
+        "service"
+      ],
+      "implementationRepos": [
+        "open-4wd-pinning"
+      ],
+      "testContracts": {
+        "service": "ugc-r-007-service"
+      },
+      "anchor": {
+        "file": "程式架構/dmca.md",
+        "line": 468,
+        "excerpt": "- notice 的狀態為 `received`（信箱已確認、下架已開始，取消 pin 進行中或待 sweep 重試）或 `taken_down`（下架完成，含"
+      },
+      "refs": []
+    },
+    {
+      "id": "UGC-R-008",
+      "kind": "reject",
+      "requiredLayers": [
+        "service"
+      ],
+      "implementationRepos": [
+        "open-4wd-pinning"
+      ],
+      "testContracts": {
+        "service": "ugc-r-008-service"
+      },
+      "anchor": {
+        "file": "程式架構/dmca.md",
+        "line": 478,
+        "excerpt": "- 管理 API 的 `/pin` 在仲裁黑名單（`BLACKLISTED`）的檢查之後回 403 `DMCA_TAKEN_DOWN`，不分 signer 與 "
+      },
+      "refs": [
+        {
+          "file": "程式架構/pinning-service.md",
+          "line": 41
+        }
+      ]
+    },
+    {
+      "id": "UGC-R-009",
+      "kind": "derive",
+      "requiredLayers": [
+        "service"
+      ],
+      "implementationRepos": [
+        "open-4wd-pinning"
+      ],
+      "testContracts": {
+        "service": "ugc-r-009-service"
+      },
+      "anchor": {
+        "file": "程式架構/dmca.md",
+        "line": 544,
+        "excerpt": "**彙總**：案件的 `resourceAvailability` 由 `affectedCIDs` 各 CID 的資源狀態判定，收件匣 entry 以該上傳者"
+      },
+      "refs": []
+    },
+    {
+      "id": "VERSION-R-001",
+      "kind": "reject",
+      "requiredLayers": [
+        "service"
+      ],
+      "implementationRepos": [
+        "open-4wd-pinning"
+      ],
+      "testContracts": {
+        "service": "version-r-001-service"
+      },
+      "anchor": {
+        "file": "程式架構/pinning-service.md",
+        "line": 209,
+        "excerpt": "超 `per_signer_max_pins`、per-signer logical 或 provider-global unique referenced b"
       },
       "refs": []
     }

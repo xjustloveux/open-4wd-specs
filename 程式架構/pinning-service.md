@@ -38,7 +38,7 @@ app 為何必須是 TypeScript：檢查點事件走**帳本自身的 OrbitDB 複
 伺服器不正規化 `cid`。這項判定與 payload 的欄位形狀一起檢查，排在時戳窗、nonce 重放檢查與簽章核對之前。client 送出 pin、unpin 之前
 以同一判定檢查 `cid`，不合格時在本地回 `invalid-cid`，不簽章也不送出請求（[interfaces.md §7](interfaces.md)）。
 
-`/pin` 對 DMCA 下架期間的 CID（[dmca.md §5.1](dmca.md#51-下架期間的-cid)）回 403 `{ error:'DMCA_TAKEN_DOWN' }`，不分 signer 與
+`/pin` 對 DMCA 下架期間的 CID（[dmca.md §5.1](dmca.md#51-下架期間的-cid) 〔UGC-R-008〕）回 403 `{ error:'DMCA_TAKEN_DOWN' }`，不分 signer 與
 category。這項檢查在驗章、授權與 signer 限流之後，接在仲裁黑名單（`BLACKLISTED`）之後、既有 pin 記錄的冪等短路之前。`cluster.pin`
 完成後、配額提交之前再查一次，命中時取消這次 pin、同步配額帳、不入帳，同樣回 403 `DMCA_TAKEN_DOWN`。
 
@@ -206,7 +206,7 @@ Kubo 完整重做一次，時機有三個：服務啟動時一次；啟動時那
 （[§7](#7-訂閱帳本檢查點自動-pin)）。兩處的重建重疊時只進行一次。重建成功即恢復可用，
 管理 API 的 pin 與 restore 不需要其他動作就跟著恢復；重建失敗時維持不可用。
 
-超 `per_signer_max_pins`、per-signer logical 或 provider-global unique referenced block bytes 即拒。
+**〔VERSION-R-001〕** 超 `per_signer_max_pins`、per-signer logical 或 provider-global unique referenced block bytes 即拒。
 HTTP rate limit 由兩個 token bucket 並行：讀 body 前先依 TCP remote IP 限制；授權通過後再依
 signer 身分限制（pin 與 unpin 各一個桶，只由已授權的請求扣除），身分層與來源 IP 無關。兩桶各有獨立 `capacity`／`refill_per_sec` 設定，
 逾額皆回 429。

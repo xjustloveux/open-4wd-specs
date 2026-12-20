@@ -16,7 +16,7 @@ slug: null
 
 | 來源 \ 目標 | [共識帳本](#共識帳本11-檔) | [經濟](#經濟8-檔) | [UGC版權](#ugc版權17-檔) | [材質](#材質2-檔) | [建模物理](#建模物理12-檔) | [比賽房間](#比賽房間28-檔) | [信譽仲裁](#信譽仲裁8-檔) | [版本部署](#版本部署19-檔) | [資安](#資安6-檔) | [前端主題](#前端主題43-檔) | [治理營運](#治理營運5-檔) | [跨域](#跨域16-檔) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [共識帳本](#共識帳本11-檔) | — | 9 | 6 | 0 | 8 | 14 | 13 | 17 | 2 | 5 | 4 | 8 |
+| [共識帳本](#共識帳本11-檔) | — | 10 | 6 | 0 | 8 | 14 | 13 | 17 | 2 | 5 | 4 | 8 |
 | [經濟](#經濟8-檔) | 16 | — | 6 | 0 | 4 | 4 | 1 | 3 | 0 | 1 | 2 | 3 |
 | [UGC版權](#ugc版權17-檔) | 14 | 8 | — | 3 | 24 | 5 | 16 | 6 | 4 | 9 | 1 | 12 |
 | [材質](#材質2-檔) | 2 | 0 | 2 | — | 5 | 2 | 0 | 3 | 0 | 1 | 0 | 0 |
@@ -45,7 +45,9 @@ slug: null
 | [程式架構/程式流程/ledger.md](程式架構/程式流程/ledger.md) | impl-flow | 程式級流程圖：Checkpoint／Partition／Sync |
 | [資料系統.md](資料系統.md) | canon | ledger／IPFS／canonical 序列化／治理事件 |
 
-決策檔 84 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 85 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+
+### 共識帳本依賴圖（1/2）
 
 ```mermaid
 flowchart TB
@@ -59,13 +61,11 @@ flowchart TB
   n7["ledger-settlement"]
   n8["ledger"]
   n9["ledger"]
-  n10["資料系統"]
   n0 --> n2
   n0 --> n5
   n0 --> n6
   n0 --> n7
   n0 --> n8
-  n0 --> n10
   n1 --> n2
   n1 --> n3
   n1 --> n5
@@ -73,26 +73,22 @@ flowchart TB
   n2 --> n1
   n2 --> n5
   n2 --> n8
-  n2 --> n10
   n3 --> n1
   n3 --> n2
   n3 --> n5
   n3 --> n6
   n3 --> n7
   n3 --> n8
-  n3 --> n10
   n4 --> n5
   n4 --> n6
   n4 --> n8
   n5 --> n3
   n5 --> n6
   n5 --> n8
-  n5 --> n10
   n6 --> n3
   n6 --> n4
   n6 --> n5
   n6 --> n8
-  n6 --> n10
   n7 --> n8
   n8 --> n2
   n8 --> n4
@@ -100,17 +96,35 @@ flowchart TB
   n8 --> n6
   n8 --> n7
   n8 --> n9
-  n8 --> n10
   n9 --> n1
   n9 --> n6
   n9 --> n8
-  n9 --> n10
-  n10 --> n1
-  n10 --> n3
-  n10 --> n5
-  n10 --> n6
-  n10 --> n8
 ```
+
+### 共識帳本依賴圖（2/2）
+
+```mermaid
+flowchart TB
+  n0["資料系統"]
+```
+
+#### 共識帳本依賴圖跨頁關係
+
+| 來源 | 目標 | 關係 |
+| --- | --- | --- |
+| [README](conformance/README.md) | [資料系統](資料系統.md) | 連結 |
+| [比賽進行](流程/比賽進行.md) | [資料系統](資料系統.md) | 連結 |
+| [protocol](程式參數/protocol.md) | [資料系統](資料系統.md) | 連結 |
+| [ledger-admission](程式架構/ledger-admission.md) | [資料系統](資料系統.md) | 連結 |
+| [ledger-checkpoint](程式架構/ledger-checkpoint.md) | [資料系統](資料系統.md) | 連結 |
+| [ledger-settlement](程式架構/ledger-settlement.md) | [資料系統](資料系統.md) | 連結 |
+| [ledger](程式架構/ledger.md) | [資料系統](資料系統.md) | 連結 |
+| [ledger](程式架構/程式流程/ledger.md) | [資料系統](資料系統.md) | 連結 |
+| [資料系統](資料系統.md) | [比賽結算](流程/比賽結算.md) | 連結 |
+| [資料系統](資料系統.md) | [protocol](程式參數/protocol.md) | 連結 |
+| [資料系統](資料系統.md) | [ledger-admission](程式架構/ledger-admission.md) | 連結 |
+| [資料系統](資料系統.md) | [ledger-checkpoint](程式架構/ledger-checkpoint.md) | 連結 |
+| [資料系統](資料系統.md) | [ledger](程式架構/ledger.md) | 連結 |
 
 ## 經濟（8 檔）
 
@@ -125,7 +139,7 @@ flowchart TB
 | [算式表.md](算式表.md) | registry | 物理／武器／經濟／信譽各核心算式 |
 | [經濟系統.md](經濟系統.md) | canon | 三層分潤、虛擬貨幣、通膨控制 |
 
-決策檔 16 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 17 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ```mermaid
 flowchart TB
@@ -147,6 +161,7 @@ flowchart TB
   n3 --> n5
   n3 --> n6
   n4 --> n3
+  n4 --> n6
   n5 --> n4
   n5 --> n6
   n6 --> n0

@@ -465,7 +465,7 @@ inbox／透明度 API。多 CID 下架部分成功後的重試必須 merge 舊 m
 
 provider 在記憶體維護下架期間的 CID 集合，每個 CID 記下擋住它的 notice：
 
-- notice 的狀態為 `received`（信箱已確認、下架已開始，取消 pin 進行中或待 sweep 重試）或 `taken_down`（下架完成，含有 hold 的
+- **〔UGC-R-007〕** notice 的狀態為 `received`（信箱已確認、下架已開始，取消 pin 進行中或待 sweep 重試）或 `taken_down`（下架完成，含有 hold 的
   案件）時，它的 `affectedCIDs` 在集合內。反通知不擋任何 CID。
 - 下架開始時先把 CID 加入集合，再取消任何 pin。
 - notice 轉為 `restored_after_counter` 或 `rejected_by_admin` 並存檔成功後，解除這張案件對其 CID 的阻擋；同一 CID 被多張 notice
@@ -475,7 +475,7 @@ provider 在記憶體維護下架期間的 CID 集合，每個 CID 記下擋住�
 
 集合內的 CID：
 
-- 管理 API 的 `/pin` 回 403 `DMCA_TAKEN_DOWN`，不分 signer 與 category；`cluster.pin` 完成後、配額提交之前再查一次，命中時取消
+- **〔UGC-R-008〕** 管理 API 的 `/pin` 在仲裁黑名單（`BLACKLISTED`）的檢查之後回 403 `DMCA_TAKEN_DOWN`，不分 signer 與 category；`cluster.pin` 完成後、配額提交之前再查一次，命中時取消
   這次 pin、不入帳（[pinning-service.md §2](pinning-service.md#2-管理-api)）。
 - checkpoint reconcile 不 pin 這些 CID，並取消 Cluster 現況中這類 CID 的 pin、同步配額帳
   （[pinning-service.md §9](pinning-service.md#9-下架與拒服務黑名單--dmca政策權威-dmcamd-5--moderationmd)）。
@@ -541,7 +541,7 @@ interface DmcaCidResource {
 type DmcaResourceAvailability = "withdrawn" | "restoring" | "available" | "partial" | "missing";
 ```
 
-**彙總**：案件的 `resourceAvailability` 由 `affectedCIDs` 各 CID 的資源狀態判定，收件匣 entry 以該上傳者的 CID 判定。下列條件
+**〔UGC-R-009〕** **彙總**：案件的 `resourceAvailability` 由 `affectedCIDs` 各 CID 的資源狀態判定，收件匣 entry 以該上傳者的 CID 判定。下列條件
 依序檢查，取第一個成立者：有 `withdrawn` → `withdrawn`；有 `restoring` → `restoring`；全部為 `restored` → `available`；沒有任何
 `restored` → `missing`；其餘 → `partial`。案卷沒有資源狀態（下架開始之前、反通知）時沒有 `resourceAvailability`。
 
