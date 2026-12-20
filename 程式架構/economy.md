@@ -181,7 +181,7 @@ function computeMatchSettlement(
     BigInt(config.month_soft_cap_minor),
   ); // 算式表 §12
   // 評分查詢（ugc-rating.md §8 RatingApi 的 fold 實作 ratingApiFor）：以血緣節點為鍵讀評分統計，
-  // 沒有統計時依血緣節點使用量查隱式評分表（算式表 ECON-R-035／036）
+  // 沒有顯式票時（從未被評分或評分全部撤回）依前態的血緣節點使用量查隱式評分表（算式表 ECON-R-035／036）
   const ratingOf = ratingApiFor(derived).getRatingX100;
   // finishers = 完成整場 N 回合者（依總名次序、扣中途 forfeit）；forfeit = disconnects（'voluntary' 棄賽 / 'network' 斷線）
   const forfeited = new Set(match.disconnects.map((d) => d.peerId));

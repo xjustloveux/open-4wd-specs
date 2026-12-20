@@ -367,7 +367,7 @@
       },
       "anchor": {
         "file": "經濟系統.md",
-        "line": 162,
+        "line": 163,
         "excerpt": "讓「受眾少但精緻」的創作有體面回饋。倍率隨 rating **線性連續**遞增、無邊界跳變，整數量化（回傳 ×100）："
       },
       "refs": []
@@ -388,7 +388,7 @@
       },
       "anchor": {
         "file": "經濟系統.md",
-        "line": 168,
+        "line": 169,
         "excerpt": "同 `(cid, player)` 24h 內只算 1 次 royalty，避免重複使用刷量。去重窗錨定「上次實際鑄出 royalty」的時間；窗內繼續使用仍照"
       },
       "refs": []
@@ -409,7 +409,7 @@
       },
       "anchor": {
         "file": "經濟系統.md",
-        "line": 174,
+        "line": 175,
         "excerpt": "每筆 royalty 拆 3 層（依 fork 衍生樹）："
       },
       "refs": []
@@ -430,7 +430,7 @@
       },
       "anchor": {
         "file": "經濟系統.md",
-        "line": 186,
+        "line": 187,
         "excerpt": "`currentTierPct + parentTierPct + grandparentTierPct = 100`（**pct 整數**、不變式檢查——共識"
       },
       "refs": [
@@ -454,7 +454,7 @@
       },
       "anchor": {
         "file": "經濟系統.md",
-        "line": 188,
+        "line": 189,
         "excerpt": "缺層份額（無 parent / grandparent）與整除殘留一律**歸當前創作者**——原創（無血緣）作品實拿 100%（無公共池機制；[程式架構/eco"
       },
       "refs": []
@@ -473,7 +473,7 @@
       },
       "anchor": {
         "file": "經濟系統.md",
-        "line": 194,
+        "line": 195,
         "excerpt": "- 版本後繼邊**不新增分潤層、不算衍生**（fork 樹深度與三層比例不受影響）。"
       },
       "refs": []
@@ -492,7 +492,7 @@
       },
       "anchor": {
         "file": "經濟系統.md",
-        "line": 210,
+        "line": 211,
         "excerpt": "| 上鏈零件                | 50                                       | 每次都收費、無首次免費  "
       },
       "refs": []
@@ -511,7 +511,7 @@
       },
       "anchor": {
         "file": "經濟系統.md",
-        "line": 214,
+        "line": 215,
         "excerpt": "| **schema 版本後繼升級** | **0**                                    | **升級通道僅限跨破壞牆、恆免"
       },
       "refs": []
@@ -532,7 +532,7 @@
       },
       "anchor": {
         "file": "經濟系統.md",
-        "line": 215,
+        "line": 216,
         "excerpt": "| 擴充正式車位            | 1000 扁平                                | **無上限**（純消耗入口）、不可"
       },
       "refs": []
@@ -555,7 +555,7 @@
       },
       "anchor": {
         "file": "經濟系統.md",
-        "line": 216,
+        "line": 217,
         "excerpt": "| UGC 贊助 burn           | ≥ `max(1, sponsorship.min_amount_minor)` | target 必須已有"
       },
       "refs": []
@@ -574,7 +574,7 @@
       },
       "anchor": {
         "file": "經濟系統.md",
-        "line": 238,
+        "line": 239,
         "excerpt": "新玩家的啟動資源採首次上鏈負資產，不採鑄幣：每個 PeerId **一生一次**，首次 `UgcUploadEvent` 燒上鏈費時即使餘額不足也放行，餘額允許"
       },
       "refs": []
@@ -593,7 +593,7 @@
       },
       "anchor": {
         "file": "經濟系統.md",
-        "line": 261,
+        "line": 262,
         "excerpt": "`state.firstUploadDebtUsed.has(peerId)` 為 DerivedState 快取，純函數可由任何 peer 重算驗證。其他燒幣"
       },
       "refs": []
@@ -726,7 +726,7 @@
       },
       "anchor": {
         "file": "算式表.md",
-        "line": 749,
+        "line": 753,
         "excerpt": "**隱式 fallback（整數查表）**：浮點 `log10` 跨硬體不一致會炸毀 consensus derive，故隱式評分採整數查表："
       },
       "refs": []
@@ -1047,7 +1047,7 @@
       },
       "anchor": {
         "file": "算式表.md",
-        "line": 775,
+        "line": 779,
         "excerpt": "8 人 FFA 用 TrueSkill 成對近似多人更新（μ, σ 演化）。**rating 屬共識 derive**（`MatchDerivedState`、"
       },
       "refs": []
@@ -1871,7 +1871,7 @@
       "refs": [
         {
           "file": "經濟系統.md",
-          "line": 274
+          "line": 275
         }
       ]
     },
@@ -5415,7 +5415,7 @@
         },
         {
           "file": "程式架構/dmca.md",
-          "line": 131
+          "line": 133
         },
         {
           "file": "程式架構/economy.md",
@@ -5423,7 +5423,7 @@
         },
         {
           "file": "程式架構/interfaces.md",
-          "line": 727
+          "line": 748
         },
         {
           "file": "程式架構/ledger-admission.md",
@@ -6824,7 +6824,7 @@
       },
       "anchor": {
         "file": "程式架構/ugc-rating.md",
-        "line": 187,
+        "line": 189,
         "excerpt": "**評分與撤回的時序守門**：同一評分者對同一血緣節點的 `ugc-rate` 與 `ugc-rate-revoke`，只在事件的 (時戳, 事件鍵)"
       },
       "refs": []
@@ -6843,7 +6843,7 @@
       },
       "anchor": {
         "file": "程式架構/dmca.md",
-        "line": 468,
+        "line": 470,
         "excerpt": "- notice 的狀態為 `received`（信箱已確認、下架已開始，取消 pin 進行中或待 sweep 重試）或 `taken_down`（下架完成，含"
       },
       "refs": []
@@ -6862,7 +6862,7 @@
       },
       "anchor": {
         "file": "程式架構/dmca.md",
-        "line": 478,
+        "line": 480,
         "excerpt": "- 管理 API 的 `/pin` 在仲裁黑名單（`BLACKLISTED`）的檢查之後回 403 `DMCA_TAKEN_DOWN`，不分 signer 與 "
       },
       "refs": [
@@ -6886,7 +6886,7 @@
       },
       "anchor": {
         "file": "程式架構/dmca.md",
-        "line": 544,
+        "line": 547,
         "excerpt": "**彙總**：案件的 `resourceAvailability` 由 `affectedCIDs` 各 CID 的資源狀態判定，收件匣 entry 以該上傳者"
       },
       "refs": []

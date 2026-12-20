@@ -158,8 +158,7 @@ interface UgcRatingStat {
   explicitVotes: ReadonlyMap<PeerId, ExplicitVote>;
   revocations: ReadonlyMap<PeerId, RatingRevocation>;  // 撤回紀錄；與 explicitVotes 的評分者互斥，同一評分者至多一筆紀錄
   weightedSumX10000: bigint;  totalWeightX100: bigint;  voteCount: number;
-  computedRatingX100: number;       // 0-500
-  isImplicit: boolean;              // computedRating 是否來自隱式 fallback
+  computedRatingX100?: number;      // 顯式評分 0-500，只在 voteCount ≥ 1 時存在（零票時評分由 ratingApiFor 依使用量查表，第 8 節）
   lastUpdatedAt: Timestamp;         // 已套用的評分與撤回事件中最大的時戳
 }
 
@@ -176,13 +175,16 @@ interface CreatorRatingMilestone { peerId: PeerId; awardedCids: ReadonlySet<CID>
 **`ugc-rate`** 依序判定，任一不符即 no-op（回傳原狀態）：`rater` 等於 `peerId`；`score` 是 1–5 的整數；對象可評分（非 `builtin:`、
 不在黑名單、不在相似審查中、未退役）；評分者具評分資格（第 4 節 `isRatingEligible`）；時序守門——事件的 (時戳, 事件鍵) 嚴格大於
 該評分者現有紀錄。通過後：有舊票時先扣舊票，再以 `getEffectiveScore(rater, reputation, event.timestamp)` 的權重加入新票，記下
-`ratedAt` 與 `eventKey`，移除該評分者的撤回紀錄，重算 `computedRatingX100`，`lastUpdatedAt` 取現值與事件時戳的較大者，再做里程碑
-判定（第 7 節）。
+`ratedAt` 與 `eventKey`，移除該評分者的撤回紀錄，以 Bayesian 算式重算 `computedRatingX100`，`lastUpdatedAt` 取現值與事件時戳的較大者，
+再做里程碑判定（第 7 節）。
 
 **`ugc-rate-revoke`**：`rater` 必須等於 `peerId`。評分者在此節點已有紀錄（現票或撤回紀錄）時，只受時序守門約束，對象是否可評分都
 照常套用；兩種紀錄都沒有時，評分者必須具評分資格且對象可評分才記錄（撤回紀錄數因此不超過該節點的 `uniqueUsers`）。通過時序守門後：
-有現票就扣除，留下撤回紀錄（`revokedAt` 為事件時戳、`eventKey`），重算評分，`lastUpdatedAt` 取較大者，再做里程碑判定（撤低分票可
-令評分升越 4.5）。撤回紀錄使較舊的評分事件之後才套用時不會恢復票。
+有現票就扣除，留下撤回紀錄（`revokedAt` 為事件時戳、`eventKey`），`lastUpdatedAt` 取較大者；扣除後票數 ≥ 1 時重算 `computedRatingX100`，
+票數為 0 時統計不帶 `computedRatingX100`；再做里程碑判定（撤低分票可令評分升越 4.5）。撤回紀錄使較舊的評分事件之後才套用時不會恢復票。
+
+**零票的統計**：票數為 0 的統計只保存計票欄位、撤回紀錄與 `lastUpdatedAt`，不保存評分值。評分全部撤回的作品，與只有撤回紀錄、
+從未有票的作品，在相同的撤回紀錄下得到深度相等的統計；兩者的評分都由 `ratingApiFor` 依查詢當下的使用量查表（第 8 節）。
 
 **〔UGC-R-006〕** **評分與撤回的時序守門**：同一評分者對同一血緣節點的 `ugc-rate` 與 `ugc-rate-revoke`，只在事件的 (時戳, 事件鍵)
 全序位置嚴格大於該評分者現有紀錄（現票或撤回紀錄）的位置時套用；位置相等或較小、或事件無法編碼而算不出事件鍵時為 no-op。套用後
@@ -195,8 +197,8 @@ interface CreatorRatingMilestone { peerId: PeerId; awardedCids: ReadonlySet<CID>
 與改變這些狀態的其他事件的相對順序。
 
 **檢查點序列化**：現票條目恰含 `eventKey`、`ratedAt`、`score`、`weightX100` 四個欄位，撤回紀錄條目恰含 `eventKey`、
-`revokedAt` 兩個欄位；多欄或缺欄、時戳不是非負安全整數、事件鍵不是 16 bytes 的小寫十六進位、`revocations` 欄缺漏，或同一評分者同時
-出現在現票與撤回紀錄時，解碼失敗。
+`revokedAt` 兩個欄位；多欄或缺欄、時戳不是非負安全整數、事件鍵不是 16 bytes 的小寫十六進位、`revocations` 欄缺漏、同一評分者同時
+出現在現票與撤回紀錄，或 `computedRatingX100` 的有無與 `voteCount ≥ 1` 不一致時，解碼失敗。
 
 ## 7. 高評分里程碑（reputation +20，per-CID）
 
@@ -235,6 +237,11 @@ interface RatingDetail {
   distribution: { [score in 1|2|3|4|5]: number };  isImplicit: boolean;
 }
 ```
+
+**評分查詢（`ratingApiFor(state).getRatingX100(cid)`）**：以 `resolveLineageNode(cid)` 找血緣節點；統計帶 `computedRatingX100`
+（有顯式票）時回傳它；統計不帶這個欄位或沒有統計（從未被評分或評分全部撤回）時依 `state` 中該節點的 `ugcUsageStats.totalUses` 查隱式表（[算式表.md §19](../算式表.md)
+ECON-R-035／036）。economy 的 fold 結算（傳入比賽結果事件位置的前態）與退役判定（`deriveRetireStatus`）都經這個函式取評分；介面卡片在統計不帶
+`computedRatingX100` 時也經這個函式取評分，所以零票作品的評分隨查詢當下的使用量改變。
 
 介面送出評分只帶作品與分數，直接交給第 4 節的提交流程；評分資格只由 `isRatingEligible` 判定（讀使用量的
 `uniqueUsers`），不讀本機保留的最近比賽紀錄。

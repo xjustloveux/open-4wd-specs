@@ -667,6 +667,27 @@ export const PINNING_QUOTA_REASONS = [
   "reservation-exceeded",
   "accounting-unavailable",
 ] as const;
+// DMCA 通知與反通知表單的上限；各欄規則見 dmca.md §1.1，長度以 UTF-16 碼元計、量去除前後空白後的值
+export const DMCA_FORM_LIMITS = {
+  requestMaxBytes: 262_144,
+  personNameMaxChars: 200,
+  emailMaxChars: 320,
+  phoneMaxChars: 100,
+  postalAddressMaxChars: 2000,
+  signatureMaxChars: 200,
+  signatureDateMaxChars: 32,
+  contentUrlMaxChars: 2048,
+  contentDescriptionMaxChars: 1000,
+  contentItemsMax: 20,
+  agentRelationshipMaxChars: 500,
+  workTitleMaxChars: 500,
+  workDescriptionMaxChars: 4000,
+  workRegistrationNumberMaxChars: 200,
+  workPublicationDateMaxChars: 32,
+  creatorPeerIdMaxChars: 128,
+  originalNoticeIdMaxChars: 128,
+  federalDistrictMaxChars: 500,
+} as const;
 export type PinRequestCategory = (typeof PIN_REQUEST_CATEGORIES)[number];
 
 export interface PinRequest {

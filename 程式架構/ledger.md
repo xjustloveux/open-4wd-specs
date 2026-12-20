@@ -166,7 +166,7 @@ function deriveRetireStatus(
   //
   // 觸發點精確式（實作即權威，src/economy/lifecycle.ts）：lastUsed = ugcUsageStats[resolveLineageNode(rec.cid)].lastUsedAt ?? uploadedAt
   //   noUse           = lastUsed + candidate_no_use_ms
-  //   lowRatingNoUse  = rating(ratingApiFor) < candidate_low_rating_threshold_x100 時：lastUsed + candidate_low_rating_no_use_ms
+  //   lowRatingNoUse  = rating(ratingApiFor；沒有顯式票時依判定當下的使用量查隱式表) < candidate_low_rating_threshold_x100 時：lastUsed + candidate_low_rating_no_use_ms
   //   creatorGone     = max(lastEventTimestampOf(author), lastUsed) + candidate_creator_gone_ms   // 離開「且」該窗內無人用才候選
   //   since = max(min(成立觸發點), rec.lastMaintenanceAt ?? 0)   // 續租屏障：renew/unretire 只買一個 grace 窗
   //   since > now ＝ 非候選；now > since + maintenance_grace_ms ＝ 自動退役；否則候選（回 since）

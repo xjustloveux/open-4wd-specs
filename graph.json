@@ -3932,6 +3932,15 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261220-05-零票評分依查詢當下的使用量.md",
+      "type": "decision",
+      "domain": [
+        "經濟",
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -10459,6 +10468,10 @@
     },
     {
       "from": "decisions/D-20261207-04-評分與仲裁證明的時序守門.md",
+      "to": "decisions/D-20261220-05-零票評分依查詢當下的使用量.md"
+    },
+    {
+      "from": "decisions/D-20261207-04-評分與仲裁證明的時序守門.md",
       "to": "程式架構/ledger-checkpoint.md"
     },
     {
@@ -10815,6 +10828,30 @@
     },
     {
       "from": "decisions/D-20261220-04-每個血緣節點每場計一次.md",
+      "to": "經濟系統.md"
+    },
+    {
+      "from": "decisions/D-20261220-05-零票評分依查詢當下的使用量.md",
+      "to": "decisions/D-20261207-04-評分與仲裁證明的時序守門.md"
+    },
+    {
+      "from": "decisions/D-20261220-05-零票評分依查詢當下的使用量.md",
+      "to": "程式架構/economy.md"
+    },
+    {
+      "from": "decisions/D-20261220-05-零票評分依查詢當下的使用量.md",
+      "to": "程式架構/ledger.md"
+    },
+    {
+      "from": "decisions/D-20261220-05-零票評分依查詢當下的使用量.md",
+      "to": "程式架構/ugc-rating.md"
+    },
+    {
+      "from": "decisions/D-20261220-05-零票評分依查詢當下的使用量.md",
+      "to": "算式表.md"
+    },
+    {
+      "from": "decisions/D-20261220-05-零票評分依查詢當下的使用量.md",
       "to": "經濟系統.md"
     },
     {
@@ -12664,6 +12701,10 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261220-04-每個血緣節點每場計一次.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261220-05-零票評分依查詢當下的使用量.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -15156,6 +15197,10 @@
     {
       "from": "程式架構/dmca.md",
       "to": "程式架構/inbox.md"
+    },
+    {
+      "from": "程式架構/dmca.md",
+      "to": "程式架構/interfaces.md"
     },
     {
       "from": "程式架構/dmca.md",

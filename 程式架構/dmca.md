@@ -93,7 +93,9 @@ type CounterNoticeSubmissionV1 =
   沒有其他鍵。可選鍵出現時，值同樣須符合該欄的規則。
 - 表單不帶 `ipAddress` 與 `userAgent`，帶了即不合格。伺服器以觀測到的連線位址填入 `ipAddress`（取不到時為 `unknown`），請求帶
   `user-agent` 標頭時以其值填入 `userAgent`。
-- 表中「文字」指非空字串、前後沒有空白，長度（以 UTF-16 碼元計）不超過該列上限。
+- 表中「文字」指非空字串、前後沒有空白，長度（以 UTF-16 碼元計）不超過該列上限。各列上限、內容項目數與請求本體上限
+  的數值放在 `@open4wd/interfaces` 的 `DMCA_FORM_LIMITS`（[interfaces.md §7](interfaces.md#7-pinningprovider)）；client 的
+  DMCA 頁以同一組值、同一種計法檢查去除前後空白後的輸入，超過上限的欄位顯示上限提示且不能送出。
 - 本節與 [§1.2](#12-cid-正規化) 所稱「空白」是 ECMAScript 定義的空白字元與行終止字元，即 JavaScript 字串 `trim` 與正則 `\s`
   所認的同一組字元。
 
@@ -533,8 +535,9 @@ interface DmcaCidResource {
     | "blocked-by-other-notice" // 仍在其他 notice 的下架期間
     | "pin-record-check-failed" // 查詢 Cluster 的 pin 記錄失敗
     | "content-check-failed" // 從本機 Kubo 量測內容時發生「不在本機」以外的錯誤
-    | "quota-rejected" // 配額保留被拒（判定見下方第 6 步）
-    | "pin-failed"; // Cluster pin 或入帳失敗
+    | "quota-rejected" // 配額保留被拒（判定見下方第 5、6 步）
+    | "pin-failed" // Cluster pin 或入帳失敗
+    | "pin-cancel-failed"; // 量測確定無法由本機恢復，取消未入帳的 pin 失敗（判定見下方第 5 步）
   outcome?: // 終態的結果
     "repinned" | "already-pinned" | "not-found-locally" | "invalid-content" | "pin-metadata-missing";
 }
@@ -549,12 +552,18 @@ type DmcaResourceAvailability = "withdrawn" | "restoring" | "available" | "parti
 
 - 計時器在下列時點對準下一次的時刻：解除法律阻擋之後對準當下；服務啟動時與每次每日巡檢之後依案卷對準；每一輪結束時依案卷與
   待重試的項目重新對準；存檔失敗而延後時對準延後的時刻。計時器每次等待至少 1 秒、至多 1 小時。
+- 同一時間只進行一輪。一輪進行中要求的對準時刻記下其中最早者，這一輪結束時與依案卷算出的時刻（讀取案卷失敗時為退避後的時刻）
+  取較早者對準。
 - 每一輪先再試已到再試時刻的自動恢復，再對已到下一次嘗試時刻的 `restoring` CID 各嘗試一次；同一案件依
   [§5.2](#52-同一案件的操作順序) 依序處理，同一 CID 的恢復嘗試依序進行。
-- 一次嘗試沒有完成時，CID 維持 `restoring`，記下原因與下一次嘗試時刻；重試間隔自 30 秒起每次加倍、上限 1 小時，沒有次數上限。
+- 一次嘗試沒有完成時，CID 維持 `restoring`，記下原因與下一次嘗試時刻；下一次嘗試時刻為這次嘗試結束時加上重試間隔，
+  重試間隔自 30 秒起每次加倍、上限 1 小時，沒有次數上限。
 - 自動恢復的法律狀態存檔失敗時，案件維持 `taken_down`，由計時器依同一退避間隔（依連續失敗次數）再試；每日巡檢也照常處理。
 - 一個案件的資源狀態存檔失敗時，依同一退避間隔（依連續失敗次數）再處理這個案件。
 - 一輪讀取案卷失敗時，計時器依同一退避間隔（依連續失敗次數）再對準。
+- 存檔失敗而延後的資源狀態，與存檔失敗待重試的自動恢復，都只存在記憶體。服務重新啟動後依案卷重做：自動恢復由啟動時的巡檢
+  再處理；資源狀態以案卷記載的狀態再嘗試，這時記憶體中已是 `restored`（`repinned`）的 CID 可能判定為 `already-pinned`，
+  記憶體中為 `restoring` 的 CID，嘗試次數從案卷記載的次數接著計，不含沒存進案卷的那幾次。
 
 **一次恢復嘗試的判定順序**：
 
@@ -565,7 +574,13 @@ type DmcaResourceAvailability = "withdrawn" | "restoring" | "available" | "parti
 4. 查 Cluster 的 pin 記錄：查詢失敗 → 維持 `restoring`（`pin-record-check-failed`）；有記錄，而且配額帳已有該 CID，或記錄的
    擁有者（signer）、source、category 與案卷保存的不同 → `restored`（`already-pinned`），不入帳。
 5. 從本機 Kubo 以離線語意讀取並量測完整 DAG，不從網路抓取：有塊不在本機 → `absent`（`not-found-locally`）；內容不合格 →
-   `absent`（`invalid-content`）；其他錯誤 → 維持 `restoring`（`content-check-failed`）。
+   `absent`（`invalid-content`）；其他錯誤 → 維持 `restoring`（`content-check-failed`）。判定為 `absent` 之前，第 4 步查到
+   擁有者、source、category 與案卷保存的相同而配額帳沒有該 CID 的記錄時，先取得該 CID 的配額保留；這個保留不計用量、不做
+   容量判定，持有期間一般 `/pin` 與 reconcile 對同一 CID 回 `in-flight`。配額帳不可用、同一 CID 已有進行中的保留 → 維持
+   `restoring`（`quota-rejected`），不取消。取得保留之後再查一次 Cluster 的 pin 記錄：查詢失敗 → 維持 `restoring`
+   （`pin-record-check-failed`）；符合第 4 步已恢復的條件 → `restored`（`already-pinned`）；沒有記錄 → `absent`；記錄與案卷
+   保存的相同而配額帳沒有該 CID → 取消該 CID 的 pin、同步配額帳，取消成功 → `absent`，取消失敗 → 維持 `restoring`
+   （`pin-cancel-failed`）。保留在判定之後釋放；維持 `restoring` 時，下一次嘗試依同一順序重新判定。
 6. 以量測結果保留配額，source 為 `api` 時計入保存的 signer：配額帳不可用、同一 CID 已有進行中的保留，或保留後會超過該 signer
    的 pin 數上限、該 signer 的容量上限或 provider 全域容量上限 → 維持 `restoring`（`quota-rejected`）。
 7. 保留之後再查一次 Cluster 的 pin 記錄：查詢失敗 → 維持 `restoring`（`pin-record-check-failed`）；符合第 4 步已恢復的條件 →
