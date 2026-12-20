@@ -41,6 +41,8 @@ slug: null
 - **TURN token 發放端**：與 `open-4wd-turn` 以 shared secret 耦合（[§3](#3-部署變數與-secrets)、[§7](#7-耦合點)）。
 - 連線建立後即直接 P2P，signaling 不在賽中路徑上；無持久資料（房間狀態 ephemeral）。
 - Worker 的 SQLite 只保存短期成員順序、限流與 replay nonce，不保存 SDP／ICE 或遊戲資料。
+  房間物件在最後一條連線關閉或被回收、所有 nonce 到期後清空整個物件儲存；准入限流與 TURN 憑證簽發
+  物件在最晚到期的 bucket 或 nonce 到期後清空（[signaling-service.md §5](../程式架構/signaling-service.md#5-rate-limit)）。
 - Node adapter 的自建映像須符合[資安規範.md §8](../資安規範.md) 容器安全基線（Worker 路徑不涉容器）。
 
 ## 2. Repo 目錄結構

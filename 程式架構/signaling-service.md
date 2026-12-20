@@ -159,8 +159,12 @@ active session 設為 `null`，重跑同一份已設定的 provider chain，再�
 - **傳輸層**：ws `maxPayload` 256 KiB（＝ 協定單訊息上限同值；超限由 ws 以 1009 關閉，早於任何緩衝放大）。
 - **儲存**：Node 使用有界行程內計數；Worker 的 per-connection 訊息固定窗保存在 hibernation
   attachment，跨 isolate 喚醒仍延續。opaque IP／Peer admission／TURN bucket、replay nonce 與房間
-  membership 則由 SQLite-backed Durable Objects 保存。Worker 公開入口只信 Cloudflare 提供的
-  `CF-Connecting-IP`，不信 `X-Forwarded-For` 或 client 自填 admission header。
+  membership 則由 SQLite-backed Durable Objects 保存。房間物件在最後一條連線關閉或被回收後、
+  准入限流物件在每個行程第一次處理消耗請求後、TURN 憑證簽發物件在每個行程第一次完成 nonce 與
+  限流交易後排收尾 alarm，時間為最晚到期的 nonce 或 bucket 到期之後 1 毫秒與當下兩者取較晚，
+  沒有紀錄時為當下；收尾時刪除到期紀錄，還有未到期紀錄就重排，
+  沒有時清空整個物件儲存（房間物件另須沒有連線），下一次使用重新建立資料表。Worker 公開入口只信
+  Cloudflare 提供的 `CF-Connecting-IP`，不信 `X-Forwarded-For` 或 client 自填 admission header。
 
 ## 6. TURN 整合（玩家設定頁）
 
