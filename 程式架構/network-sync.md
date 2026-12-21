@@ -567,7 +567,7 @@ RaceMesh 對每個 remote 維護 `(peerId, 'race-mesh', generation, status)`；�
 | 收到 `leave` 宣告 | 包含 | 第一個 `onPeerLeft` 註冊後交付一次 |
 | 連線轉為 `failed`／`closed`、race 或 control 通道關閉、重連窗逾時、control 結構違規達上限，或回傳時任一通道已關閉 | 不包含，連線關閉、`race-mesh` 狀態為 `offline` | 不發出 |
 
-成形後，連線轉為 `failed`／`closed` 或 race、control 任一通道關閉時，`race-mesh` 記為 `offline` 並發出一次 `disconnect` 離場；每個對端只發一次離場，原因以第一個為準；本機收攤後的通道關閉不處理。
+成形後，連線轉為 `failed`／`closed` 或 race、control 任一通道關閉時，`race-mesh` 記為 `offline` 並發出一次 `disconnect` 離場；每個對端只發一次離場，原因以第一個為準；本機收攤後的通道關閉不處理。比賽傳輸自 mesh 交出起記下離場，到第一個 `onPeerLeft` 註冊為止；之後每次註冊 `onPeerLeft`，都把記下的離場補發給該訂閱者。
 
 ```typescript
 // mesh 端：pc 'disconnected'（WebRTC 暫態、常自癒）＝開 15s 重連窗（500ms 輪詢）而非即刻 forfeit

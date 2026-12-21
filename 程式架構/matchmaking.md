@@ -252,8 +252,8 @@ async function validateLoadoutSubmission(sub: LoadoutSubmission, room: Room, mod
 
 | 階段 | 時長 | 行為 |
 |---|---|---|
-| 等待提交 | `LOADOUT_SUBMIT_WINDOW_SEC`（60 秒）| 收集所有 participant 的 LoadoutSubmission——**窗內收件即驗、窗到即定案**（無獨立互驗窗）|
-| 進入 racing | — | 全通過 → `racing`；某人未提交 → 落 `disconnects`（absent＝無 loadout 參與證明、不罰，[ledger-admission.md §1](ledger-admission.md)）|
+| 等待提交 | 預載時窗 `LOADOUT_SUBMIT_WINDOW_SEC`（60 秒）的剩餘時間 | 收集比賽連線連上且未離場的 participant 的 LoadoutSubmission——**窗內收件即驗、窗到即定案**（無獨立互驗窗）；其餘成員的提交都已收下，或成員已離場（離場時提交正在驗證者，等驗證結果）即提前定案 |
+| 進入 racing | — | 全通過 → `racing`；握不上、未提交或提交前離場 → 落 `disconnects`（absent＝無 loadout 參與證明、不罰，[ledger-admission.md §1](ledger-admission.md)）；開賽人數規則見 [流程/比賽進行.md §1.1](../流程/比賽進行.md#11-提交時間窗) |
 
 60 秒窗與 2 秒重送以單調時鐘的絕對 deadline 為真值；timer 僅喚醒。頁面由背景回前景時立即定案已逾期的窗，或補送一次已到期的本機提交，不讓瀏覽器 timer throttling 延長協議時間。
 

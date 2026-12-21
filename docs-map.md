@@ -23,7 +23,7 @@ slug: null
 | [建模物理](#建模物理12-檔) | 9 | 2 | 11 | 7 | — | 13 | 1 | 10 | 0 | 6 | 0 | 9 |
 | [比賽房間](#比賽房間28-檔) | 19 | 4 | 3 | 2 | 21 | — | 12 | 17 | 10 | 11 | 0 | 17 |
 | [信譽仲裁](#信譽仲裁8-檔) | 14 | 3 | 11 | 0 | 4 | 8 | — | 1 | 3 | 0 | 0 | 3 |
-| [版本部署](#版本部署19-檔) | 23 | 5 | 1 | 2 | 3 | 14 | 7 | — | 10 | 6 | 5 | 8 |
+| [版本部署](#版本部署19-檔) | 23 | 5 | 1 | 2 | 3 | 15 | 7 | — | 10 | 6 | 5 | 8 |
 | [資安](#資安6-檔) | 11 | 1 | 5 | 1 | 4 | 9 | 4 | 5 | — | 1 | 2 | 1 |
 | [前端主題](#前端主題43-檔) | 7 | 2 | 13 | 2 | 23 | 9 | 0 | 18 | 3 | — | 0 | 15 |
 | [治理營運](#治理營運5-檔) | 9 | 2 | 1 | 1 | 2 | 0 | 0 | 7 | 1 | 0 | — | 0 |
@@ -434,7 +434,7 @@ flowchart TB
 | [賽內機制.md](賽內機制.md) | canon | 房間配對／比賽中／結算（含 HUD、聊天、觀戰） |
 | [車輛組裝.md](車輛組裝.md) | canon | 玩家依正式／本機測試車位用途組車（本機 loadout） |
 
-決策檔 90 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 91 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ### 比賽房間依賴圖（1/2）
 
@@ -476,6 +476,7 @@ flowchart TB
   n6 --> n14
   n7 --> n12
   n7 --> n13
+  n8 --> n1
   n8 --> n4
   n8 --> n7
   n8 --> n9
@@ -541,6 +542,7 @@ flowchart TB
 | [network-sync](程式架構/network-sync.md) | [spectator](程式架構/spectator.md) | 連結 |
 | [network-sync](程式架構/network-sync.md) | [network-sync](程式架構/程式流程/network-sync.md) | 連結 |
 | [network-sync](程式架構/network-sync.md) | [賽內機制](賽內機制.md) | 連結 |
+| [peer-discovery](程式架構/peer-discovery.md) | [room-runtime](程式架構/room-runtime.md) | 連結 |
 | [player-favorites](程式架構/player-favorites.md) | [room-runtime](程式架構/room-runtime.md) | 連結 |
 | [race-messages](程式架構/race-messages.md) | [room-runtime](程式架構/room-runtime.md) | 連結 |
 | [race-messages](程式架構/race-messages.md) | [spectator](程式架構/spectator.md) | 連結 |

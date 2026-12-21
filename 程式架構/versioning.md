@@ -15,7 +15,7 @@ slug: null
 
 ## 1. 版本收集協議
 
-開賽前**全員對稱收集互驗**（非 host 單端收集）：各參與者同時掛 `serveVersionRequests`（應答他端 `version-request`）＋ 各自跑 `collectVersionsFromAllPeers` 收齊互驗——任一端收不齊即該端拒開（**fail-closed**；[版本規範.md §6](../版本規範.md)）：
+開賽前**全員對稱收集互驗**（非 host 單端收集）：各參與者同時掛 `serveVersionRequests`（應答他端 `version-request`）＋ 各自跑 `collectVersionsFromAllPeers` 收齊互驗（開賽前的收集對象是比賽連線連上的成員，握不上的成員依 [流程/比賽進行.md §1.1](../流程/比賽進行.md#11-提交時間窗) 記為預載缺席）——任一端收不齊即該端拒開（**fail-closed**；[版本規範.md §6](../版本規範.md)）：
 
 - 廣播 `version-request` → 各 peer 回 `{ type:'version-info', sender, payload: VERSION_INFO }`。
 - **收集時窗與重送**：首次請求立即廣播，之後在收集時窗內每隔 `VERSION_COLLECT_TIMEOUT_MS` 重送一次，直到收齊、時窗結束或中止（[network.md §11](../程式參數/network.md#11-networkversioning版本升版)）。開賽前的收集時窗是預載時窗 `LOADOUT_SUBMIT_WINDOW_SEC`，其後的 loadout 提交窗取收集完成時的剩餘時間（[流程/比賽進行.md §1.1](../流程/比賽進行.md#11-提交時間窗)）；未指定時窗時為 `VERSION_COLLECT_TIMEOUT_MS ×（1 + VERSION_COLLECT_RETRY）`。截止時間與重送時間點以注入的單調時鐘計算，timer 只負責喚醒；回到前景時立即重評，時窗已過即結束，重送時間點已過只補送一次並從當下排下一次。

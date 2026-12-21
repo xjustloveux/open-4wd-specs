@@ -269,17 +269,23 @@ interface RoomDiscovery {
 ```
 
 `RoomDiscoveryImpl` 以 `Map<RoomId, RoomAnnouncement>` 維護房間表：`room-announce` 寫入、
-`room-close` 刪除；每 30s 掃 `ttl` 過期清理。房主公告與 joiner 租約由週期計時器每 30s
+`room-close` 刪除。讀取函式（含 `waitForRoom`）只回傳未到期的公告與成員租約；房間組裝端每 30s 呼叫
+`sweepExpired` 釋放到期項並發出成員離開事件，停止發現層時一併停止。房主公告與 joiner 租約由週期計時器每 30s
 （`ROOM_REANNOUNCE_INTERVAL_MS`）重新發布，計時器每次觸發都發布一則。lease TTL 為 120s：涵蓋背景分頁進入一分鐘級 timer
 throttling 後的一次漏拍與網路延遲；接收端自報 `ttl` 的生效上限 `ROOM_TTL_MAX_MS` 等於 lease TTL。
-頁面回到 visible 時不等下一個 timer，立即補一張最新 snapshot；距上一次刷新未滿 30s 時這次回前景不發布。成員在頁面離開時
-發布離開訊息後，到下一次刷新之前的回前景不受這 30s 限制，立即重新發布租約。刷新的發布失敗時，由之後的刷新重新發布。明示 close
+頁面回到 visible 時不等下一個 timer，立即補一張最新 snapshot；距上一次刷新未滿 30s 時這次回前景不發布。成員在頁面離開（`pagehide`）時
+發布 `room-presence-left`，租約的刷新週期與 topic 訂閱保留；發布離開訊息後，到下一次刷新之前的回前景不受這 30s 限制，立即重新發布租約。刷新的發布失敗時，由之後的刷新重新發布。明示 close
 解除計時器與 visibility 訂閱，等進行中的刷新結束後發布 `room-close`／`room-presence-left`；刷新的發布失敗時，這則訊息照常發布。
+發布失敗而 rooms topic 沒有遠端訂閱者（依 pubsub 回報的訂閱者清單判定）時，這次發布不算失敗，已簽的紀錄照常寫入本機發現表：
+開啟時的首次發布、刷新與 close 都照常完成，公告與租約由之後的刷新送達之後加入的訂閱者，`room-close`／`room-presence-left`
+不經 rooms topic 送出。其他發布失敗發生在開啟時的首次發布時，開啟以錯誤結束（建房與入房的錯誤碼見
+[room-runtime.md §6](room-runtime.md#6-服務編排room-servicets-roomservice)）。
 
 發現表收到公告與成員租約時依時戳取捨：
 
 - **公告**：時戳早於表內同一房主同一世代的公告時忽略；時戳相同或較晚時，後到的取代表內那份。
 - **成員租約**：時戳早於表內同一成員寫給同一房主世代（目前項目或墓碑）的租約時忽略；時戳相同或較晚時，後到的取代表內那份。
+- **成員離開**：`room-presence-left` 移除該成員寫給訊息所指房主世代（目前項目或墓碑）、時戳不晚於離開訊息的租約，移除的是目前項目的租約時發出離開事件；表內租約的時戳晚於離開訊息時不移除。
 - **加入事件**：租約寫給目前項目、而該成員在表內沒有未到期的租約時，視為新加入並發出加入事件；表內那份已到期但還沒被
   到期清理移除時同樣視為新加入。未到期的租約換了入房嘗試識別（`admissionAttempt`）時也發出加入事件。
 
