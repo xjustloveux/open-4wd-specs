@@ -108,6 +108,7 @@ ui.setPersistentBlockedRoomWarning(conflicts, { action: '離開房間' });
 ```typescript
 interface Room {
   roomId: RoomId; hostPeerId: PeerId;
+  hostEpoch: number;                             // 房主世代：建房為 0，每次繼任加 1；與繼任名冊及房間公告的世代相同
   visibility: 'public' | 'private';
   quickMatchEnabled: boolean;
   participantPasswordRequired: boolean; // public 唯讀；invitation／OPAQUE state 不在 Room
@@ -122,7 +123,7 @@ interface Room {
   maxSpectators: number;                         // 預設 20、固定範圍 0..50；達上限 join 失敗提示「觀戰滿了」
   spectatorPasswordRequired: boolean;
   spectatorPolicyEpoch: number;                  // 每次接受的 waiting mutation 遞增；secret 不在 Room
-  state: 'waiting' | 'preloading' | 'racing' | 'settling' | 'closed';   // preloading→racing 每回合循環 N 次，最後一回合後 settling；closed＝房主鏈斷（§6）
+  state: 'waiting' | 'preloading' | 'racing' | 'settling' | 'closed';   // preloading→racing 每回合循環 N 次，最後一回合後 settling；closed＝房間已關閉
   createdAt: Timestamp;
 }
 interface MatchConfig {
@@ -265,16 +266,20 @@ async function validateLoadoutSubmission(sub: LoadoutSubmission, room: Room, mod
 
 ## 6. 進房 / 房主變更
 
-進房與房間即時態的**傳輸層 ＝star 拓撲**（成員各一條 WebRTC link 連房主、房主權威 ＋ 中繼；presence 房域探索、房主繼任），落地見 [room-runtime.md](room-runtime.md)。本節僅列房主變更的 domain 函式（room-runtime `#onHostLost` 呼叫）：
+進房與房間即時態的**傳輸層 ＝star 拓撲**（成員各一條 WebRTC link 連房主、房主權威 ＋ 中繼；presence 房域探索、房主繼任），落地見 [room-runtime.md](room-runtime.md)。本節僅列房主變更的 domain 函式（room-runtime 的確認房主狀態與升任呼叫）：
 
 ```typescript
-// 房主離開：僅 waiting 階段由進房順序下一位接任（racing/settling 房主無作用）
-function handleHostLeft(room: Room): Room {
-  if (room.state !== 'waiting') return room;
-  const next = room.members.find(p => p !== room.hostPeerId);
-  return next ? { ...room, hostPeerId: next } : { ...room, state: 'closed' };
+// 繼任順位：房主簽署的繼任名冊上排在前任之後的成員依循環序排列（第一個元素為順位 1）；
+// 前任不在名冊上時回傳空陣列。僅 waiting 階段有房主繼任（racing/settling 房主無作用）。
+function successionOrder(members: readonly PeerId[], predecessor: PeerId): PeerId[] {
+  const start = members.indexOf(predecessor);
+  if (start < 0) return [];
+  return Array.from({ length: members.length - 1 }, (_, offset) =>
+    members[(start + offset + 1) % members.length]!);
 }
 ```
+
+房主缺席的判定、預期的繼任者與升任條件見 [room-runtime.md §6.1](room-runtime.md#61-房主繼任)。
 
 進房裁決（OPAQUE role invitation／容量／封鎖／重複身分，認證拒絕＝通用原因）、participant-only encrypted succession、開賽編排皆在 [room-runtime.md §4·§6](room-runtime.md)。
 

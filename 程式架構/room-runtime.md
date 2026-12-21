@@ -38,7 +38,9 @@ type RoomWire =
   | { kind: 'join-opaque-finish'; protocolVersion: 1; role; policyEpoch; finishLoginRequest; clientConfirmation }
   | { kind: 'join-opaque-confirm'; protocolVersion: 1; role; policyEpoch; serverConfirmation; participantSuccession? }
   | { kind: 'join-verdict'; ok: true; state: RoomStateWire }
-  | { kind: 'join-verdict'; ok: false; reason: 'join-rejected' | SpectatorJoinRejection }   // host→joiner
+  | { kind: 'join-verdict'; ok: false; reason: 'join-rejected' | 'removed' | SpectatorJoinRejection } // host→joiner；removed＝本房主任期內曾被移出
+  | { kind: 'room-exit'; reason: 'removed' | 'start-cancelled' | 'spectator-evicted' }       // host→收件者，關閉連線前送出
+  | { kind: 'room-exit'; reason: 'host-leaving'; hostClose: EmbeddedSigned<RoomClosePayload>; nextHost?: { peerId; hostEpoch } } // host→成員與觀戰者
   | { kind: 'host-records'; announcement: SignedPayload<RoomAnnouncePayload>; leases: SignedPayload<RoomPresencePayload>[] } // host→participant（每次入房 1 則；leases 少於 8 筆）
   | { kind: 'room-state'; state: RoomStateWire }                                            // host 廣播（任何變化）
   | { kind: 'ready-declaration'; signed: SignedPayload<ReadyDeclarationPayload> }            // participant→host
@@ -64,6 +66,7 @@ interface RoomStateWire {
   spectatorSources: SpectatorSourceAssignment[]; // 與 spectators 一對一的 host 權威配置
   readyState: { phase: 'collecting'|'verifying'|'countdown'; ... };
   lockedStartPackage?: LockedStartPackage;
+  successionRoster?: SignedPayload<RoomSuccessionRosterPayload>; // 只送給 participant；名單與 room.members 相同
 }
 interface RoomMemberWire { peerId; nicknameSnapshot; ratingX1000; pingMs: number|null; transport; membershipEpoch; ready; colliderPieces: number|null }
 ```
@@ -80,6 +83,16 @@ interface RoomMemberWire { peerId; nicknameSnapshot; ratingX1000; pingMs: number
 `lockedStartPackage.gridProof`（wire 不另帶 `gridProof`），且 `matchId`／`startedAt` 必須與鎖定包相同；
 多帶欄位、state 內嵌或不一致皆在 decode 邊界拒收。最壞情況（8 人、5 回合、UGC CID 零件、50 觀戰）
 編碼約 89 KB，低於 256 KiB room wire 上限。
+
+`room-exit` 是房主關閉一條連線之前送給收件者本人的離房通知：`removed`（被房主移出）、`start-cancelled`
+（GO 前取消時未完成開賽準備）、`spectator-evicted`（觀戰政策變更逐出）與 `host-leaving`（房主離開）。前三種只
+影響收件者本人，不另帶簽章，以連線歸屬認證為憑。`host-leaving` 必附房主簽署的 `room-close`（房號與房主世代與
+房間相同、原因 `host-left` 或 `room-closed`），可附改連提示 `nextHost`（送出者的發現表認定的房主與世代，收件者
+自行以發現表確認）。房主送出通知後等通道送完再關閉連線，至多等 `ROOM_EXIT_FLUSH_MAX_MS`（500 ms）。
+
+`Room.hostEpoch` 是房主世代：建房為 0，每次繼任加 1，與房主公告、繼任名冊與關房所載的世代相同。
+`successionRoster` 是房主簽署的繼任名冊（見 [§6.1](#61-房主繼任)），房主廣播給觀戰者的 `room-state`、
+`match-start` 與入房結果不帶這個欄位。
 
 **OPAQUE role invitation admission**：participant 與 spectator 都使用 CSPRNG 產生的 192-bit invitation，並以 RFC 9807 OPAQUE 登入；`join-request` 不帶 secret。OPAQUE 後的雙向 confirmation 綁 protocol version、RoomId、role、policy epoch、joiner／expected host PeerId、雙方 nonce 與 transcript hash。wire 只接受 OPAQUE 訊息與這個 confirmation 形狀，plaintext secret 或其他形狀一律拒絕（[D-20260806-01](../decisions/D-20260806-01-OPAQUE角色邀請驗證.md)）。
 
@@ -115,12 +128,26 @@ HostRoom 只持 OPAQUE server setup／registration record；participant 成功�
 - **碰撞塊數顯示**：本機檢核 Ready 聲明或 ReadySet 時，算出該成員輪替內每台車的整車碰撞塊合計（逐掛載位加總，同一顆輪胎裝在四個位置算四次，武器彈體不計），取各車最大值；任何一台車算不出來即沒有值。房主接納一位成員的 Ready 聲明時取得這個值，寫入 room-state 該成員的 `colliderPieces` 並廣播；未 Ready 或算不出來的成員該欄為 `null`。非房主的參賽者對已 Ready 的成員，在整份 ReadySet 的所有聲明都通過本機檢核之後才改顯示自己算出的值，在那之前（含任何一份聲明沒有通過本機檢核時）顯示房主回報的值；觀戰者不驗證 ReadySet，只有房主回報的值。本機玩家自己那一列取自所選車輛，還沒算出時才用前述的值。成員撤回 Ready 或離房後清除。全員 Ready 歸零時（賽終，或倒數截止時存活成員不足而取消開賽），房主端清除各成員的碰撞塊數與廢止材質提示、保留場地的廢止材質提示；非房主端在收到回到 collecting 階段的 room-state 時清空整份廢止材質提示（含場地），到下一次 ReadySet 驗證才重新取得。倒數中繼任的房主以沿用的 LockedStartPackage 還原宣告後，對其中每一份宣告的輪替車與各回合場地重新做一次本機檢核，補回場地與各成員的廢止材質提示及碰撞塊數，並再廣播一次 room-state；檢核完成前這些顯示為空；檢核完成時，生效的宣告已不是鎖定包那一份的成員（已撤回、離房，或撤回後重新宣告）不補回，重新宣告者以新宣告通過時寫入的值為準；房間已關閉或 ready 協調狀態已被換掉（倒數截止而取消、賽終）時整份不寫入；檢核失敗不影響已鎖定的開賽。room-state 裡的 `colliderPieces` 只供顯示，不進 Ready digest；每車碰撞塊上限的檢查只用檢查端自己算出的數字，不讀這個欄位（[D-20261118-01](../decisions/D-20261118-01-零件碰撞塊改為作者資料與覆蓋規則.md)、[D-20261118-02](../decisions/D-20261118-02-房間的每車碰撞塊上限.md)）。
 - **個人與集合失效分離**：個人聲明不綁完整 roster。加入／移除只作廢 ReadySet ack 與起跑證明，其他玩家維持 Ready；場地、賽制或回合設定改變才清除全員 Ready。host Ready 時不得移除玩家，須先取消本人 Ready。
 - **倒數斷線**：participant admission 鎖住；room link close 與 signaling presence 離開必須交叉確認，host 單方面關 link 不足以排除玩家。真正斷線者不補位、不提供本場重連，原起跑格留空；剩餘者至少 2 人且為原鎖定 roster 嚴格多數才續開，否則取消本輪並使剩餘玩家回未 Ready。成員的 presence 離開記錄在該成員的 presence 重新出現時清除。倒數中房間連線中斷的成員，不論是否已確認為倒數斷線，在有人撤回 Ready、倒數截止而取消本輪，以及賽終回到 waiting（含 GO 前取消）時移出房間；開賽成功當下留在成員表，與起跑格名單一致。
+- **繼任名冊**：參賽者名單（`room.members`，進房序、含房主）每次變動，房主簽署一份新的繼任名冊
+  `{ type: 'room-succession-roster', roomId, hostPeerId, hostEpoch, rosterSeq, exclusionSeq, members }`。第一份名冊
+  兩個序號都是 0；之後每份 `rosterSeq` 加 1。`exclusionSeq`（移出序號）只在房主移出成員、GO 前取消缺席成員，
+  以及送出 `leave` 的成員移出名單時加 1，其餘名單變動不變。房主只保留序號最大的一份，名單與目前相同時隨
+  `room-state` 廣播給 participant；簽署失敗時以同一序號與名單重簽。名冊上至多 `PLAYERS_PER_RACE_MAX` 人、
+  不重複且含房主。
+- **移出與離房通知**：`removeParticipant` 只在 waiting、房主未 Ready 時接受，被移出者記入本房主任期（這個
+  HostRoom）的移出名單，之後以參賽者或觀戰者入房一律回 `join-verdict` 的 `removed`。房主移出成員與 GO 前取消
+  缺席成員時，先等帶新移出序號的名冊以 `room-state` 廣播，再對被移出者送 `room-exit`（`removed` 或
+  `start-cancelled`）並關閉連線；名冊簽署失敗或房間關閉時立即送出。觀戰政策變更逐出觀戰者時送
+  `spectator-evicted`。
+- **關閉**：`close` 附上房主本人對目前房號與世代簽署、原因 `host-left` 或 `room-closed` 的關房時，對每位已
+  入房的成員與觀戰者送出 `host-leaving` 離房通知（可附改連提示），等通道送完再關閉；未附時直接關閉。未入房的
+  連線一律直接關閉。
 - **GO 前取消 `cancelMatchBeforeGo`**：僅接受 `preloading`；依 race-ready 結果批次移除 missing 的非 host participant、保留 host，再一次性回 `waiting`、清 `currentMatchId`、全員 ready 歸零並廣播。此路徑不建立結算／forfeit；剩餘成員重新 Ready、驗證並自動倒數後，會因新 `startedAt` 得到新 `matchId`。
 - **賽終 `noteMatchOver`**：回 `waiting`、清 `currentMatchId`、成員 ready 歸零、移出倒數中房間連線中斷的成員 ＋ 廣播。
 
 ## 5. 成員端（`host-room.ts` `MemberRoom`）
 
-單 link 對房主的消費面：`room-state`／`chat`／起跑 commitment-reveal／`match-start` 路由至 handlers＋ 快取 `lastState`；`ping`→ 自動 `pong`；link 斷 ＝`onHostLost`（繼任判定）。`host-records` 只處理第一則，入房結果之前收到的先暫存、入房被拒時不處理；公告的簽署者與 `hostPeerId` 須為這條 link 的房主、房號與世代須等於房間狀態，每筆租約的簽署者須為租約上的成員、列在名單上且房號、房主、世代相同，任一項不符整則忽略；通過後逐則經 rooms topic 的轉送檢核寫入本機發現表（公告先於租約）。收到 `match-start` 時，本地 `lastState` 與交給 handler 的 state 以 wire 頂層鎖定包補回 `lockedStartPackage`，gridProof 取自鎖定包。participant 只對已驗 roster／rules／manifest／series context 簽 commitment，收到完整且逐筆驗簽的 locked commitment set 後才 reveal；spectator 不參與 ceremony，但會驗完整 proof。
+單 link 對房主的消費面：`room-state`／`chat`／起跑 commitment-reveal／`match-start` 路由至 handlers＋ 快取 `lastState`；`ping`→ 自動 `pong`；link 關閉或收到 `room-exit` ＝`onHostLost`，結束方式分為「收到離房通知」（帶原因，`host-leaving` 另帶關房與改連提示）與「連線關閉」，由 [§6.1](#61-房主繼任) 處理。`room-exit` 只在已入房（有房間狀態）後處理；`host-leaving` 附帶的關房須由這條 link 的房主簽署、原因 `host-left` 或 `room-closed`、房號與世代等於房間狀態且簽章有效，不符時整則忽略。`room-state` 附帶的繼任名冊在下列條件全部成立時才採用，任一項不符時只忽略名冊：簽署者、名冊上的房主與房間狀態的房主都是這條 link 的房主；房號、世代與名單都等於房間狀態；與手上的名冊相比，房號不同、世代較新，或同房號、同世代、同房主而 `rosterSeq` 較大且 `exclusionSeq` 不較小；簽章有效。`host-records` 只處理第一則，入房結果之前收到的先暫存、入房被拒時不處理；公告的簽署者與 `hostPeerId` 須為這條 link 的房主、房號與世代須等於房間狀態，每筆租約的簽署者須為租約上的成員、列在名單上且房號、房主、世代相同，任一項不符整則忽略；通過後逐則經 rooms topic 的轉送檢核寫入本機發現表（公告先於租約）。收到 `match-start` 時，本地 `lastState` 與交給 handler 的 state 以 wire 頂層鎖定包補回 `lockedStartPackage`，gridProof 取自鎖定包。participant 只對已驗 roster／rules／manifest／series context 簽 commitment，收到完整且逐筆驗簽的 locked commitment set 後才 reveal；spectator 不參與 ceremony，但會驗完整 proof。
 
 ## 6. 服務編排（`room-service.ts` `RoomService`）
 
@@ -132,7 +159,19 @@ HostRoom 只持 OPAQUE server setup／registration record；participant 成功�
 - **`updateAuthorizedEntry`**：provider 先驗證輸入是目前收藏的無重複子集；RoomService 再做 `notInRoom`／`hostOnly`，HostRoom 做 `notWaiting` 與界線檢查。此狀態刻意不加入 `ActiveRoomState` succession payload 或 RoomSession resume。
 - **容量 reservation**：SpectatorServer 在非同步 `openChannel` 前呼叫共用 `CapacityReservations<PeerId>.tryReserve`；`active + reserved` 達上限立即拒絕。open 成功 commit，失敗／dispose release，當前通道 close deactivate；同 PeerId 重連可滿房替換而不增加占用。`maxPendingOpens` 是另一道 DoS 背壓，不能代替房間容量。
 - **`joinRoom`**：本機離開同一房號時正在進行的 presence 改寫結束、或離房滿 `PRESENCE_REWRITE_SETTLE_MAX_MS`（5 s）後 →`joinPresence`（開啟時的首次租約發布失敗回 `errors.room.joinAnnounceFailed`，rooms topic 沒有遠端訂閱者不算失敗；其他開啟失敗回 `errors.p2p.offline`）→peers 空 ＝`notFound`→ 以 presence 註冊序第一位為 expected host→`dialer.accept(expectedHost)`→`MemberRoom.requestJoin`。`requestJoin` 等候裁決期間 link 關閉時，處理完已收下的訊息即以 `joinRejected` 結束；關閉前收下的拒絕裁決以房主拒絕結束。進行中有較新的入房、建房或離房時以 `joinRejected` 結束。
-- **`leaveRoom`**：進行中的建房、入房與升任開房隨之結束，並釋放各自的 presence 與連線。
+- **`leaveRoom`**：進行中的建房、入房與升任開房隨之結束，並釋放各自的 presence 與連線。房主離房時關閉
+  presence 並取得簽署的 `room-close`（經 rooms topic 與 signaling 送出），再對成員與觀戰者送出附這則關房的
+  `host-leaving` 通知；關房原因在房內有其他參賽者（觀戰者不算）時為 `host-left`，名冊順位接手，沒有時為
+  `room-closed`。成員離房發布 `room-presence-left` 並送 `leave`。
+- **房主撥號**：presence 出現的節點（加入事件，以及開房時已列在 presence 的節點）由房主撥號；已在房內且
+  房間連線未中斷、撥號進行中，或上一次撥號失敗未滿 `HOST_REDIAL_MIN_INTERVAL_MS`（5 s）的節點不撥。撥給繼任
+  名冊上其餘成員的撥號不排隊、不計入上限；撥給其他節點的進行中撥號數上限為 `HOST_DIALS_IN_FLIGHT_MAX`（8）與
+  房間剩下遠端名額兩者較小者，達到上限時依先後排隊，撥號結束或房間狀態改變時依序補撥列在 presence 上的節點。
+  成員的房間連線中斷而 presence 列著該成員時補撥一次，這次失敗不記入最短間隔。撥號進行中又收到同一節點的
+  加入事件時，距該撥號開始滿 `HOST_DIAL_REPLACE_MIN_INTERVAL_MS`（2 s）另撥一通取代。
+- **移出序號推進後重發公告**：帶新移出序號的名冊以 `room-state` 廣播後，房主立即重發一次公告（公告與關房帶已
+  廣播名冊中最大的移出序號）；距上一次立即重發未滿 `HOST_EXCLUSION_REANNOUNCE_MIN_INTERVAL_MS`（5 s）時，期間的
+  推進合併成一次，在滿間隔時重發。
 - **持續 RoomSession／`resumeRoom`**：bootstrap 只在此分頁的 sessionStorage 保存 canonical 192-bit invitation 與 room／role／match hint；離房、身份 lock、角色撤銷或 epoch 變更即清除。分享 URL 只用 fragment，Race Config 讀取後立即 `history.replaceState` 移除；不得進 query、localStorage、IndexedDB、log 或 public Room。`roomPresence(roomId)` 同步回答本機與房號的關係：在房內或保留結束視圖為 `in-room`，升任交接中為 `handover`，此分頁有該房的恢復紀錄為 `resumable`，回答的線上世代不是目前的線上世代為 `unknown`，其餘為 `none`。RoomPage 訂閱沒有收到視圖時：`resumable` 重做准入；`none`，或恢復以 `errors.room.notFound` 失敗時，顯示 `errors.room.notFound` 與回賽制設定按鈕；`in-room`、`handover` 與 `unknown` 等候視圖。
 - **`setReady`**：`true` 只消費已確認的本機輪替、簽署不可變聲明；`false` 只撤銷本人。RoomService／provider／RoomPage 都沒有手動開賽 API。`true` 在簽署前先逐車檢核本機輪替的配裝（不論房間有沒有每車碰撞塊上限）：任何一台檢核不通過，即以 `ReadyLoadoutInvalidError` 拒絕，不簽署也不送出，錯誤帶從 1 起算的回合，RoomPage 顯示 `errors.room.loadoutInvalid`。房間設有每車碰撞塊上限時再比塊數：任何一台超過上限或算不出合計，即以 `VehicleColliderPieceLimitError` 拒絕，錯誤帶回合、該車塊數（算不出時為 `null`）與房間上限，RoomPage 據此顯示 `errors.room.colliderPiecesExceeded` 或 `errors.room.colliderPiecesUnknown`。
 - **Ready 被房主拒絕**：房主沒有接納一份 Ready 聲明時，把內部原因歸成拒因分類 `ReadyRejectionReason`（`loadout-invalid`、`collider-pieces`、`version-incompatible`、`room-changed`、`other`）。聲明來自其他成員時，房主只對那位聲明者送一則 `ready-rejected`，帶分類與被拒聲明的 digest（`readyDeclarationDigest`）；房間已關閉或該成員的連線已關閉時不會送出；較新的 Ready 訊息已經到達房主時也不送（這份聲明已被取代）。較新的訊息還在路上時，較早那份的拒絕照樣送出。檢核過程丟出例外時當作沒有接納，分類為 `other`。成員端只在 digest 等於手上那份送出去的聲明時處理：撤回本機的準備狀態、清掉該聲明，並在 `RoomServiceView.readyRejection` 帶出拒因，RoomPage 顯示 `errors.room.readyRejected.*` 的對應訊息。手上沒有聲明，或被拒的是較早送出、內容與手上那份不同的聲明時忽略；這樣內容不同的較早聲明被拒不會清掉之後重新送出的聲明。digest 只由聲明內容決定，撤回後原樣再送的兩份聲明 digest 相同、無法區分，這時較早那份的拒絕會被當成手上這份的拒絕。拒因在本機再次準備或撤回準備之後清為 `null`。聲明是房主自己的時候不經 wire，`setReady` 直接以 `ReadyRejectedError` 拒絕，RoomPage 顯示同一組訊息。`room-changed` 涵蓋設定 digest、membership epoch、回合數或房間不符、聲明者不在房主的 Ready 名單，以及房主取不到設定；其中房主取不到設定與雙方對同一設定算出不同 digest 的情況，再按一次準備不一定會成功。簽章、簽署者或格式不符歸為 `other`。配裝檢核（本機的 `errors.room.loadoutInvalid` 與房主的 `loadout-invalid`）沒通過的原因除了配裝不符條件，也包含零件資料讀不到。
@@ -146,41 +185,194 @@ HostRoom 只持 OPAQUE server setup／registration record；participant 成功�
   `carRotation`；晶片車遇禁用回合只顯示警告。每回合未提供時為 `false`。
 - **聊天 `ChatHub`**：`acceptChatMessage` 四關（驗章 ／sender===signer／roomId／ 限流 ＋ 封鎖）後入列 ＋ 證據史；`exportEvidenceFor(messageIds)` 只取玩家選取的保留原件，逐筆輸出 canonical DAG-CBOR + multibase base64url 字串，最多 16 筆。
 
-### 6.1 房主繼任（`#onHostLost`）
+### 6.1 房主繼任
 
-房主 link 斷時，`waiting` 由名單序次位升任 host、其餘成員 seeded 自動重掛。每位已驗 participant 都從原 host 收到以該次 OPAQUE session key 加密的 participant server state；當選者用它與固定 epoch 重開 HostRoom，從未取得 plaintext invitation。spectator server state 不進 succession；若舊政策受保護，新 host 必須關閉觀戰並提升 spectator epoch，不能降級成公開觀戰。
+只有等待階段（含倒數）有房主繼任。`preloading`／`racing`／`settling` 的房間連線關閉時，成員只放下與房主的
+連線，presence、名冊與 participant broadcaster 保留，觀戰來源依在線名單接替；房主在比賽中沒有作用。
 
-繼任的 HostRoom 沿用原房間狀態的 `vehicleColliderPieceMax`。不在倒數中的繼任，重新掛上新房主的成員若原本已 Ready，會以新的 membership epoch 經 `setReady` 重簽同一份選擇；重簽被拒絕時該成員維持未 Ready，由玩家自行再按準備。
+`RoomServiceView.session`（`RoomSessionState`）回報本機與房間的連線階段：`active`、`host-check`（確認房主
+狀態，帶開始時間與上限）、`rejoining`（正在重新連回指定的房主）、`awaiting-successor`（等候新房主，帶預期的
+繼任者，無法判定時為 `null`）與 `ended`（帶結束原因）。結束原因為 `left`、`removed`、`start-cancelled`、
+`spectator-evicted`、`host-unreachable`、`rejoin-rejected`、`succession-failed`、`room-closed`、
+`spectators-disabled` 與 `identity-in-use`，RoomPage 以 `errors.room.sessionEnded.*` 顯示。轉入 `ended` 時先以
+最後一份房間視圖通知訂閱者，再解除訂閱；本機主動離開（`left`）以外的原因保留這份結束視圖。連線階段不是
+`active` 時，`setReady`、`sendChat` 與 `removeParticipant` 以 `errors.room.reconnecting` 失敗。
 
-授權通關名單同樣不進 succession；新 HostRoom 預設空集合。這是權威生命週期邊界，不以 sessionStorage 模擬 host reload recovery；完整 reload 依既有 host loss／繼任處理。
+#### 6.1.1 連線結束後的分流（`#onHostLost`）
 
-倒數屬 waiting 的鎖定子狀態。決定性下一位 host 只有在完整 `LockedStartPackage` 可重驗、digest 相同且排除舊 host 後仍滿足嚴格多數時才以原 deadline 恢復倒數；舊 host 列入 `preStartDisconnects`。其他原 roster participant 可免密重新掛 room-control，但不重簽 Ready；新加入者仍拒絕。條件不成立即不沿用倒數。
+成員與房主的房間連線結束時：
 
-成員持有房主本人簽署的關房時，房主缺席的判定只看發現表；這則關房來自離房通知，或本機發現表記載的同房號、同世代、原因為 `host-left` 且驗章通過的關房，升任時作為前任關房附在繼任證明。
+- 還沒有房間狀態：以 `room-closed` 結束。
+- 收到 `start-cancelled` 或 `spectator-evicted` 通知：以同名原因結束；等待階段收到 `removed`：以 `removed` 結束。
+- 收到 `host-leaving`：附帶的關房寫入本機發現表。原因為 `room-closed` 時以 `room-closed` 結束；等待階段原因為
+  `host-left` 時記下這則關房與改連提示，進入確認房主狀態。
+- 不在等待階段：只放下連線（見上）。
+- 其餘情況（等待階段的連線關閉，或收到 `host-left` 的離開通知）：進入確認房主狀態。
 
-沒有房主本人簽署的關房時，房主缺席另需房間頻道紀錄的送達管道可用。管道依房主該世代公告的收件路徑決定：只經 signaling 收到時看 signaling 連線的可用確認，只經 rooms topic 收到時看 rooms topic 有無遠端訂閱者；兩者都收到過或沒有收件紀錄時，任一條可用即可。管道中斷過時，須自最後一次收到房主公告起累計可用滿 `HOST_ABSENCE_CHANNEL_MIN_MS`（120 s，等於公告 lease），而且目前這一段已連續可用滿 `HOST_ABSENCE_CHANNEL_STABLE_MS`（30 s，等於重公告間隔）。可用確認把本機最近一則紀錄經 signaling 送給本機，間隔 `RECORD_CHANNEL_PROBE_INTERVAL_MS`（5 s），滿 `RECORD_CHANNEL_PROBE_TIMEOUT_MS`（5 s）未轉回即判定不可用。可用與否只看最近送出的一則，途中為未定；確認房主狀態的每次評估都取樣，收到轉回時立即重新評估。
+#### 6.1.2 繼任名冊、順位與預期的繼任者
 
-房主的頁面離開（`pagehide`）時，若房間在等待階段（含倒數）且房內有其他參賽者，房主卸任：簽署並送出 `room-close`（`host-left`），對成員與觀戰者送出房主離開通知，名冊順位 1 依關房接手。卸任的房主以成員身分進入確認房主狀態，租約寫給順位 1、世代加 1，頁面從 bfcache 回復時由新房主撥回；重新整理後以一般成員身分重新入房。房內沒有其他參賽者（只有房主，或只剩觀戰者）時，房主關閉房間：簽署並送出 `room-close`（`room-closed`），通知觀戰者，本機的房間連線以 `room-closed` 結束。比賽中的頁面離開不觸發卸任或關房。
+名冊由房主簽署並隨 `room-state` 送給 participant（[§4](#4-房主權威host-roomts-hostroom)），成員依 [§5](#5-成員端host-roomts-memberroom)
+的條件採用。順位依名冊的循環序：名冊上排在前任之後的第一位為順位 1，依此類推，排到名冊尾端後從頭接續
+（`successionOrder`）。確認房主狀態期間，本機發現表收下的房主公告附帶名冊、由斷線前的房主在同房號與同世代
+簽署，而且依 §5 的比較規則比手上的名冊新時，參賽者改用這份名冊。
 
-關房的原因由房主簽署並區分兩種語意：`host-left` 表示房主卸任，收端等候名冊順位接手；`room-closed` 表示房內沒有其他參賽者、房間關閉。房主主動離房與頁面離開都依房內有無其他參賽者決定原因。收端持有房主本人簽署、同房號、同世代且驗章通過的 `room-closed` 時，以 `room-closed` 結束；繼任證明附帶的前任關房只接受 `host-left`。
+**預期的繼任者**：名冊上依順位最前的「本機，或持有寫給房主該世代、未到期租約的成員」。觀戰者、名冊不是房主
+在該房號與世代簽署的、名冊不含本機，或本機發現表沒有該房主世代的紀錄時無法判定。
 
-兩位房主並存於同一前任的同一世代時，雙方的簽章公告經 rooms topic 或 signaling 送達，各自的發現表以相同的比較規則決定勝方，讓位方帶著改連提示卸任，成員與觀戰者改連勝方。
+#### 6.1.3 確認房主狀態
 
-確認房主狀態期間，成員同時受話的對象依序為：改連對象；倒數截止前的名冊順位 1；沒有改連對象時，期限內的改連提示（提示的房主等於本機推定的預期繼任者且世代等於原房主世代加 1）、等候中的預期繼任者（世代加 1）與原房主。收下 offer 後失敗時立即重新受話，其他失敗隔 `HOST_CHECK_ACCEPT_RETRY_MS`（1 s）。重新入房期間其他受話收下的連線保留，每個受話對象至多 1 條：入房成功、被拒或受話對象取消時關閉；入房以沒有結果的失敗結束時，依當下的對象重新受話，並依受話順序改用保留的連線重新入房。改連開始時取消所有受話，新的 presence 開啟後重新受話。
+進入確認房主狀態時記下開始時間與上限 `HOST_CHECK_HARD_LIMIT_MS`（270 s，等於自報 ttl 的生效上限 120 s
+加收件時戳容許 30 s 再加一個成員租約 120 s），每 `HOST_CHECK_POLL_INTERVAL_MS`（1 s）評估一次，同時敲門與
+受話等候撥入。成員的 presence 在這段期間保留，租約寫給斷線前的房主與世代。每次評估依序處理：
 
-重新入房成功而入房的房主或世代與成員 presence 所屬的不同時，成員關閉原 presence、開啟寫給新房主世代的 presence；開啟失敗時每隔 `HOST_CHECK_KNOCK_INTERVAL_MS` 重試，同一房間的改寫依序進行，前一次開啟結束後才開始下一次。期間又與房主斷線時，確認房主狀態先等進行中的開啟結束：開好的 presence 寫給目前應寫的房主世代時直接沿用，其餘情況以斷線前的房主與世代重開。
+1. 本機發現表記載斷線前的房主在同房號、同世代簽署、原因 `room-closed` 且簽章有效的關房：以 `room-closed` 結束。
+2. 採用發現表上較新的名冊（§6.1.2），以及發現表記載的同一房主世代、原因 `host-left` 且簽章有效的關房。
+3. 發現表認定另一位房主（見 §6.1.7 的「本房已知房主紀錄」），而且其世代不小於斷線前的房主世代、或等於改連提示
+   的房主與世代：改連這位房主（§6.1.5）。改連開始滿 `HOST_REJOIN_WINDOW_MS`（30 s）沒有連回時以
+   `succession-failed` 結束。
+4. 持有改連提示時，自進入確認房主狀態起 `NEXT_HOST_HINT_WAIT_MS`（30 s，等於重公告間隔）內只等候新房主、不升任；
+   逾時後照一般流程處理。
+5. 房主在線的重連時窗（見下）。
+6. 到上限時以 `succession-failed` 結束。
+7. 發現表有房主該世代的有效公告：留在確認房主狀態；等候新房主期間房主的公告再出現時回到確認房主狀態。
+8. 房主缺席（見下）時：預期的繼任者是本機則升任（§6.1.4），是其他成員則等候新房主。
 
-成員在確認房主狀態與等候新房主期間每 `HOST_CHECK_KNOCK_INTERVAL_MS` 敲門一次；與租約所寫給的房主的房間連線受話已收下該房主的 offer、還沒有結束的期間，該次敲門略過。握手的上限是受話的整體逾時 `ROOM_LINK_TIMEOUT_MS`。
+**房主缺席**：發現表沒有房主該世代的有效公告，而且下列條件都成立：
 
-房主在線（斷線後收到房主該世代的公告）時，成員記下那則公告的簽署時戳，重新連上房間的時窗 `HOST_REJOIN_WINDOW_MS`（30 s）從判定在線起算。時窗過後，發現表房主該世代的有效公告比記下的那則晚簽署時，成員以 `host-unreachable` 離房；沒有較晚簽署的有效公告時，成員留在確認房主狀態，房主的公告到期時依房主缺席判定處理。
+- 房間頻道紀錄的送達管道可用。管道依房主該世代公告的收件路徑決定：只經 signaling 收到時看 signaling 連線的
+  可用確認，只經 rooms topic 收到時看 rooms topic 有無遠端訂閱者；兩者都收到過或沒有收件紀錄時，任一條可用
+  即可。管道中斷過時，須自最後一次收到房主公告起（沒有收件紀錄時自進入確認房主狀態起）累計可用滿
+  `HOST_ABSENCE_CHANNEL_MIN_MS`（120 s，等於公告 lease），而且目前這一段已連續可用滿
+  `HOST_ABSENCE_CHANNEL_STABLE_MS`（30 s，等於重公告間隔）。可用確認把本機最近一則紀錄經 signaling 送給本機，
+  間隔 `RECORD_CHANNEL_PROBE_INTERVAL_MS`（5 s），滿 `RECORD_CHANNEL_PROBE_TIMEOUT_MS`（5 s）未轉回即判定不可用。
+  可用與否只看最近送出的一則，途中為未定；每次評估都取樣，收到轉回時立即重新評估。
+- signaling 名單沒有列出房主。Gossip 判定缺席之後持續 `SIGNALING_STALE_AFTER_MS`（30 s）時，signaling 名單視為
+  過時，判定不看這一項。
 
-等待階段的升任先等本機進行中的 presence 改寫結束，上限同為 `PRESENCE_REWRITE_SETTLE_MAX_MS`；倒數中立即升任。升任開始、同一身分在其他裝置使用，或離房滿上限之後才開好的成員 presence，以不發布離開的方式關閉；其他需要關閉的 presence 發布離開，離開送出後改寫才算結束。每次開啟的 presence 各自持有 signaling 連線，開始得最晚的一次作為撥號與受話使用的 presence，關閉時只關閉自己的連線。
+持有房主本人簽署、同房號、同世代、原因 `host-left` 且驗章通過的關房時（來自離開通知，或本機發現表記載），
+發現表沒有房主該世代的有效公告即為缺席，不看送達管道與 signaling 名單；升任時這則關房作為前任關房附在繼任證明。
+
+**房主在線**：斷線後收到房主該世代的公告時，成員記下那則公告的簽署時戳，重新連上房間的時窗
+`HOST_REJOIN_WINDOW_MS`（30 s）從判定在線起算。時窗過後，發現表房主該世代的有效公告比記下的那則晚簽署時，
+成員以 `host-unreachable` 離房；沒有較晚簽署的有效公告時，成員留在確認房主狀態，房主的公告到期時依房主缺席
+判定處理。
+
+**敲門**：成員在確認房主狀態與等候新房主期間每 `HOST_CHECK_KNOCK_INTERVAL_MS`（5 s）以新的入房嘗試識別重發
+租約；與租約所寫給的房主的房間連線受話已收下該房主的 offer、還沒有結束的期間，該次敲門略過。握手的上限是受話的
+整體逾時 `ROOM_LINK_TIMEOUT_MS`。房主的發現表收到換了入房嘗試識別的租約時發出加入事件，房主依 [§6](#6-服務編排room-servicets-roomservice)
+的「房主撥號」撥回。
+
+**受話**：確認房主狀態期間，成員同時受話的對象依序為：改連對象；倒數中收到房主離開通知時，原截止時間之前的
+名冊順位 1；沒有改連對象時，期限內的改連提示（提示的房主等於本機推定的預期繼任者且世代等於原房主世代加 1）、
+等候中的預期繼任者（世代加 1）與原房主。收下 offer 後失敗時立即重新受話，其他失敗隔
+`HOST_CHECK_ACCEPT_RETRY_MS`（1 s）。重新入房期間其他受話收下的連線保留，每個受話對象至多 1 條：入房成功、
+被拒或受話對象取消時關閉；入房以沒有結果的失敗結束時，依當下的對象重新受話，並依受話順序改用保留的連線重新
+入房。改連開始時取消所有受話，新的 presence 開啟後重新受話。
+
+#### 6.1.4 升任（`#promote`）
+
+輪到本機升任時，等待階段（不在倒數）先等本機進行中的成員 presence 改寫結束，上限
+`PRESENCE_REWRITE_SETTLE_MAX_MS`（5 s）；倒數中立即升任。升任以前任世代加 1 開房，每則公告附繼任證明
+`{ predecessor, predecessorEpoch, roster, rank, predecessorClose? }`：前任簽署的名冊、本機在名冊上的順位，以及
+持有時的前任關房。開房時本機發現表須已接受本機的繼任公告；沒有接受時以成員身分回到確認房主狀態，沿用進入時的
+開始時間與上限，並記下這份名冊（`rosterSeq` 與 `exclusionSeq`），手上的名冊是這份時不升任，等候其他繼任者
+或較新的名冊。開房期間離房或有其他房間操作時以 `left` 結束，其餘開房失敗以 `succession-failed` 結束。
+
+升任沿用聊天與頁面訂閱，房間聊天加入一則 `host-changed` 系統訊息。舊的 presence，以及升任時進行中的成員 presence
+改寫之後才開好的 presence，都以不發布離開的方式關閉。每位已驗 participant 都從原房主收到以該次 OPAQUE session key
+加密的 participant server state；升任者用它與固定 epoch 重開 HostRoom，從未取得 plaintext invitation。名冊上的
+其餘成員以 seeded 身分免密重新入房。spectator server state 不進繼任；舊政策受保護時，新房主關閉觀戰並提升
+spectator epoch，不降級成公開觀戰。繼任的 HostRoom 沿用原房間狀態的 `vehicleColliderPieceMax`。授權通關名單同樣
+不進繼任，新 HostRoom 預設空集合；這是權威生命週期邊界，不以 sessionStorage 模擬房主重新載入。
+
+**撥號接回**：開房時已列在 presence 的節點依「房主撥號」撥號；另依名冊順位撥給其餘成員（循環序、不含本機），第一位立即撥、第 k 位
+（從 0 起算）在 k × `SUCCESSION_DIAL_STAGGER_MS`（2 s）時撥。沿用倒數時對其餘名冊成員立即全部撥號，並在原截止時間
+之前每 `SUCCESSION_COUNTDOWN_REDIAL_INTERVAL_MS`（250 ms）重撥還沒接回的名冊成員，不受撥號失敗後的最短間隔限制。
+
+**倒數中的繼任**：倒數屬 waiting 的鎖定子狀態。升任時下列條件全部成立才以原截止時間恢復倒數：現在早於原截止
+時間、完整 `LockedStartPackage` 可重驗、鎖定包的 ReadySet digest 等於斷線前房間狀態的 digest，且排除倒數斷線
+名單與前任後達開賽門檻（至少 2 人且為原鎖定 roster 嚴格多數）。前任列入倒數斷線名單與 `preStartDisconnects`；
+其他原 roster participant 免密重新掛回 room-control，不重簽 Ready；倒數中不接受新加入者。條件不成立時房間回到
+收集階段，全員未 Ready。倒數中收到房主離開通知、名冊順位 1 不是本機的成員，在原截止時間之前同時受話等候順位 1
+撥入，不等本機發現表認定順位 1。
+
+#### 6.1.5 改連與重新入房
+
+**改連**（`#retarget`）：取消所有受話，撤回目前的租約（發布離開），以新的入房嘗試識別開啟寫給新房主世代的
+presence，開啟後受話等候新房主撥入；開啟失敗時以 `succession-failed` 結束。
+
+**重新入房**（`#rejoin`）：以撥入的連線重新送入房請求。入房結果的房號、房主與世代須等於預期，房間設定與訊息
+設定須通過檢核，不符時以 `rejoin-rejected` 結束；房主拒絕入房時以 `rejoin-rejected` 結束（拒因為觀戰關閉時以
+`spectators-disabled`）。逾時、連線關閉等沒有入房結果的失敗回到入房前的連線階段並重新受話。成功後連線階段回到
+`active`；房主換人時房間聊天加入 `host-changed` 系統訊息；成員 presence 寫給的房主世代與入房的不同時，改寫給
+入房的房主世代。
+
+**重新入房後的準備狀態**：入房的房間在倒數中時，本機的準備依鎖定包是否含本機的聲明決定，不重簽。斷線前在倒數、
+入房後不在倒數時，本機為未準備。其餘情況，斷線前本機已被接納或聲明在等房主結果時，以新的 membership epoch 經
+`setReady` 重簽同一份選擇；重簽被拒時本機維持未準備並解除選車鎖定，由玩家自行再按準備。
+
+**presence 改寫**：重新入房成功而入房的房主或世代與成員 presence 所屬的不同時，成員關閉原 presence、開啟寫給新
+房主世代的 presence；開啟失敗時每隔 `HOST_CHECK_KNOCK_INTERVAL_MS` 重試，同一房間的改寫依序進行，前一次開啟結束
+後才開始下一次。期間又與房主斷線時，確認房主狀態先等進行中的開啟結束：開好的 presence 寫給目前應寫的房主世代時
+直接沿用，其餘情況以斷線前的房主與世代重開。升任開始、同一身分在其他裝置使用，或離房滿
+`PRESENCE_REWRITE_SETTLE_MAX_MS` 之後才開好的成員 presence，以不發布離開的方式關閉；其他需要關閉的 presence 發布
+離開，離開送出後改寫才算結束。每次開啟的 presence 各自持有 signaling 連線，開始得最晚的一次作為撥號與受話使用的
+presence，關閉時只關閉自己的連線。
+
+#### 6.1.6 房主離開、卸任與關房
+
+關房的原因由房主簽署並區分兩種語意：`host-left` 表示房主卸任，收端等候名冊順位接手；`room-closed` 表示房內沒有
+其他參賽者、房間關閉。房主主動離房與頁面離開都依房內有無其他參賽者（觀戰者不算）決定原因。收端持有房主本人簽署、
+同房號、同世代且驗章通過的 `room-closed` 時，以 `room-closed` 結束；繼任證明附帶的前任關房只接受 `host-left`。
+
+**頁面離開**：房主的頁面離開（`pagehide`）時，若房間在等待階段（含倒數）且房內有其他參賽者，房主卸任：簽署並送出
+`room-close`（`host-left`），對成員與觀戰者送出房主離開通知，名冊順位 1 依關房接手。卸任的房主以成員身分進入確認
+房主狀態，租約寫給斷線前名單上排在本機之後的第一位、世代加 1，頁面從 bfcache 回復時由新房主撥回；重新整理後以
+一般成員身分重新入房。房內沒有其他參賽者（只有房主，或只剩觀戰者）時，房主關閉房間：簽署並送出 `room-close`
+（`room-closed`），通知觀戰者，本機的房間連線以 `room-closed` 結束。比賽中的頁面離開不觸發卸任或關房。成員的頁面
+離開由 presence 發布 `room-presence-left`（[peer-discovery.md §6](peer-discovery.md#6-房間發現-api)）。
+
+**自行卸任**：房主在等待階段每 `HOST_CHECK_POLL_INTERVAL_MS` 檢查一次。房內有其他參賽者，而且 Gossip 公告連續發布
+失敗滿 `HOST_STEP_DOWN_AFTER_MS`（120 s，等於成員租約時間），或兩次週期檢查之間的實際間隔超過這段時間時，房主
+卸任（同頁面離開的卸任，不帶改連提示）。倒數中不卸任，倒數中發生的間隔記下，倒數結束後處理。房內沒有其他參賽者時不卸任，記下的
+間隔一併清除。rooms topic 沒有遠端訂閱者時的發布不算失敗。
+
+**卸任的程序**（`#handOverHost`）：關閉房主 presence 並取得簽署的 `host-left` 關房（presence 沒有回傳時由本機簽署並
+寫入本機發現表），對成員與觀戰者送出附這則關房的離開通知（讓位時附改連提示），再以成員身分進入確認房主狀態；
+頁面訂閱與聊天沿用。
+
+#### 6.1.7 讓位與成員跟隨發現表
+
+**本房已知房主紀錄**：本機在這個房號當過或連上過的房主與世代，以及發現表記載的其前任。發現表認定的房主與本機
+連上的房主不同、不是本機，而且是已知房主紀錄的恢復，或其繼任紀錄的前任是已知房主紀錄（含同一前任的其他繼任者）
+時，視為「發現表認定另一位房主」。
+
+等待階段不在倒數、本機不在確認房主狀態時，每 `HOST_CHECK_POLL_INTERVAL_MS` 比對一次：
+
+- **房主讓位**：本機是房主而發現表認定另一位房主時，受話等候該房主撥入，並每 `HOST_CHECK_KNOCK_INTERVAL_MS`
+  以寫給該房主世代、有效時間 `HOST_YIELD_KNOCK_TTL_MS`（10 s）的租約敲門。該房主撥入、房間連線建立時關閉這條
+  連線；這時房間在等待階段且不在倒數、發現表認定同一房主世代的話，本機帶著改連提示卸任，成員與觀戰者改連
+  該房主。本機在這個房號讓位給同一位房主之後 `HOST_YIELD_COOLDOWN_MS`（240 s）內不讓位給他。
+- **成員跟隨**：本機是成員，發現表認定另一位房主且其世代不小於連上的房主世代時，成員關閉與連上的房主的連線
+  （不送離開）並進入確認房主狀態，由第 3 步改連。世代較小時留在連上的房主。
+
+兩位房主並存於同一前任的同一世代時，雙方的簽章公告經 rooms topic 或 signaling 送達，各自的發現表以相同的比較規則
+（[peer-discovery.md §6](peer-discovery.md#6-房間發現-api)）決定勝方，讓位方帶著改連提示卸任，成員與觀戰者改連勝方。
+
+#### 6.1.8 觀戰者與身分唯一
+
+觀戰者不在名冊上、不升任；房主缺席時等候新房主，發現表認定新房主後改連並以觀戰者重新入房。新房主關閉觀戰時
+以 `spectators-disabled` 結束。
+
+同一身分在發現表至多關聯一間房（[peer-discovery.md §6](peer-discovery.md#6-房間發現-api)）。本機身分在發現表出現
+不是本機簽署、時戳較新的公告或租約時，本機的房間以 `identity-in-use` 結束，presence 以不發布訊息的方式關閉、與房主的
+連線直接關閉。
 
 ## 7. Quick Match（既有公開房 discovery）
 
 `RoomService.quickMatch()` 從 `RoomDialerPort.quickMatchRooms()` 取得已驗證的 rooms discovery snapshot，依 [matchmaking.md §3](matchmaking.md) 選出既有公開候選，再走一般 `joinRoom(roomId, { role: 'participant' })`。它不建立房間、不產生 `match-request`／`match-offer`，也沒有預設建房 fallback。加入者沿用該房的每車碰撞塊上限；房間公告不帶上限，候選選擇不依上限篩選，車輛超過上限的玩家照常加入，在 `setReady` 被拒絕。
 
-房主公告只是預篩。HostRoom 收到 participant `join-request` 時先原子保留席次，再進 OPAQUE；成功 commit，錯誤、逾時或 link close release。公告過期或最後一席競爭失敗時，Quick Match 回到 discovery 輪詢。
+房主公告只是預篩。HostRoom 收到 participant `join-request` 時先原子保留席次，再進 OPAQUE；成功 commit，錯誤、逾時或 link close release。公告過期或最後一席競爭失敗時，Quick Match 回到 discovery 輪詢。同一房主只保留房號最小的一間作為候選；入房失敗的房號與其房主在 `QUICK_MATCH_JOIN_FAILURE_COOLDOWN_MS`（30 s）內不被選中。
 
 rooms discovery 未接或中途失效回 `errors.p2p.offline`；持續無合格房則到 deadline 回 `errors.matchmaking.timeout`。兩者都不得留下房間、presence 或 reservation（[D-20260802-08](../decisions/D-20260802-08-Quick-Match加入既有公開房.md)）。
 
@@ -200,7 +392,7 @@ rooms discovery 未接或中途失效回 `errors.p2p.offline`；持續無合格�
 
 | 風險 | 緩解 |
 |---|---|
-| 房主單點（等待房）| 僅 waiting 繼任、seededMembers 免密碼補收；`racing`／`settling` 房主無作用 |
+| 房主單點（等待房）| 僅 waiting 繼任：房主簽署的繼任名冊決定順位，發現表判定房主缺席後由預期的繼任者以下一個房主世代開房，seededMembers 免密碼補收；`racing`／`settling` 房主無作用（[§6.1](#61-房主繼任)） |
 | 無主 link 佔資源 | `attachLink` 10s join-request deadline，未表態＝斷 |
 | 中繼聊天偽冒 | 聊天自帶 `SignedPayload`、收端 sender===signer＋限流＋封鎖過濾 |
 | quickMatch 開放信任集洪水 | 簽章／時戳／nonce／per-signer 限流；封鎖清單＋版本閘下游過濾 |

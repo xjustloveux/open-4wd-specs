@@ -195,6 +195,32 @@ slug: null
 | ------------------------------------------- | --- | ---------------------------------------------------------------------------------------------------------------- |
 | `LEDGER_PROVIDER_FAULT_DOMAINS_RECOMMENDED` | 3   | 公開帳本 bootstrap 與健康 pinning 服務的 best-effort 獨立 provider 故障域建議；只供 UI／維運觀測，不構成留存保證 |
 
+### 9.2 `room-runtime`（房主繼任）
+
+時間值都以本機牆鐘計。
+
+| 常數 | 值 | 說明 |
+| --- | --- | --- |
+| `HOST_CHECK_POLL_INTERVAL_MS` | 1_000 | 確認房主狀態的評估間隔；房主讓位、自行卸任與成員跟隨發現表的檢查也用這個間隔 |
+| `HOST_CHECK_KNOCK_INTERVAL_MS` | 5_000 | 確認房主狀態與等候新房主期間重發租約（敲門）的間隔；presence 改寫開啟失敗的重試間隔 |
+| `HOST_CHECK_ACCEPT_RETRY_MS` | 1_000 | 受話在收下 offer 之前失敗時，重新受話的間隔 |
+| `HOST_REJOIN_WINDOW_MS` | 30_000 | 判定房主在線後重新連上房間的時窗；改連新房主時的接回上限 |
+| `SIGNALING_STALE_AFTER_MS` | 30_000 | Gossip 判定房主缺席持續滿這段時間時，房主缺席的判定不看 signaling 名單 |
+| `HOST_CHECK_HARD_LIMIT_MS` | 270_000 | 確認房主狀態的上限；＝ `ROOM_TTL_MAX_MS` ＋ `P2P_MESSAGE_TIMESTAMP_TOLERANCE_SEC` × 1000 ＋ `ROOM_PRESENCE_LEASE_TTL_MS` |
+| `NEXT_HOST_HINT_WAIT_MS` | 30_000 | 收到改連提示後只等候新房主、不升任的時間；等於 `ROOM_REANNOUNCE_INTERVAL_MS` |
+| `PRESENCE_REWRITE_SETTLE_MAX_MS` | 5_000 | 等候進行中成員 presence 改寫的上限：入房時等候同一房號前一個房間的改寫、等待階段升任前等候本機的改寫；到上限時照常入房或升任，之後才開好的 presence 以不發布離開的方式關閉 |
+| `SUCCESSION_DIAL_STAGGER_MS` | 2_000 | 新房主依名冊撥給其餘成員的錯開間隔；依名冊順位排列的其餘成員第 k 位（從 0 起算）在 k × 此值時撥 |
+| `SUCCESSION_COUNTDOWN_REDIAL_INTERVAL_MS` | 250 | 沿用倒數時，原截止時間之前重撥未接回名冊成員的間隔 |
+| `HOST_REDIAL_MIN_INTERVAL_MS` | 5_000 | 房主對同一節點撥號失敗後再撥的最短間隔 |
+| `HOST_DIAL_REPLACE_MIN_INTERVAL_MS` | 2_000 | 撥號進行中又收到同一節點的加入事件時，另撥一通取代的最短間隔 |
+| `HOST_DIALS_IN_FLIGHT_MAX` | 8 | 房主撥給名冊外節點的同時撥號數上限；實際上限取此值與剩下遠端名額的較小者 |
+| `HOST_STEP_DOWN_AFTER_MS` | 120_000 | 房主公告連續發布失敗或週期檢查間隔超過此值時自行卸任；等於 `ROOM_PRESENCE_LEASE_TTL_MS` |
+| `HOST_YIELD_KNOCK_TTL_MS` | 10_000 | 讓位等候期間敲門租約的有效時間；＝ 2 × `HOST_CHECK_KNOCK_INTERVAL_MS` |
+| `HOST_YIELD_COOLDOWN_MS` | 240_000 | 同一房號讓位給同一房主之後不讓位給他的時間；＝ 2 × `HOST_STEP_DOWN_AFTER_MS` |
+| `HOST_EXCLUSION_REANNOUNCE_MIN_INTERVAL_MS` | 5_000 | 移出序號推進後立即重發公告的最短間隔；期間的推進合併成一次 |
+| `QUICK_MATCH_JOIN_FAILURE_COOLDOWN_MS` | 30_000 | 快速配對入房失敗的房號與房主不被選中的時間 |
+| `ROOM_EXIT_FLUSH_MAX_MS` | 500 | 房主送出離房通知或入房拒絕後，等通道送完再關閉連線的上限 |
+
 ## 10. `network/peer-discovery`（節點發現）
 
 | 常數                                 | 值         | 說明                                                          |
@@ -202,6 +228,13 @@ slug: null
 | `BOOTSTRAP_DIAL_TIMEOUT_MS`          | 15_000     |                                                               |
 | `ROOM_PENDING_LEASE_WAIT_MS` | 30_000 | 先於公告到達的成員租約暫存時間；等於重公告間隔 |
 | `ROOM_PENDING_LEASES_MAX` | 64 | 每間房暫存租約的筆數上限；只暫存本機開啟中的房間，超過時捨棄該房最早收到的一筆 |
+| `ROOM_PRESENCE_MAX_PEERS` | 64 | 每間房未經佐證、不在繼任名冊上的成員租約上限；滿額時移除最早收錄的一筆 |
+| `ROOM_TOMBSTONE_RETENTION_MS` | 300_000 | 墓碑自項目到期時間與轉為墓碑當下兩者較早者起的保留時間；＝ 10 × `ROOM_REANNOUNCE_INTERVAL_MS` |
+| `ROOM_TOMBSTONES_MAX` | 16_384 | 發現表墓碑總數上限 |
+| `ROOM_DISCOVERY_ROOMS_MAX` | 8192 | 發現表房主項目上限；滿額時把未佐證、公告最舊的一間轉為墓碑 |
+| `ROOM_FUTURE_TIMESTAMP_TOLERANCE_MS` | 5_000 | 計算公告與成員租約的到期時間時，簽署時戳計入的部分最多超過收到時間的毫秒數 |
+| `ROOM_IDENTITY_MARKS_MAX` | 4096 | 沒有任何關聯的身分時戳紀錄筆數上限 |
+| `ROOM_IDENTITY_MARK_RETENTION_MS` | 150_000 | 沒有關聯的身分時戳紀錄與離開紀錄的保留時間；＝ `P2P_MESSAGE_TIMESTAMP_TOLERANCE_SEC` × 1000 ＋ `ROOM_PRESENCE_LEASE_TTL_MS` |
 | `DIRECT_LOSS_REDIAL_BASE_MS`         | 1_000      | 直接連線全失後重撥的第一級間隔；逐級倍增，等候取該級的一半到全額之間的亂數 |
 | `DIRECT_LOSS_REDIAL_MAX_MS`          | 16_000     | 重撥間隔上限                                                  |
 | `DIRECT_LOSS_STABLE_MS`              | 16_000     | 接上的連線持續多久才算恢復、退避歸零；等於重撥間隔上限        |

@@ -3959,6 +3959,14 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md",
+      "type": "decision",
+      "domain": [
+        "比賽房間"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -6742,6 +6750,10 @@
     },
     {
       "from": "decisions/D-20260710-04-等待房star拓撲.md",
+      "to": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md"
+    },
+    {
+      "from": "decisions/D-20260710-04-等待房star拓撲.md",
       "to": "程式架構/matchmaking.md"
     },
     {
@@ -7467,6 +7479,10 @@
     {
       "from": "decisions/D-20260814-23-Ready提交驗證與倒數.md",
       "to": "decisions/D-20261222-01-倒數中連線中斷的成員在取消與賽終時移出房間.md"
+    },
+    {
+      "from": "decisions/D-20260814-23-Ready提交驗證與倒數.md",
+      "to": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md"
     },
     {
       "from": "decisions/D-20260815-02-註解品質本機前移與多語PR流程.md",
@@ -10921,6 +10937,34 @@
       "to": "程式架構/room-runtime.md"
     },
     {
+      "from": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md",
+      "to": "decisions/D-20260710-04-等待房star拓撲.md"
+    },
+    {
+      "from": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md",
+      "to": "decisions/D-20260814-23-Ready提交驗證與倒數.md"
+    },
+    {
+      "from": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md",
+      "to": "流程/配對.md"
+    },
+    {
+      "from": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md",
+      "to": "程式參數/network.md"
+    },
+    {
+      "from": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md",
+      "to": "程式架構/matchmaking.md"
+    },
+    {
+      "from": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md",
+      "to": "程式架構/peer-discovery.md"
+    },
+    {
+      "from": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md",
+      "to": "程式架構/room-runtime.md"
+    },
+    {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20260428-01-初始企劃骨架與模組化規格基線.md"
     },
@@ -12779,6 +12823,10 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261222-01-倒數中連線中斷的成員在取消與賽終時移出房間.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -17551,6 +17599,10 @@
     {
       "from": "程式架構/程式流程/matchmaking.md",
       "to": "程式架構/network-sync.md"
+    },
+    {
+      "from": "程式架構/程式流程/matchmaking.md",
+      "to": "程式架構/room-runtime.md"
     },
     {
       "from": "程式架構/程式流程/network-sync.md",

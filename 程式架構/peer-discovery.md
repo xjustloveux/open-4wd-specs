@@ -111,6 +111,10 @@ type RoomAnnouncement = SignedPayload<{
   type: "room-announce";
   roomId: RoomId; // canonical lowercase UUID v4（見 matchmaking.md generateRoomId）
   hostPeerId: PeerId;
+  hostEpoch: number; // 房主世代：建房為 0，每次繼任加 1
+  exclusionSeq: number; // 房主已簽好並以房間狀態廣播的繼任名冊中最大的移出序號
+  succession?: RoomSuccessionClaim; // 只出現在、且必出現在世代大於 0 的公告
+  roster?: EmbeddedSigned<RoomSuccessionRosterPayload>; // 房主最新的已簽名冊；移出序號等於公告所載時附上
   signalingEndpoint: string | null;
   gossipSignaling: boolean;
   trackId: string;
@@ -129,7 +133,43 @@ type RoomCloseEvent = SignedPayload<{
   type: "room-close";
   roomId: RoomId;
   reason: "race-over" | "host-left" | "room-closed" | "expired"; // host-left＝房主卸任、依名冊接手；room-closed＝沒有其他參賽者、房間關閉
+  hostEpoch: number; // 關閉的房主世代
+  exclusionSeq: number;
 }>;
+type RoomPresence = SignedPayload<{
+  type: "room-presence"; // 成員租約
+  roomId: RoomId;
+  peerId: PeerId;
+  hostPeerId: PeerId;
+  hostEpoch: number; // 租約寫給的房主世代
+  admissionAttempt: string; // 入房嘗試識別：16 隨機位元組的正規、不補位 base64url；每次開啟與每次敲門重新產生，定期刷新沿用
+  ttl: number;
+}>;
+type RoomPresenceLeft = SignedPayload<{
+  type: "room-presence-left";
+  roomId: RoomId;
+  peerId: PeerId;
+  hostPeerId: PeerId;
+  hostEpoch: number; // 撤銷的租約所寫給的房主世代
+}>;
+// 內嵌簽章：欄位同 SignedPayload，nonce 與 signature 以正規、不補位的 base64url 字串承載
+type EmbeddedSigned<T> = { payload: T; timestamp: number; signer: PeerId; nonce: string; signature: string };
+type RoomSuccessionRosterPayload = {
+  type: "room-succession-roster";
+  roomId: RoomId;
+  hostPeerId: PeerId; // 簽署者，即簽署當時的房主
+  hostEpoch: number;
+  rosterSeq: number; // 同一房號與世代內遞增
+  exclusionSeq: number;
+  members: PeerId[]; // 參賽者進房序、含房主；1..PLAYERS_PER_RACE_MAX、不重複
+};
+type RoomSuccessionClaim = {
+  predecessor: PeerId;
+  predecessorEpoch: number;
+  roster: EmbeddedSigned<RoomSuccessionRosterPayload>; // 前任簽署
+  rank: number; // 從 1 起算：在名冊上排在前任之後第幾位（循環序）
+  predecessorClose?: EmbeddedSigned<RoomCloseEvent["payload"]>; // 前任簽署、原因須為 host-left
+};
 // signaling 使用 /open4wd/<chainId>/signaling/v1/<canonical-scope> 獨立動態 topic，
 // offer／answer：payload = { type:'signal-v1', scope, target, message }
 // ICE candidate：payload = { type:'signal-candidates-v1', scope, target, candidates }；topic 與 payload scope 必須相同
@@ -269,7 +309,7 @@ interface RoomDiscovery {
 ```
 
 `RoomDiscoveryImpl` 以 `Map<RoomId, RoomAnnouncement>` 維護房間表：`room-announce` 寫入、
-`room-close` 刪除。讀取函式（含 `waitForRoom`）只回傳未到期的公告與成員租約；房間組裝端每 30s 呼叫
+`room-close` 把項目轉為墓碑（見下方「房主世代與換房主」）。讀取函式（含 `waitForRoom`）只回傳未到期的公告與成員租約；房間組裝端每 30s 呼叫
 `sweepExpired` 釋放到期項並發出成員離開事件，停止發現層時一併停止。房主公告與 joiner 租約由週期計時器每 30s
 （`ROOM_REANNOUNCE_INTERVAL_MS`）重新發布，計時器每次觸發都發布一則。lease TTL 為 120s：涵蓋背景分頁進入一分鐘級 timer
 throttling 後的一次漏拍與網路延遲；接收端自報 `ttl` 的生效上限 `ROOM_TTL_MAX_MS` 等於 lease TTL。
@@ -295,6 +335,52 @@ throttling 後的一次漏拍與網路延遲；接收端自報 `ttl` 的生效�
 收件端以 `TopicSubscriber.verifyRelayed` 檢核轉送的紀錄：topic、格式、大小上限、簽章與時戳
 容許範圍，通過後走與 GossipSub 收訊相同的寫入；轉送的收訊額度由 room link 的 quota 承擔。
 
+房間組裝端轉發發現表的加入事件給房主：Gossip 的加入事件（新租約、到期後的租約、入房嘗試識別改變）一律轉發，
+signaling 名單的加入事件依已見名單去重。成員開啟 presence 時未指定房主世代的話，租約寫給發現表該房有效公告的房主與
+世代，沒有有效公告時寫給 signaling 名單的第一位、世代 0；確認房主狀態、改連與重新入房時改寫給指定的房主世代
+（[room-runtime.md §6.1](room-runtime.md#61-房主繼任)）。
+
+**房主世代與換房主**：發現表每間房至多一個房主項目，記載房主、世代、該世代的最大移出序號與最後一則公告的簽署時戳。
+項目在公告過期、被關或被取代時轉為墓碑，自項目到期時間與當下兩者較早者起保留 `ROOM_TOMBSTONE_RETENTION_MS`
+（300 s，重公告間隔的 10 倍）；寫給墓碑世代的租約保存在墓碑內。項目轉為墓碑或被移除時，寫給它的每筆租約各發出一次
+離開事件。公告依下列順序處理：
+
+1. 簽署者須為公告的房主。附帶名冊時，名冊的簽署者與名冊上的房主須為公告的房主、房號與世代相同、移出序號等於公告
+   所載且簽章有效，任一項不符整則拒收。之後套用身分唯一（見下）。
+2. 同一房主、同一世代的公告為刷新，移出序號取兩者較大者。
+3. **房主恢復**：墓碑的房主本人在同一世代送出比他最後已知時戳新的公告，或目前繼任項目的前任本人在同一世代送出晚於
+   接受該繼任時前任最後已知時戳的公告時，恢復為房主並移除以他為前任的繼任項目；墓碑內未到期的租約沿用並各發出加入
+   事件。本表沒有目前項目、墓碑是繼任者的墓碑而公告者是其前任時同樣恢復，墓碑內寫給繼任者世代的租約不沿用。
+4. 沒有繼任證明的公告：本表沒有該房的項目、也沒有保留中的墓碑時接受為新房間，其餘拒收。
+5. 附繼任證明的公告依序檢查，全部通過才驗內嵌簽章並接受：
+   - 結構：前任不是簽署者；名冊的簽署者與名冊上的房主都是前任、房號相同。附前任關房時，關房由前任簽署、原因
+     `host-left`、房號相同、世代等於前任世代，且名冊的移出序號不小於關房所載。
+   - 世代：公告世代＝前任世代＋1；名冊世代＝前任世代。
+   - 順位：簽署者在名冊上正好是前任之後第 `rank` 位（循環序）。
+   - 本表紀錄：依本表的項目、墓碑與前任紀錄，檢查繼任的世代順序、名冊的移出序號、附帶關房的時戳、前任是否已離開，
+     以及名冊上排在簽署者之前的其他成員寫給前任的租約；本表擁有者本人的租約不列入這項檢查。
+   - 競爭：本表已有同一前任世代的繼任者時，名冊序號較大者勝；序號相同而名冊相同時順位較小者勝；序號相同而名冊不同
+     時，名冊摘要（payload 的 dag-cbor 編碼取 SHA-256、小寫十六進位）字典序較小者勝。
+
+   接受時前任的有效項目轉為墓碑，或移除被取代的同世代繼任者；本表的前任紀錄的移出序號取它與名冊、附帶關房所載三者的
+   最大值。
+6. 新房間、房主恢復與繼任需要房間名額時，先把到期項目轉為墓碑；項目數達 `ROOM_DISCOVERY_ROOMS_MAX`（8,192）時把
+   未佐證、公告簽署時戳最舊的一間轉為墓碑，全部已佐證時拒收。墓碑總數上限 `ROOM_TOMBSTONES_MAX`（16,384），同一
+   房號只留最新一筆、同一房主只留最新一間的墓碑。
+
+**房主關房**：目前項目的房主與世代等於簽署者與關房世代、時戳不早於最後一則公告時，項目轉為墓碑並記下這則關房；墓碑
+的房主與世代相符、時戳不早於最後一則公告時更新墓碑，墓碑記下時戳最大的一則關房。兩種情況的移出序號都取紀錄與關房
+所載兩者較大者。
+
+**成員租約名額**：每間房（項目或墓碑）未經佐證、不在繼任名冊上的成員租約至多 `ROOM_PRESENCE_MAX_PEERS`（64）筆，
+新租約需要名額時先移除到期的租約，之後滿額時移除最早收錄的一筆，移除的是目前項目的租約時發出離開事件。繼任項目的
+名冊成員與已佐證（本機已與該成員建立房間連線，或就是本機）的租約不計入。
+
+**身分唯一**：同一身分在本表至多關聯一間房（房主公告或成員租約）。新紀錄的簽署時戳須比該身分已記錄的公告與租約
+最大時戳新，同一房號時相同也接受，不同房號時戳相同時房號較小者為準；接受時移除該身分在其他房號的關聯：被取代的房主
+項目轉為墓碑，被取代的成員租約發出離開事件。離開與關房訊息記為該身分在此房號的離開紀錄，時戳不晚於它的同房號公告
+與租約不被接受。
+
 本機簽署的 rooms topic 紀錄在發布之外，同時以 signaling 的 `room-record` 訊息定向送達 signaling 房域名單上的節點：
 
 - **收件者**：公告與關房送給名單上所有節點，名冊成員在前；租約、敲門與離開送給紀錄所寫的房主，本機是參賽者時
@@ -308,8 +394,6 @@ throttling 後的一次漏拍與網路延遲；接收端自報 `ttl` 的生效�
   時戳窗、簽章與 nonce 去重）通過後寫入發現表。房間的判定一律以紀錄的簽章與到期時間為憑，signaling 名單只決定收件者。
 - **先於公告到達的租約**：寫給發現表沒有紀錄的房主世代的租約暫存至多 `ROOM_PENDING_LEASE_WAIT_MS`（30 秒），只收本機
   開啟中的房間，每間房 `ROOM_PENDING_LEASES_MAX`（64）筆，每位成員保留最新一筆；該房主世代的公告寫入後依序套用。
-- **接手公告的順位檢查**：名冊上排在簽署者之前的其他成員都沒有寫給前任的未到期租約時才接受；發現表擁有者本人的租約
-  不列入這項檢查。
 
 joiner 在發現表有這間房、而且 rooms topic 有遠端訂閱者時，由 Gossip 承擔會合，入房不等候 signaling，開啟後在背景
 連上 signaling 並加入房域；其他情況入房時先連上 signaling。

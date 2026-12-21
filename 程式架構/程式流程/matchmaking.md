@@ -151,17 +151,32 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    Detect[偵測房主離線] --> State{房間狀態?}
-    State -->|Waiting| Next[由進房順序下一位接任]
-    State -->|Preloading/Racing/Settling| NoOp[無作用<br/>不需繼任]
-
-    Next --> Update[Update room.hostPeerId]
-    Update --> Notify[廣播給房間成員]
-
-    NoOp --> Continue[比賽繼續]
+    Lost[成員與房主的房間連線結束] --> State{房間狀態?}
+    State -->|Preloading/Racing/Settling| NoOp[只放下連線<br/>房主無作用、比賽繼續]
+    State -->|Waiting| Exit{離房通知?}
+    Exit -->|removed／start-cancelled／spectator-evicted| End[依原因結束]
+    Exit -->|host-leaving＋room-closed| Closed[房間關閉、結束]
+    Exit -->|host-leaving＋host-left 或連線關閉| Check[確認房主狀態<br/>敲門、受話、有上限]
+    Check --> Discovered{發現表認定另一位房主?}
+    Discovered -->|是| Retarget[改連新房主<br/>租約改寫給新世代]
+    Discovered -->|否| Alive{房主有效公告?}
+    Alive -->|有| Wait[等房主撥回]
+    Wait --> Rejoin
+    Alive -->|無且判定缺席| Expected{預期的繼任者}
+    Expected -->|本機| Promote[以世代加 1 開房<br/>公告附繼任證明]
+    Expected -->|其他成員| Await[等候新房主]
+    Await --> Retarget
+    Retarget --> Rejoin[重新入房<br/>重簽準備聲明]
+    Promote --> Accepted{本機發現表接受?}
+    Accepted -->|否| Check
+    Accepted -->|是| Dial[依名冊錯開撥號接回成員]
 
     classDef local fill:#e8f3ec,stroke:#3f8f5f,stroke-width:1.4px,color:#173525;
     classDef chain fill:#e7eefb,stroke:#3f6bb0,stroke-width:1.4px,color:#152848;
-    class Update local
+    classDef fail fill:#fae9e7,stroke:#b4544a,stroke-width:1.4px,color:#471d18;
+    class Promote,Dial,Rejoin local
     class NoOp chain
+    class End,Closed fail
 ```
+
+確認房主狀態的上限是 `HOST_CHECK_HARD_LIMIT_MS`（270 秒），到上限時以 `succession-failed` 結束；房主缺席判定、預期的繼任者與升任條件見 [room-runtime.md §6.1](../room-runtime.md#61-房主繼任)。
