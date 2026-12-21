@@ -122,6 +122,20 @@ active session 設為 `null`，重跑同一份已設定的 provider chain，再�
 可再次有界嘗試。room port 關閉、離房或 dispose 都屬明示關閉，必須取消訂閱、釋放舊 transport，
 並禁止延遲完成的重連重新掛回。
 
+比賽端的 mux（`match:<matchId>` scope）只服務 WebRTC mesh 建立，與房間相同設為 signaling 中斷時留在
+Gossip 收送，mesh 建立結束後關閉。mesh 建立期間：
+
+- signaling 關閉而 mux 留在 Gossip 時，以 `reconnectSignaling` 接回；有設定 signaling 端點而 mux 開啟時
+  signaling 沒接著，同樣接回。第 n 次（0 起算）接回前等候 `ROOM_RECONNECT_BACKOFF_MS` 的第 n 級（不加
+  抖動，超過級數取最後一級），接上為止。
+- 整個 mux 非預期關閉時，比賽端關閉它並以同一份設定重新開啟，每次關閉都重新開啟；mesh 已訂閱的收件與
+  在場加入處理接到新的 mux，握手接著進行。
+- 重新開啟失敗（回傳失敗或拋出例外）時停止重新開啟，mesh 中還在等候對端第一則回應的成員立即列為
+  握不上；已收到回應的對端照常完成握手或逾時。
+- mux 第一次開啟失敗時，比賽傳輸的建立以該錯誤結束。mux 開啟之後，建立結果與 signaling 是否中斷無關：
+  一律交出 mesh，已連上的對端留在 mesh，其餘列為握不上。
+- mesh 建立結束時重新開啟還在進行的話，開啟完成的 mux 隨即關閉。
+
 ### 3.2 在線查詢 `POST /presence`
 
 快速配對挑房前，client 以一次請求查詢各候選房的房主是否已在該房間 scope 註冊（[matchmaking.md §3](matchmaking.md#3-既有公開房選擇動態窗口)）。Node 與 Worker adapters 共用 `core/presence.ts` 的請求解析與名冊判定，回應格式與限流語意相同：
