@@ -73,7 +73,7 @@ interface SignedSignalWire {
 | `signal-v1` | signer→target | 端對端簽章 envelope；server 驗 canonical scope、target、時戳、nonce replay 與簽章後才 1:1 轉發，不保存 SDP／ICE |
 | `signal-v1` 的 `room-record` 訊息 | signer→target | `{ type: 'room-record', record: { payload, timestamp, signer, nonce, signature } }`：送出者本人簽署的房間頻道紀錄（公告、租約、敲門、離開、關房）。`nonce`（16 bytes）與 `signature`（64 bytes）為正規、不補位的 base64url，整則 JSON 上限 `ROOM_RECORD_MAX_BYTES`（16 KiB）。紀錄的 `signer` 等於封套的 `signer`、`payload.roomId` 等於 `room:` scope 的房號；server 與收端以同一支 `decodeSignedSignalWire` 檢核。server 把 target 等於送出者本人的訊息轉回給送出者，client 以此確認連線可用。收件者與收端寫入規則見 [peer-discovery.md §6](peer-discovery.md#6-房間發現-api) |
 | `join-request` / `join-as-spectator` | — | 正式許可與密碼裁決走房主 P2P DataChannel；signaling provider contract 只涵蓋連線發現與轉送 |
-| `room-state` / `peer-joined` / `peer-left` / `error` | server→client | 房間成員快照 / 進出廣播 / 錯誤。`signal-v1` 未轉發時 `error` 的 payload 帶該則的 `nonceHex`：目標不在房域為 `target-not-found`、已見 nonce 表達到上限為 `relay-full`；未轉發的 nonce 不記入已見表，送出端以 `nonceHex` 對應該則並經 Gossip 補送一次。**`peers` 含本機並保留註冊順序、首項即房主**＝room-control 安全相依——client 對外 presence 與「找到房間」判定須排除本機；joiner 再據過濾後首個 peer 決定房主身分與撥號驗證（`acceptRoomLink` 只接受該 peer 的 offer 防冒充），伺服器必須保序。觀戰來源不由 signaling 指定；已驗 RoomSession 以固定 participant roster 與此在線快照本地選出 `{ peerId, sourceEpoch }`（[spectator.md §2](spectator.md)）|
+| `room-state` / `peer-joined` / `peer-left` / `error` | server→client | 房間成員快照 / 進出廣播 / 錯誤。`signal-v1` 未轉發時 `error` 的 payload 帶該則的 `nonceHex`：目標不在房域為 `target-not-found`、已見 nonce 表剪除時戳窗外項目後還是達到上限為 `relay-full`；未轉發的 nonce 不記入已見表，送出端以 `nonceHex` 對應該則並經 Gossip 補送一次。**`peers` 含本機並保留註冊順序、首項即房主**＝room-control 安全相依——client 對外 presence 與「找到房間」判定須排除本機；joiner 再據過濾後首個 peer 決定房主身分與撥號驗證（`acceptRoomLink` 只接受該 peer 的 offer 防冒充），伺服器必須保序。觀戰來源不由 signaling 指定；已驗 RoomSession 以固定 participant roster 與此在線快照本地選出 `{ peerId, sourceEpoch }`（[spectator.md §2](spectator.md)）|
 | `leave` / close | — | 移除 peer、廣播 `peer-left`；`leave` 處理完**以 close code `left` 關閉該連線**（缺此步＝liveness 與 register 期限都掃不到的殭屍連線）|
 
 ## 3. 實作架構（`open-4wd-signaling` repo）
@@ -83,8 +83,8 @@ interface SignedSignalWire {
 - **`core/`**＝ 零 I/O 純函式：`room.ts` 純 reducer `step(state, input, now) → { state, effects }`（時鐘注入、不讀 `Date.now()`＝ 可決定性測試；per-room 單一狀態機）；`core/protocol/`＝**vendored 自主專案**的 wire / wire-parser / register-auth（逐字搬入 ＋MANIFEST hash＋CI 漂移檢查）——協定驗證與 client **位元組一致**，簽章 digest 不得獨立重寫。
 - **`adapters/node/`**＝Node／`ws` 自架 adapter，行程內維持 ephemeral room state。
 - **`adapters/worker/`**＝Cloudflare Worker adapter：每個 scope 一個 hibernatable
-  Durable Object；成員順序、register/signal nonce 與限流存 SQLite。持久化失敗時
-  必須在任何轉發 effect 前 fail-closed。
+  Durable Object；成員順序、register nonce 與限流存 SQLite，signal nonce 只存在房間物件的
+  記憶體已見表（喚醒後的新行程以空表開始）。持久化失敗時必須在任何轉發 effect 前 fail-closed。
 - **端點**：`GET /ws?room=<canonical-scope>`＋`POST /presence`（[§3.2](#32-在線查詢-post-presence)）＋ 選配 `POST /turn-token`；無全域 lobby。
 
 **伺服器義務**（契約由 client 程式碼鎖死、伺服器必須守住）：
@@ -158,12 +158,20 @@ active session 設為 `null`，重跑同一份已設定的 provider chain，再�
 - **訊息級**：已註冊連線每分鐘 `MESSAGE_RATE_LIMIT_PER_MIN = 1,200` 則（轉發 1:1 無放大、此限只擋線速灌流；64 人房開賽 full-mesh 握手突發約 750 則故取寬裕值；client 的房間頻道紀錄送出上限 `ROOM_RECORD_RELAY_MAX_PER_WINDOW` 為本值的一半），逾額**靜默丟棄不斷線**。
 - **傳輸層**：ws `maxPayload` 256 KiB（＝ 協定單訊息上限同值；超限由 ws 以 1009 關閉，早於任何緩衝放大）。
 - **儲存**：Node 使用有界行程內計數；Worker 的 per-connection 訊息固定窗保存在 hibernation
-  attachment，跨 isolate 喚醒仍延續。opaque IP／Peer admission／TURN bucket、replay nonce 與房間
-  membership 則由 SQLite-backed Durable Objects 保存。房間物件在最後一條連線關閉或被回收後、
+  attachment，跨 isolate 喚醒後延續。opaque IP／Peer admission／TURN bucket、register／TURN
+  nonce 與房間 membership 則由 SQLite-backed Durable Objects 保存；房間的 signal nonce 只存在
+  房間物件的記憶體已見表，表達到上限時先剪除時戳窗外的項目，喚醒後的新行程以空表開始。房間
+  membership 每位成員一列：加入時插入、離開時刪除，同一 PeerId 以新連線取代時更新該列的連線識別，
+  註冊順序接在現有最大值之後；喚醒或重啟後第一次使用儲存時刪除對應不到存活連線的列，沒有存活
+  連線時刪除表內所有列。房間有連線時，alarm 排在下列各期限之後 1 毫秒中最早的
+  一個：待註冊連線的 register deadline、已註冊成員最後活動之後 `PEER_TIMEOUT_MS`、register nonce
+  到期；本行程已排定不晚於該時間的 alarm 時不重設，喚醒後的新行程第一次排程時設定一次。alarm
+  執行 tick（回收逾期未註冊連線與失聯成員、剪除時戳窗外的 nonce、刪除到期的 register nonce 列）後
+  依同一規則排下一次，房間清空時排收尾 alarm。房間物件在最後一條連線關閉或被回收後、
   准入限流物件在每個行程第一次處理消耗請求後、TURN 憑證簽發物件在每個行程第一次完成 nonce 與
   限流交易後排收尾 alarm，時間為最晚到期的 nonce 或 bucket 到期之後 1 毫秒與當下兩者取較晚，
-  沒有紀錄時為當下；收尾時刪除到期紀錄，還有未到期紀錄就重排，
-  沒有時清空整個物件儲存（房間物件另須沒有連線），下一次使用重新建立資料表。Worker 公開入口只信
+  沒有紀錄時為當下（房間物件已排定不晚於該時間的 alarm 時沿用既有 alarm）；收尾時刪除到期紀錄，
+  還有未到期紀錄就重排，沒有時清空整個物件儲存（房間物件另須沒有連線），下一次使用重新建立資料表。Worker 公開入口只信
   Cloudflare 提供的 `CF-Connecting-IP`，不信 `X-Forwarded-For` 或 client 自填 admission header。
 
 ## 6. TURN 整合（玩家設定頁）

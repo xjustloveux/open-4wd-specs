@@ -40,8 +40,11 @@ slug: null
   已加入 libp2p mesh 的玩家。
 - **TURN token 發放端**：與 `open-4wd-turn` 以 shared secret 耦合（[§3](#3-部署變數與-secrets)、[§7](#7-耦合點)）。
 - 連線建立後即直接 P2P，signaling 不在賽中路徑上；無持久資料（房間狀態 ephemeral）。
-- Worker 的 SQLite 只保存短期成員順序、限流與 replay nonce，不保存 SDP／ICE 或遊戲資料。
-  房間物件在最後一條連線關閉或被回收、所有 nonce 到期後清空整個物件儲存；准入限流與 TURN 憑證簽發
+- Worker 的 SQLite 只保存短期成員順序、限流與 register／TURN nonce，不保存 SDP／ICE 或遊戲資料；
+  房間的 signal nonce 只存在房間物件的記憶體。成員順序每位成員一列，加入時插入、離開時刪除，
+  喚醒或重啟後第一次使用儲存時刪除對應不到存活連線的列；房間有連線時，alarm 只排在待註冊連線、成員存活與
+  register nonce 到期所需的時間，房間清空時排收尾 alarm。
+  房間物件在最後一條連線關閉或被回收、所有 register nonce 到期後清空整個物件儲存；准入限流與 TURN 憑證簽發
   物件在最晚到期的 bucket 或 nonce 到期後清空（[signaling-service.md §5](../程式架構/signaling-service.md#5-rate-limit)）。
 - Node adapter 的自建映像須符合[資安規範.md §8](../資安規範.md) 容器安全基線（Worker 路徑不涉容器）。
 
