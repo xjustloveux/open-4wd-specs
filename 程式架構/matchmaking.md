@@ -279,7 +279,7 @@ function successionOrder(members: readonly PeerId[], predecessor: PeerId): PeerI
 }
 ```
 
-房主缺席的判定、預期的繼任者與升任條件見 [room-runtime.md §6.1](room-runtime.md#61-房主繼任)。
+房主缺席的判定、預期的繼任者、升任條件與並存房主的合併見 [room-runtime.md §6.1](room-runtime.md#61-房主繼任)。
 
 進房裁決（OPAQUE role invitation／容量／封鎖／重複身分，認證拒絕＝通用原因）、participant-only encrypted succession、開賽編排皆在 [room-runtime.md §4·§6](room-runtime.md)。
 

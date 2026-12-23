@@ -156,17 +156,20 @@ flowchart TD
     State -->|Waiting| Exit{離房通知?}
     Exit -->|removed／start-cancelled／spectator-evicted| End[依原因結束]
     Exit -->|host-leaving＋room-closed| Closed[房間關閉、結束]
+    Exit -->|host-leaving＋host-yielded| Yield[跟隨讓位對象<br/>等候預接的入房結果或重新入房]
+    Yield --> Rejoin
     Exit -->|host-leaving＋host-left 或連線關閉| Check[確認房主狀態<br/>敲門、受話、有上限]
-    Check --> Discovered{發現表認定另一位房主?}
-    Discovered -->|是| Retarget[改連新房主<br/>租約改寫給新世代]
-    Discovered -->|否| Alive{房主有效公告?}
+    Check --> Alive{房主有效公告?}
     Alive -->|有| Wait[等房主撥回]
     Wait --> Rejoin
-    Alive -->|無且判定缺席| Expected{預期的繼任者}
+    Alive -->|無| Discovered{發現表有其他房主候選?}
+    Discovered -->|有| Try[敲門並受話<br/>有時限、不升任]
+    Try -->|接通| Rejoin
+    Try -->|期滿| Expected{判定缺席後<br/>預期的繼任者}
+    Discovered -->|無| Expected
     Expected -->|本機| Promote[以世代加 1 開房<br/>公告附繼任證明]
     Expected -->|其他成員| Await[等候新房主]
-    Await --> Retarget
-    Retarget --> Rejoin[重新入房<br/>重簽準備聲明]
+    Await --> Rejoin[重新入房<br/>重簽準備聲明]
     Promote --> Accepted{本機發現表接受?}
     Accepted -->|否| Check
     Accepted -->|是| Dial[依名冊錯開撥號接回成員]
@@ -179,4 +182,33 @@ flowchart TD
     class End,Closed fail
 ```
 
-確認房主狀態的上限是 `HOST_CHECK_HARD_LIMIT_MS`（270 秒），到上限時以 `succession-failed` 結束；房主缺席判定、預期的繼任者與升任條件見 [room-runtime.md §6.1](../room-runtime.md#61-房主繼任)。
+確認房主狀態的上限是 `HOST_CHECK_HARD_LIMIT_MS`（270 秒），到上限時以 `succession-failed` 結束；其他房主候選至多同時試 `RECOVERY_CANDIDATES_MAX`（5）位，等候接通的時限是 `HOST_REJOIN_WINDOW_MS`（30 秒）；房主缺席判定、預期的繼任者與升任條件見 [room-runtime.md §6.1](../room-runtime.md#61-房主繼任)。
+
+## 並存房主的合併
+
+```mermaid
+flowchart TD
+    Rival[發現表有同房號的另一位房主] --> Order{系譜、名冊順位<br/>與承認紀錄判定方向}
+    Order -->|本機房主勝| Keep[照常營運、等候對方敲門]
+    Order -->|本機房主輸| Stage[輸方房主敲門<br/>預接勝方]
+    Stage -->|join-staged| Offer[merge-offer<br/>請參賽者預接勝方]
+    Offer --> Ready{全員 merge-ready?}
+    Ready -->|是| Commit[凍結本房<br/>送出 merge-commit]
+    Commit --> Admit{勝方收下全員?}
+    Admit -->|是| Switch[參賽者一次切換到勝方<br/>輸方簽署 host-yielded 關房]
+    Switch --> Follow[觀戰者重新入房<br/>第三方改認勝方]
+    Stage -->|連不上或不收| Cancel[取消預接<br/>兩間房各自維持]
+    Ready -->|有人接不上或逾時| Cancel
+    Admit -->|否| Cancel
+    Cancel --> Cooldown[冷卻後再試]
+    Cooldown --> Rival
+
+    classDef local fill:#e8f3ec,stroke:#3f8f5f,stroke-width:1.4px,color:#173525;
+    classDef chain fill:#e7eefb,stroke:#3f6bb0,stroke-width:1.4px,color:#152848;
+    classDef fail fill:#fae9e7,stroke:#b4544a,stroke-width:1.4px,color:#471d18;
+    class Stage,Offer,Commit,Switch,Follow local
+    class Keep chain
+    class Cancel fail
+```
+
+合併只在雙方都在等待階段、不在倒數時進行；各步驟的時限與切換規則見 [room-runtime.md §6.1.7](../room-runtime.md#617-並存房主的合併)。
