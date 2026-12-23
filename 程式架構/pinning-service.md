@@ -247,10 +247,10 @@ state 讀取下一 epoch `governanceSigners` 鏈式推進信任根；epoch 單�
 鏈接連續性防回滾）。**pinning app 已明確接用 `quorum-follow`**；主 repo 客戶端仍以
 `full-refold` 為預設。領域事件窗 E2E 必須讓產生端具備 replica 未載入的 reducer，並證明
 replica 採納 canonical state 與觸發 auto-pin，避免退回「兩端剛好同 registry」的假通過。
-信任根由部署 config 的 `GOVERNANCE_SIGNERS`、`LEDGER_NETWORK_LABEL`、`LEDGER_CHAIN_GENERATION` 提供，三項與
+信任根由部署 config 的 `GOVERNANCE_SIGNERS`、`LEDGER_NETWORK_LABEL`、`LEDGER_CHAIN_GENERATION` 提供，世代大於 1 時另含 `LEDGER_INITIAL_CHECKPOINT_PROOF_COMMITMENT`；前三項與
 `LEDGER_DB_ADDRESS` 都是必填；`LEDGER_DB_ADDRESS` 必須等於由信任根算出的位址（[ledger.md](ledger.md) 〔LEDGER-R-122〕），
 服務在開任何儲存、建任何連線之前核對。治理簽署者在啟動時去重、固定排序並寫入 ledger genesis，作為檢查點採納的起始
-signer set；它不是可在 ledger options 旁路注入的 signer callback。鏈重生後的帳本（世代大於 1）的起始 signer set 是來源檢查點證明切點狀態的治理簽署者，服務核對它與 `GOVERNANCE_SIGNERS` 相同。
+signer set；它不是可在 ledger options 旁路注入的 signer callback。鏈重生後的帳本（世代大於 1）的起始 signer set 是來源檢查點證明起始狀態的治理簽署者，服務核對它與 `GOVERNANCE_SIGNERS` 相同。
 pinning 的定位：只採納與 pin，不提案、不投票、不定稿，`ledger-checkpoint-proposal` 與
 `ledger-checkpoint-signature` 只隨帳本複寫保存。兩種採納模式都驗本體的 `next_signer_set_cid` 與採納後狀態的
 `governanceSigners` 相符，`quorum-follow` 因此可由本體推進下一代信任根。pinning 逐字 vendored 主 repo 的帳本與組裝層
@@ -267,16 +267,17 @@ pinning 的定位：只採納與 pin，不提案、不投票、不定稿，`ledg
   重新啟動即可。要連的節點由 `BOOTSTRAP` 設定。
 - **鏈重生後的帳本**：信任根的世代大於 1 時，服務以來源檢查點證明為起算點經簽章鏈啟動（〔LEDGER-R-123〕）；起點的決定、
   補條目、同步監看與重新啟動到較新一代依本節其餘各項進行。設定帶兩項：`LEDGER_INITIAL_CHECKPOINT_BUNDLE_PATH` 指向 version-1
-  self-contained proof bundle，`LEDGER_INITIAL_CHECKPOINT_PROOF_COMMITMENT` 填 rebirth receipt 公開的 proof commitment。兩項在
+  self-contained proof bundle，`LEDGER_INITIAL_CHECKPOINT_PROOF_COMMITMENT` 填證明的 commitment（公告的 `target.proofCommitment`）。兩項在
   世代大於 1 時必填，世代 1 時不得設定；`GENESIS_TIMESTAMP` 在世代 1 時必填，世代大於 1 時不得設定。這組對應由設定載入核對，
   不符即以設定錯誤（結束碼 3）結束（「已設定」的判定見
   [open-4wd-pinning §3.5](../部署資訊/open-4wd-pinning.md#35-帳本信任根上線順序重新同步與結束碼)）。每次啟動，服務在建立任何
   儲存、建任何連線之前讀入 bundle 並依序核對四項：離線驗完整份內容（descriptor 與 commitment、每一塊的 CID、來源簽章鏈與切點、
-  沒有未被引用的塊）；bundle 描述的 `commitment` 與設定的 commitment 相同；`targetGovernanceSigners` 與 `GOVERNANCE_SIGNERS`
-  去除重複並排序後逐項相同；來源位址與 `LEDGER_DB_ADDRESS` 不同。bundle 讀不到或驗不過回報
+  名單變更與起始狀態、沒有未被引用的塊）；bundle 描述的 `commitment` 與設定的 commitment 相同；`targetGovernanceSigners` 與 `GOVERNANCE_SIGNERS`
+  去除重複並排序後逐項相同；描述的目標世代與 `LEDGER_CHAIN_GENERATION` 相同，而且來源網路標籤與 `LEDGER_NETWORK_LABEL` 相同。bundle 讀不到或驗不過回報
   `ledger-initial-checkpoint-bundle-invalid`，commitment 不同回報 `ledger-initial-checkpoint-commitment-mismatch`，簽署者不同
-  回報 `ledger-initial-checkpoint-signers-mismatch`，來源位址相同回報 `ledger-initial-checkpoint-source-same-ledger`，都以
-  結束碼 3 結束。判定的順序：設定載入（含上述對應）、位址與信任根的核對（位址不符時回報 `ledger-trust-root-mismatch`）、
+  回報 `ledger-initial-checkpoint-signers-mismatch`，目標世代或網路標籤不同回報 `ledger-initial-checkpoint-target-mismatch`，都以
+  結束碼 3 結束。帳本組裝層另以同一份描述與信任根比對（〔LEDGER-R-123〕），回報
+  `ledger-initial-checkpoint-source-same-ledger` 或 `ledger-initial-checkpoint-trust-root-commitment-mismatch` 時同樣以結束碼 3 結束。判定的順序：設定載入（含上述對應）、位址與信任根的核對（位址不符時回報 `ledger-trust-root-mismatch`）、
   bundle 的驗證與核對、節點身分（`BOOTSTRAP_PEER_PRIVKEY`）的讀取、資料目錄的判定；前四步只看設定與 bundle 檔，不讀取資料目錄
   的內容，資料目錄逐檔維持原狀。通過之後，
   服務在開帳本之前把 bundle 的每一塊寫入內容儲存（內容定址，重複寫入不改變內容），由節點的 bitswap 供應給其他節點。bundle

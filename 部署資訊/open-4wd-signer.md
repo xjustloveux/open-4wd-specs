@@ -118,7 +118,7 @@ Pod Security 的 baseline 與 restricted 都禁止 hostPath；叢集或此 names
 
 ### 4.2 管理指令
 
-`clear-halt`、`release-lock`、`config-export`、`config-update`、`resync` 與常駐的 `run` 共用資料目錄與實例鎖，執行前必須先停
+`clear-halt`、`release-lock`、`config-export`、`config-update`、`resync` 與四個鏈重生離線簽署指令（第 6.10 節）和常駐的 `run` 共用資料目錄與實例鎖，執行前必須先停
 常駐實例（`kubectl scale … --replicas=0` 並等 pod 結束），否則退出碼 5。`check` 不取實例鎖、不修改資料目錄，常駐實例運作中
 也可以執行。k8s 以 `render.mjs` 渲染出的 `admin-job.yaml` 在同一節點與資料卷執行（`backoffLimit: 0`、健康端點停用，與常駐 pod 同受拒絕入站的
 NetworkPolicy 涵蓋）；Job 不是 TTY，`release-lock`、`config-update` 先以 `--dry-run` 取得確認字串，`clear-halt`、`resync` 先不帶 `--confirm` 執行一次（需要確認時退出碼 5、不動資料）取得確認字串，再以
@@ -135,7 +135,7 @@ NetworkPolicy 涵蓋）；Job 不是 TTY，`release-lock`、`config-update` 先�
 - 設定檔 `/etc/open4wd-signer/signer.env`（範本不含金鑰與 `SIGNER_LISTEN`）；資料目錄 `/var/lib/open4wd-signer`
   （`StateDirectory`，0700）；金鑰檔權限 0400、擁有者為服務帳號。
 - `RestartPreventExitStatus=2 3 5`：用法、設定與前置條件錯誤不自動重啟；`ProtectSystem=strict` 等加固；不設監聽 socket。
-- 先 `check` 再啟動；需要實例鎖的管理指令（`clear-halt`、`release-lock`、`config-export`、`config-update`、`resync`）須先 `systemctl stop`。
+- 先 `check` 再啟動；需要實例鎖的管理指令（`clear-halt`、`release-lock`、`config-export`、`config-update`、`resync` 與四個 `rebirth-*`）須先 `systemctl stop`。
 - 鏈重生後的新鏈：bundle 檔放在服務帳號讀得到的位置，建議 `/etc/open4wd-signer/initial-checkpoint-bundle.json`（unit 已把這個
   目錄列為唯讀路徑），在 `signer.env` 設定 `SIGNER_INITIAL_CHECKPOINT_BUNDLE_FILE`。unit 設有 `ProtectHome` 與 `PrivateTmp`，
   放在 `/home`、`/root` 或 `/tmp` 之下的檔案服務讀不到。常駐服務與手動執行的管理指令使用同一個設定。
@@ -188,13 +188,14 @@ halt 不會自行解除。依 `/status` 的 `haltReason` 或記錄排除原因�
 halt 紀錄，不解除帳本的隔離，不得用它讓工具在原鏈上繼續運作。處置步驟：
 
 1. 保留資料目錄，不要刪除或覆寫。
-2. 由衝突證據確認共同 previous、兩個候選檢查點與各自的簽署者，查明是否有同一把金鑰簽了兩份；這樣的金鑰不得進入新鏈的治理名單。
+2. 由衝突證據確認共同 previous、兩個候選檢查點與各自的簽署者，查明是否有同一把金鑰簽了兩份；這樣的金鑰以排除處理，不進入新鏈的治理名單。
 3. 依 [資料系統.md §19](../資料系統.md) 鏈重生，切點取衝突證據中的共同 previous，或更早的良好檢查點；舊鏈封存。鏈重生的 bundle
    由 pinning 的 `pnpm ledger:rebirth-proof` 從來源鏈 pinning 資料目錄的副本產生
    （[open-4wd-pinning.md §3.4](open-4wd-pinning.md#34-genesis-one-shot-與維運腳本環境變數)），簽署工具的資料目錄可作為額外來源：
    停掉常駐實例，把步驟 1 保留的資料目錄整份複製到別處，以 `--extra-source <副本>` 加入指令；指令讀副本的 `content-blocks/` 與
-   `entry-blocks/`，補足所需的內容塊與 log head 條目。要封存的資料目錄不執行 `resync`。新部署值的
-   `chainGeneration` 加 1、`governanceSigners` 填新鏈的治理名單、`networkLabel` 沿用，帳本位址由這三者重新算出（主 repo 的
+   `entry-blocks/`，補足所需的內容塊與 log head 條目。要封存的資料目錄不執行 `resync`。名單變更所需的
+   退出聲明、背書、接受與公告由各簽署者以第 6.10 節的指令簽署。新部署值的 `chainGeneration` 加 1、`governanceSigners` 填新鏈的治理
+   名單、`networkLabel` 沿用、`initialCheckpointProof` 填證明的描述，帳本位址由這三者與證明的 commitment 算出（主 repo 的
    `print:ledger-address -- --profile <name>` 印出算出的位址）。新鏈上簽署工具的部署與第一次啟動見第 6.9 節。
 
 非 halt 的狀態欄位也需要監看（[程式架構/governance-signer.md](../程式架構/governance-signer.md) 第 15 節）：
@@ -284,8 +285,8 @@ halt 紀錄，不解除帳本的隔離，不得用它讓工具在原鏈上繼續
 參數留著時，下一次重啟會因本機帳本已有起點而拒絕啟動（退出碼 3、記錄 `allow-genesis-start-already-initialized`）；systemd 不自動
 重啟退出碼 3。參數只改變「找不到來源」這一種結果：網路上已有節點回答查詢時照常以簽章鏈載入或依來源的回答以創世開庫；啟動過程中
 只要有來源回報過檢查點，就不以創世開庫。本機留有先前落盤中斷的殘留時同樣不以創世開庫。工具在開庫前於本機由部署值的簽署者、
-網路標籤與世代算出帳本的 OrbitDB manifest 與位址；部署值的帳本位址必須等於算出的位址，相同時把 manifest 寫入本機
-（[程式架構/ledger.md](../程式架構/ledger.md) 〔LEDGER-R-121〕、〔LEDGER-R-122〕）。非 development 的部署值，帳本位址不是由這三個值
+網路標籤、世代與 `initialCheckpointProof` 的 commitment（有證明時）算出帳本的 OrbitDB manifest 與位址；部署值的帳本位址必須等於算出的位址，相同時把 manifest 寫入本機
+（[程式架構/ledger.md](../程式架構/ledger.md) 〔LEDGER-R-121〕、〔LEDGER-R-122〕）。非 development 的部署值，帳本位址不是由信任根
 算出的位址時，`check` 與 `run` 以設定錯誤拒絕（退出碼 3，回報部署值驗證的代碼，例如 `ledger-address-trust-root-mismatch`）。development 的
 部署值，位址是字串而有問題時只記為警告，由 `run` 開帳本時擋下，其他啟動檢查都通過時退出碼是 4：位址形狀合法且信任根算得出位址而兩者
 不同時，開帳本的比對以 `ledger-trust-root-mismatch` 失敗；位址形狀合法而信任根算不出位址，或位址是字串而不是形狀合法的位址（空字串是
@@ -293,7 +294,7 @@ halt 紀錄，不解除帳本的隔離，不得用它讓工具在原鏈上繼續
 `governanceSigners` 不是陣列或含有不是字串的元素，`chainGeneration`、`genesisTimestamp` 不是數字；缺少欄位也算）不記為警告：`check` 與
 `run` 以 `deployment-values-shape-invalid` 拒絕（退出碼 3），development 也一樣。第一次啟動若在開庫時失敗
 （退出碼 4），本機不算已有起點，排除原因後帶同一個參數重跑即可。部署值帶來源檢查點證明（鏈重生後的新鏈）時，第一個簽署工具
-同樣以這個參數起步，找不到來源時以證明的切點狀態開庫（第 6.9 節）。
+同樣以這個參數起步，找不到來源時以證明的起始狀態開庫（第 6.9 節）。
 
 ### 6.9 鏈重生後的新鏈
 
@@ -307,7 +308,7 @@ halt 紀錄，不解除帳本的隔離，不得用它讓工具在原鏈上繼續
    bundle 描述的 commitment 必須等於部署值 `initialCheckpointProof` 的 commitment。
 3. 使用全新的資料目錄；來源鏈的資料目錄依第 6.4 節保留。
 4. 先 `check`：它驗完整份 bundle 與部署值的對應，不寫入資料目錄。
-5. 新鏈第一個簽署工具依第 6.8 節帶 `--allow-genesis-start` 第一次啟動：找不到來源時以證明的切點狀態開庫，`/status` 的
+5. 新鏈第一個簽署工具依第 6.8 節帶 `--allow-genesis-start` 第一次啟動：找不到來源時以證明的起始狀態開庫，`/status` 的
    `ledgerStart` 為 `{kind: 'genesis', unconfirmed: true}`；起來之後移除參數。其餘簽署工具與之後的重啟、`resync`、資料目錄遺失
    後的恢復依第 6.7 節由對等節點同步，bundle 的設定保持不變。
 
@@ -316,6 +317,30 @@ bootstrap 節點發起。bundle 與部署值不對應、讀不到或
 驗不過時以退出碼 3 結束（[程式架構/governance-signer.md](../程式架構/governance-signer.md) 第 3 節）。工具把 bundle 檔整份讀入：
 區塊位元組合計超過約 384 MiB 的 bundle 讀不進來，讀入與驗證期間的記憶體用量是檔案大小的數倍，容器或服務的記憶體上限要留這個
 餘裕（同節）。
+
+### 6.10 鏈重生的離線簽署
+
+鏈重生的名單變更與公告（[資料系統.md §19](../資料系統.md)）由各簽署者以自己的治理金鑰簽署。指令不連網、不開啟帳本儲存，執行前先停掉
+常駐實例（指令要取得資料目錄的實例鎖）；選項與退出碼見 [程式架構/governance-signer.md](../程式架構/governance-signer.md) 第 7.1 節。
+
+| 指令 | 由誰執行 | 輸入檔的來源 |
+| --- | --- | --- |
+| `rebirth-withdraw --request <檔>` | 要退出的成員 | pinning 的 `--withdrawal-request-out` |
+| `rebirth-endorse --request <檔>` | 剩餘名單的成員 | pinning 的 `--membership-request-out` |
+| `rebirth-accept --request <檔>` | 新成員 | 與背書同一份待簽檔 |
+| `rebirth-announce-sign --announcement <檔> --bundle <檔> --role <source\|target>` | `target`：新鏈的每一位治理簽署者；`source`：剩餘名單的成員 | 主 repo 的 `release:rebirth-announcement -- prepare` 與 pinning 產生的 bundle |
+
+步驟：
+
+1. 停掉常駐實例，先帶 `--dry-run` 執行，讀摘要與 digest。
+2. 核對摘要。退出、背書與接受三個指令不核對切點與重複簽署的證據：操作者須自行比對摘要的「切點」與議決的切點檢查點 CID 逐字相同，
+   並與其他簽署者比對來源鏈、新鏈世代與名單；背書與接受的簽署者另比對 digest 相同。退出聲明的摘要中，「簽署內容」是簽章涵蓋的欄位，
+   「參考資訊，不在簽署內容內」列出的網路標籤與基準名單不受簽章涵蓋。`rebirth-announce-sign` 以 bundle 離線核對公告在典禮時間以外的
+   每一項，操作者核對切點、新鏈位址與新名單符合議決的內容，典禮時間等於新鏈 receipt 的 `genesisTimestamp`。
+3. 帶 `--out <檔>` 執行並逐字輸入確認字串，產生簽章檔；檔案已存在時不覆寫。
+4. 把簽章檔交給產生 bundle 的操作者（`--signature`），或組裝公告的發布者（`attach --signature`）。簽章檔不含私鑰。
+
+同一人具 `source` 與 `target` 兩種身分時，公告各簽一份。沿用名單（`carried`）的鏈重生只簽公告，不需要退出、背書與接受。
 
 ## 7. 耦合點
 

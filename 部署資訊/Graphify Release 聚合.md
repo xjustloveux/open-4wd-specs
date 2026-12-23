@@ -55,12 +55,13 @@ HTML 的 repo 也會由同一 adaptive generator 產生 `index.html`、`viewer-d
 
 ## 2. GitHub App 最小權限設定
 
-GitHub App 只用來在來源 Release 成功後喚醒 specs；它不讀來源 repo，也不攜帶圖譜資料。
+GitHub App 有兩個用途：在來源 Release 成功後喚醒 specs，以及由主專案的 `rebirth-release.yml` 在 specs 建立鏈重生的
+鏡像 Release（[資料系統.md §19](../資料系統.md)）。它不讀來源 repo，也不攜帶圖譜資料。
 
 1. 在維護者帳號的 Developer settings 建立 GitHub App。名稱須全 GitHub 唯一；Homepage URL 可填
    專案公開首頁。Webhook 關閉，不設定 callback URL，不啟用 OAuth。
-2. Repository permissions 只給 **Contents: Read and write**，其餘保持 No access。這個 write 權限只
-   是 GitHub `repository_dispatch` API 的要求，不代表 App 可修改工作樹。
+2. Repository permissions 只給 **Contents: Read and write**，其餘保持 No access。這個 write 權限是
+   GitHub `repository_dispatch` API 與建立 Release 的要求。
 3. 安裝 App 時選 **Only select repositories**，只勾 `open-4wd-specs`。不得安裝到四個來源 repo，
    也不得用 All repositories；因此 App token 無法替 specs 取得任何私有來源內容。
 4. 從 App 的 General 設定複製 Client ID，再產生 private key。四個來源 repo 各設定

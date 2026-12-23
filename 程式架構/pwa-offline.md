@@ -60,7 +60,7 @@ dispose）時中止這次組裝：依序關閉帳本、傳輸棧與節點，之�
 
 連線或開庫失敗時轉為 `local-ready`，`failure` 依帳本的固定代碼分類為 `ledger-needs-resync`、
 `ledger-conflict` 或 `ledger-unavailable`，`failureDetail` 記下該代碼與可否重試（分類表見
-〔LEDGER-R-114〕；來源檢查點證明的四個代碼與同一次頁面載入內的處置見 〔LEDGER-R-123〕）。
+〔LEDGER-R-114〕；來源檢查點證明的五個代碼與同一次頁面載入內的處置見 〔LEDGER-R-123〕）。
 不在分類表內的代碼（例如 `ledger-genesis-origin-corrupt`）不記細節，`failure` 為同一次啟動先記下的
 類別，沒有時為 `unknown`；帳本儲存由另一個分頁持有而取不到時為 `ledger-held-elsewhere`、不帶細節（見下文
 帳本儲存的跨分頁持有）；失敗當下裝置沒有網路時 `failure` 為 `physical-offline`、不帶細節。

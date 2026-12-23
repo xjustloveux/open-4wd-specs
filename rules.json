@@ -1092,13 +1092,13 @@
       },
       "anchor": {
         "file": "程式架構/governance-signer.md",
-        "line": 390,
+        "line": 422,
         "excerpt": "瀏覽器 client 不提案、不投票、不釋放鎖定：主 repo `src/` 中帳本核心（`src/ledger/`）與測試輔助（`src/testing/`）"
       },
       "refs": [
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 235
+          "line": 236
         }
       ]
     },
@@ -1135,13 +1135,13 @@
       },
       "anchor": {
         "file": "程式架構/governance-signer.md",
-        "line": 187,
+        "line": 219,
         "excerpt": "主迴圈、`release-lock`、`config-export` 與 `config-update` 在同步閘通過前不對帳本做任何寫入或定稿。"
       },
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 239
+          "line": 271
         }
       ]
     },
@@ -1159,13 +1159,13 @@
       },
       "anchor": {
         "file": "程式架構/governance-signer.md",
-        "line": 316,
+        "line": 348,
         "excerpt": "偵測到 `self-equivocation`、`foreign-instance`、`conflict`、`lock-store-unavailable`、`"
       },
       "refs": [
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 314
+          "line": 375
         }
       ]
     },
@@ -1183,7 +1183,7 @@
       },
       "anchor": {
         "file": "程式架構/governance-signer.md",
-        "line": 301,
+        "line": 333,
         "excerpt": "檢查點協定錯誤碼的處置是封閉對照表，新增錯誤碼時必須同時決定處置：`reconciliation-pending`、"
       },
       "refs": []
@@ -1202,7 +1202,7 @@
       },
       "anchor": {
         "file": "程式架構/governance-signer.md",
-        "line": 332,
+        "line": 364,
         "excerpt": "`release-lock` 只在下列前置全部成立時才釋放並改投，任一不符回退出碼 5：取得實例鎖（常駐實例已停止）；"
       },
       "refs": []
@@ -1221,7 +1221,7 @@
       },
       "anchor": {
         "file": "程式架構/governance-signer.md",
-        "line": 359,
+        "line": 391,
         "excerpt": "`config-update` 只在目前簽署者恰為一位、且就是本節點時寫入：簽署者不是恰好一位回退出碼 5 並說明多人收簽由"
       },
       "refs": [
@@ -1245,7 +1245,7 @@
       },
       "anchor": {
         "file": "程式架構/governance-signer.md",
-        "line": 379,
+        "line": 411,
         "excerpt": "公開開發金鑰只允許出現在 development：部署值的 `stage` 不是 `development` 而 `governanceSigners` 含此 "
       },
       "refs": [
@@ -1759,7 +1759,7 @@
       "refs": [
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 228
+          "line": 229
         }
       ]
     },
@@ -2025,8 +2025,8 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 222,
-        "excerpt": "- **公開凍結前的 exact v1 baseline**：本體只接受上列 exact closed shape（恰 11 個欄位）；`checkpoint_"
+        "line": 223,
+        "excerpt": "- **公開凍結前的 exact v1 baseline**：本體只接受上列 exact closed shape（恰 12 個欄位）；`checkpoint_"
       },
       "refs": [
         {
@@ -2035,7 +2035,27 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 269
+          "line": 229
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 232
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 241
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 330
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 330
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 330
         }
       ]
     },
@@ -2053,29 +2073,29 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 223,
+        "line": 224,
         "excerpt": "- **觸發條件**：`checkpointTriggerSatisfied({ previousTimestamp, timestamp, entryCoun"
       },
       "refs": [
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 229
+          "line": 230
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 231
+          "line": 232
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 240
+          "line": 241
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 252
+          "line": 313
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 269
+          "line": 330
         }
       ]
     },
@@ -2093,7 +2113,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 231,
+        "line": 232,
         "excerpt": "- `signCheckpoint(checkpointCid)`：固定順序為共同閘門 → 缺投票鎖定紀錄回 `lock-store-unavailable` "
       },
       "refs": [
@@ -2103,11 +2123,11 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 230
+          "line": 231
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 232
+          "line": 233
         }
       ]
     },
@@ -2125,7 +2145,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 239,
+        "line": 240,
         "excerpt": "- **CheckpointStore control envelope**：`{ version, revision, latest, effective, "
       },
       "refs": [
@@ -2139,19 +2159,19 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 236
+          "line": 237
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 242
+          "line": 243
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 299
+          "line": 360
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 300
+          "line": 361
         },
         {
           "file": "程式架構/ledger.md",
@@ -2177,7 +2197,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 240,
+        "line": 241,
         "excerpt": "- **遠端 adoption 與啟動 watermark**：live `ledger-checkpoint-certificate` 公告與 open 時的"
       },
       "refs": [
@@ -2191,19 +2211,11 @@
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 458
+          "line": 490
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 229
-        },
-        {
-          "file": "程式架構/ledger-checkpoint.md",
-          "line": 236
-        },
-        {
-          "file": "程式架構/ledger-checkpoint.md",
-          "line": 236
+          "line": 230
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -2215,23 +2227,31 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 255
+          "line": 238
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 260
+          "line": 238
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 267
+          "line": 316
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 296
+          "line": 321
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 311
+          "line": 328
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 357
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 372
         },
         {
           "file": "程式架構/ledger.md",
@@ -2265,37 +2285,37 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 241,
+        "line": 242,
         "excerpt": "- **同 previous sibling quarantine**：衝突以**本體 CID** 判定：若兩個不同本體 CID 都完整有效且 `previou"
       },
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 346
+          "line": 378
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 234
+          "line": 235
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 237
+          "line": 238
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 240
+          "line": 241
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 240
+          "line": 241
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 240
+          "line": 241
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 279
+          "line": 340
         },
         {
           "file": "資料系統.md",
@@ -2321,17 +2341,17 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 242,
+        "line": 243,
         "excerpt": "- **crash redo 與 pre-open reconciliation**：跨 Orbit log／CheckpointStore 不宣稱單一 tra"
       },
       "refs": [
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 240
+          "line": 241
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 241
+          "line": 242
         },
         {
           "file": "程式架構/ledger.md",
@@ -2353,7 +2373,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 250,
+        "line": 311,
         "excerpt": "- Orbit entry 使用獨立 IndexedDB blockstore `open4wd/ledger/entries`；不得與 Helia/Bitsw"
       },
       "refs": []
@@ -2372,7 +2392,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 252,
+        "line": 313,
         "excerpt": "- **檢查點切面**：條目是否屬於本機 log 視圖，只依 DAG 與最新已採納檢查點 K 判定。切面集合 S ＝ K 的 `log_head_cids`，加"
       },
       "refs": [
@@ -2382,7 +2402,7 @@
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 462
+          "line": 494
         },
         {
           "file": "程式架構/ledger-admission.md",
@@ -2390,39 +2410,39 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 223
+          "line": 224
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 253
+          "line": 314
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 254
+          "line": 315
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 255
+          "line": 316
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 257
+          "line": 318
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 257
+          "line": 318
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 263
+          "line": 324
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 279
+          "line": 340
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 300
+          "line": 361
         },
         {
           "file": "程式架構/ledger.md",
@@ -2460,7 +2480,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 255,
+        "line": 316,
         "excerpt": "- remote join 與 local `commitPrepared(finalEntryBytes, cid)` 都先經 canonical Admis"
       },
       "refs": [
@@ -2470,47 +2490,47 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 240
+          "line": 241
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 252
+          "line": 313
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 253
+          "line": 314
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 254
+          "line": 315
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 260
+          "line": 321
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 279
+          "line": 340
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 300
+          "line": 361
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 300
+          "line": 361
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 300
+          "line": 361
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 300
+          "line": 361
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 301
+          "line": 362
         },
         {
           "file": "程式架構/ledger.md",
@@ -2544,7 +2564,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 256,
+        "line": 317,
         "excerpt": "- quota eviction 只刪兩類條目，且呼叫專屬 entry blockstore 的真 `delete`：(1) 被最新已採納檢查點涵蓋（不含邊界 "
       },
       "refs": [
@@ -2562,7 +2582,7 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 257
+          "line": 318
         },
         {
           "file": "程式架構/ledger.md",
@@ -2588,41 +2608,41 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 260,
+        "line": 321,
         "excerpt": "- `syncFromCheckpoint`：取 effective latest checkpoint（無則從 genesis/log 重建）；已有 chec"
       },
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 236
+          "line": 268
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 237
+          "line": 238
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 237
+          "line": 238
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 240
+          "line": 241
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 240
+          "line": 241
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 240
+          "line": 241
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 296
+          "line": 357
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 314
+          "line": 375
         },
         {
           "file": "程式架構/ledger.md",
@@ -2656,25 +2676,25 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 261,
+        "line": 322,
         "excerpt": "- **accepted／pending／notified 分離**：只有 decode 成功、非檢查點控制事件（〔LEDGER-R-100〕）、未來時戳排除、"
       },
       "refs": [
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 254
+          "line": 315
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 258
+          "line": 319
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 260
+          "line": 321
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 260
+          "line": 321
         },
         {
           "file": "程式架構/ledger.md",
@@ -2706,7 +2726,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 263,
+        "line": 324,
         "excerpt": "- **Orbit multi-head 與 full-DAG fold**：切面 S 內的 sibling 都保留（〔LEDGER-R-045〕），不以 ar"
       },
       "refs": []
@@ -3205,7 +3225,7 @@
       "refs": [
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 253
+          "line": 314
         }
       ]
     },
@@ -3229,7 +3249,7 @@
       "refs": [
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 297
+          "line": 358
         },
         {
           "file": "程式架構/ledger.md",
@@ -3295,7 +3315,7 @@
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 238
+          "line": 270
         }
       ]
     },
@@ -3692,7 +3712,7 @@
       "anchor": {
         "file": "資料系統.md",
         "line": 356,
-        "excerpt": "3. 建新 OrbitDB log（**新位址**：由新鏈的目標簽署者、網路標籤與加 1 的世代算出，步驟見本節末「新位址的產生」）；ordinary gene"
+        "excerpt": "3. 建新 OrbitDB log（**新位址**：由新鏈的目標簽署者、網路標籤、加 1 的世代與證明的 commitment 算出，步驟見本節末「新位址的產生"
       },
       "refs": [
         {
@@ -3701,19 +3721,23 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 244
+          "line": 245
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 269
+          "line": 249
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 323
+          "line": 330
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 325
+          "line": 384
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 386
         }
       ]
     },
@@ -3731,13 +3755,13 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 228,
+        "line": 229,
         "excerpt": "- **待定稿索引**：每個節點以最新已採納檢查點 CID 為錨（null 為創世），從錨之後的 `ledger-checkpoint-proposal` 與 "
       },
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 349
+          "line": 381
         },
         {
           "file": "程式架構/ledger-admission.md",
@@ -3745,19 +3769,19 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 230
-        },
-        {
-          "file": "程式架構/ledger-checkpoint.md",
           "line": 231
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 240
+          "line": 232
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 254
+          "line": 241
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 315
         },
         {
           "file": "程式架構/ledger.md",
@@ -3779,7 +3803,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 229,
+        "line": 230,
         "excerpt": "- **控制事件不進業務 fold**：`ledger-checkpoint-proposal`、`ledger-checkpoint-signature` 與"
       },
       "refs": [
@@ -3789,7 +3813,7 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 261
+          "line": 322
         }
       ]
     },
@@ -3807,13 +3831,13 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 224,
+        "line": 225,
         "excerpt": "- **輪次與提案者輪替**：輪次起點 `T0` 為前一檢查點的 timestamp；previous 為 null 時取本代 authority 狀態的 `d"
       },
       "refs": [
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 269
+          "line": 330
         }
       ]
     },
@@ -3831,25 +3855,25 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 230,
+        "line": 231,
         "excerpt": "- **重提案**：待定稿索引有候選本體時，`proposeCheckpoint` 不論本節點是否為指定提案者，都先回到候選本體（〔LEDGER-R-099〕；"
       },
       "refs": [
-        {
-          "file": "程式架構/ledger-checkpoint.md",
-          "line": 224
-        },
         {
           "file": "程式架構/ledger-checkpoint.md",
           "line": 225
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 228
+          "line": 226
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 228
+          "line": 229
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 229
         }
       ]
     },
@@ -3867,7 +3891,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 232,
+        "line": 233,
         "excerpt": "- **鎖定與本機鎖定紀錄**：一位 signer 對同一 previous 只投一個本體，不論輪次。本節點受約束的本體為「本機鎖定紀錄」與「索引中自己的票」的"
       },
       "refs": [
@@ -3881,19 +3905,19 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 224
-        },
-        {
-          "file": "程式架構/ledger-checkpoint.md",
           "line": 225
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 230
+          "line": 226
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 301
+          "line": 231
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 362
         }
       ]
     },
@@ -3911,29 +3935,29 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 233,
+        "line": 234,
         "excerpt": "- **卡死與人工釋放**：沒有候選本體達 quorum `Q`，且 `max(各候選本體票數) + 尚未投票的 signer 數 < Q` 時判定卡死（只計前"
       },
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 336
+          "line": 368
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 350
+          "line": 382
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 228
+          "line": 229
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 228
+          "line": 229
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 232
+          "line": 233
         },
         {
           "file": "程式架構/ledger.md",
@@ -3955,17 +3979,17 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 234,
+        "line": 235,
         "excerpt": "- **自身重複簽署**：索引中本節點對目前錨投過兩個以上未釋放的本體時為 `selfEquivocation`（代表同一金鑰在別處運作或外洩）；此時 `pro"
       },
       "refs": [
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 225
+          "line": 226
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 228
+          "line": 229
         }
       ]
     },
@@ -3983,25 +4007,29 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 238,
+        "line": 239,
         "excerpt": "- **憑證格式、驗證與保存**：`LedgerCheckpointCertificate` 是 canonical dag-cbor（`checkpoint_"
       },
       "refs": [
-        {
-          "file": "程式架構/ledger-checkpoint.md",
-          "line": 236
-        },
         {
           "file": "程式架構/ledger-checkpoint.md",
           "line": 237
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 240
+          "line": 238
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 269
+          "line": 241
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 254
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 330
         },
         {
           "file": "程式架構/pinning-service.md",
@@ -4025,13 +4053,13 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 253,
+        "line": 314,
         "excerpt": "- **確定性時鐘與 clock id**：條目 `clock.time` 必須恰等於所有 parent 的 `clock.time` 最大值加 1，沒有 pa"
       },
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 462
+          "line": 494
         },
         {
           "file": "程式架構/ledger-admission.md",
@@ -4039,15 +4067,15 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 240
+          "line": 241
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 252
+          "line": 313
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 300
+          "line": 361
         },
         {
           "file": "程式架構/ledger.md",
@@ -4077,29 +4105,29 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 257,
+        "line": 318,
         "excerpt": "- **開庫、涵蓋範圍還原與邊界推進套用同一切面規則**：開庫重建逐筆驗 CID、access-controller 與簽章後，以 〔LEDGER-R-045〕"
       },
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 462
+          "line": 494
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 252
+          "line": 313
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 254
+          "line": 315
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 297
+          "line": 358
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 301
+          "line": 362
         },
         {
           "file": "程式架構/pinning-service.md",
@@ -4135,11 +4163,11 @@
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 259
+          "line": 291
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 287
+          "line": 319
         },
         {
           "file": "程式架構/ledger-admission.md",
@@ -4147,39 +4175,39 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 232
+          "line": 233
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 256
+          "line": 317
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 256
+          "line": 317
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 256
+          "line": 317
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 258
+          "line": 319
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 261
+          "line": 322
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 300
+          "line": 361
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 301
+          "line": 362
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 313
+          "line": 374
         },
         {
           "file": "程式架構/ledger.md",
@@ -4225,7 +4253,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 254,
+        "line": 315,
         "excerpt": "- **檢查點控制事件的保留額度**：一批條目加入後 S 會超過業務上限時（〔LEDGER-R-045〕），只有**保留批次**可以收下，且加入後不得超過硬上限"
       },
       "refs": [
@@ -4235,31 +4263,31 @@
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 453
+          "line": 485
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 241
+          "line": 242
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 252
+          "line": 313
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 255
+          "line": 316
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 257
+          "line": 318
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 261
+          "line": 322
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 300
+          "line": 361
         },
         {
           "file": "程式架構/ledger.md",
@@ -4271,7 +4299,7 @@
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
-          "line": 229
+          "line": 230
         }
       ]
     },
@@ -4289,29 +4317,33 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 269,
+        "line": 330,
         "excerpt": "- **檢查點簽章鏈驗證**：`verifyCheckpointChain` 對一段由舊到新的連續檢查點（各代本體與憑證的 canonical bytes；更換"
       },
       "refs": [
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 244
+          "line": 255
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 279
+          "line": 290
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 280
+          "line": 340
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 297
+          "line": 341
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 323
+          "line": 358
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 384
         },
         {
           "file": "程式架構/ledger.md",
@@ -4341,7 +4373,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 270,
+        "line": 331,
         "excerpt": "- **檢查點同步協定**：libp2p 協定 `/open4wd/ledger-checkpoint-sync/1/<帳本位址>`（位址的前導斜線併入分隔，與"
       },
       "refs": [
@@ -4355,11 +4387,11 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 238
+          "line": 239
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 240
+          "line": 241
         },
         {
           "file": "程式架構/ledger.md",
@@ -4367,7 +4399,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 295
+          "line": 296
         }
       ]
     },
@@ -4385,7 +4417,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 280,
+        "line": 341,
         "excerpt": "- **多來源查詢與交叉比對**：請求端（`createCheckpointSyncClient`）一次查詢詢問至多 `CHECKPOINT_SYNC_QUER"
       },
       "refs": [
@@ -4403,31 +4435,31 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 269
+          "line": 330
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 287
+          "line": 348
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 296
+          "line": 357
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 296
+          "line": 357
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 296
+          "line": 357
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 296
+          "line": 357
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 323
+          "line": 384
         },
         {
           "file": "程式架構/ledger.md",
@@ -4449,7 +4481,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 287,
+        "line": 348,
         "excerpt": "- **以簽章鏈啟動**：`createLedgerStack` 設定了 `checkpointBootstrap` 且已知帳本位址時（鏈驗證的起算點：一般創世"
       },
       "refs": [
@@ -4467,19 +4499,19 @@
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 202
+          "line": 234
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 204
+          "line": 236
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 208
+          "line": 240
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 212
+          "line": 244
         },
         {
           "file": "程式架構/ledger-admission.md",
@@ -4491,63 +4523,63 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 240
+          "line": 241
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 280
+          "line": 341
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 286
+          "line": 347
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 286
+          "line": 347
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 301
+          "line": 362
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 313
+          "line": 374
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 313
+          "line": 374
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 315
+          "line": 376
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 317
+          "line": 378
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 319
+          "line": 380
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 322
+          "line": 383
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 323
+          "line": 384
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 323
+          "line": 384
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 323
+          "line": 384
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 325
+          "line": 386
         },
         {
           "file": "程式架構/ledger.md",
@@ -4571,7 +4603,7 @@
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
-          "line": 318
+          "line": 367
         },
         {
           "file": "部署資訊/部署實際值與初始拓撲.md",
@@ -4593,13 +4625,13 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 297,
+        "line": 358,
         "excerpt": "- **啟動資料的落盤順序與同步中標記**：`persistCheckpointBootstrap` 只接受已通過 〔LEDGER-R-111〕 的鏈。寫入前先"
       },
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 194
+          "line": 226
         },
         {
           "file": "程式架構/interfaces.md",
@@ -4607,27 +4639,27 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 257
-        },
-        {
-          "file": "程式架構/ledger-checkpoint.md",
-          "line": 279
-        },
-        {
-          "file": "程式架構/ledger-checkpoint.md",
-          "line": 291
-        },
-        {
-          "file": "程式架構/ledger-checkpoint.md",
-          "line": 296
-        },
-        {
-          "file": "程式架構/ledger-checkpoint.md",
-          "line": 313
-        },
-        {
-          "file": "程式架構/ledger-checkpoint.md",
           "line": 318
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 340
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 352
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 357
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 374
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 379
         },
         {
           "file": "程式架構/ledger.md",
@@ -4661,7 +4693,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 300,
+        "line": 361,
         "excerpt": "- **由切面分頁補條目**：`entries` 請求帶本機最新已採納的一代（尚無時為 null）、本機切面的極大元素 `have`（條目 hash，至多 64"
       },
       "refs": [
@@ -4695,35 +4727,35 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 240
+          "line": 241
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 255
+          "line": 316
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 255
+          "line": 316
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 255
+          "line": 316
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 277
+          "line": 338
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 286
+          "line": 347
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 296
+          "line": 357
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 306
+          "line": 367
         },
         {
           "file": "程式架構/ledger.md",
@@ -4761,21 +4793,21 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 301,
+        "line": 362,
         "excerpt": "- **清空本機帳本資料與需要重新同步的固定代碼**：下列失敗表示本機條目儲存或檢查點庫已不能當作可信的起點，重試或等待不會恢復，出口是清空本機帳本資料後由對等"
       },
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 244
+          "line": 276
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 252
+          "line": 284
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 259
+          "line": 291
         },
         {
           "file": "程式架構/interfaces.md",
@@ -4783,27 +4815,11 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 237
+          "line": 238
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 255
-        },
-        {
-          "file": "程式架構/ledger-checkpoint.md",
-          "line": 257
-        },
-        {
-          "file": "程式架構/ledger-checkpoint.md",
-          "line": 260
-        },
-        {
-          "file": "程式架構/ledger-checkpoint.md",
-          "line": 296
-        },
-        {
-          "file": "程式架構/ledger-checkpoint.md",
-          "line": 313
+          "line": 316
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -4811,7 +4827,23 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 323
+          "line": 321
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 357
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 374
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 379
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 384
         },
         {
           "file": "程式架構/ledger.md",
@@ -4831,7 +4863,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 299
+          "line": 300
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -4843,7 +4875,7 @@
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
-          "line": 340
+          "line": 389
         }
       ]
     },
@@ -4861,7 +4893,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 302,
+        "line": 363,
         "excerpt": "- **落後偵測與重新啟動到較新一代**：設定了以簽章鏈啟動的 `createLedgerStack` 在連線後建立同步監看（`createLedgerSync"
       },
       "refs": [
@@ -4879,11 +4911,11 @@
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 191
+          "line": 223
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 273
+          "line": 305
         },
         {
           "file": "程式架構/interfaces.md",
@@ -4899,47 +4931,47 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 240
+          "line": 241
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 240
+          "line": 241
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 260
+          "line": 321
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 286
+          "line": 347
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 286
+          "line": 347
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 297
+          "line": 358
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 300
+          "line": 361
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 300
+          "line": 361
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 317
+          "line": 378
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 323
+          "line": 384
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 325
+          "line": 386
         },
         {
           "file": "程式架構/ledger.md",
@@ -4955,7 +4987,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 296
+          "line": 297
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -4985,21 +5017,21 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 314,
+        "line": 375,
         "excerpt": "- **規則世代不認得**：狀態所記的 `deriveRuleEpoch` 不在本機規則簿內時（例如較舊的 client 取得了較新檢查點的狀態），本機無法折疊"
       },
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 203
+          "line": 235
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 296
+          "line": 357
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 313
+          "line": 374
         }
       ]
     },
@@ -5017,45 +5049,45 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 315,
+        "line": 376,
         "excerpt": "- **找不到來源時以創世開庫的限制**：時限內找不到任何可用來源時改以創世開庫（〔LEDGER-R-114〕 的 `allowGenesisWithoutSo"
       },
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 210
+          "line": 242
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 296
+          "line": 357
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 296
+          "line": 357
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 296
+          "line": 357
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 296
+          "line": 357
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 299
+          "line": 360
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 323
+          "line": 384
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 325
+          "line": 386
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
-          "line": 276
+          "line": 277
         }
       ]
     },
@@ -5079,7 +5111,7 @@
       "refs": [
         {
           "file": "程式架構/governance-signer.md",
-          "line": 230
+          "line": 262
         },
         {
           "file": "程式架構/ledger-admission.md",
@@ -5091,11 +5123,11 @@
         },
         {
           "file": "資料系統.md",
-          "line": 364
+          "line": 417
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
-          "line": 288
+          "line": 289
         }
       ]
     },
@@ -5114,7 +5146,7 @@
       "anchor": {
         "file": "程式架構/ledger.md",
         "line": 248,
-        "excerpt": "- **帳本位址由信任根決定**：帳本的 database manifest 帶 `meta`，內容由部署的信任根（創世治理簽署者、網路標籤、世代）決定；位址是"
+        "excerpt": "- **帳本位址由信任根決定**：帳本的 database manifest 帶 `meta`，內容由部署的信任根四項（創世治理簽署者、網路標籤、世代、來源檢查"
       },
       "refs": [
         {
@@ -5123,11 +5155,11 @@
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 230
+          "line": 262
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 232
+          "line": 264
         },
         {
           "file": "程式架構/ledger-admission.md",
@@ -5147,15 +5179,15 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 323
+          "line": 384
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 323
+          "line": 384
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 323
+          "line": 384
         },
         {
           "file": "程式架構/ledger.md",
@@ -5175,19 +5207,19 @@
         },
         {
           "file": "資料系統.md",
-          "line": 359
+          "line": 412
         },
         {
           "file": "資料系統.md",
-          "line": 362
+          "line": 415
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
-          "line": 248
+          "line": 282
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
-          "line": 288
+          "line": 289
         },
         {
           "file": "部署資訊/部署實際值與初始拓撲.md",
@@ -5213,7 +5245,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
-        "line": 323,
+        "line": 384,
         "excerpt": "- **以來源檢查點證明為起算點**：鏈重生後的帳本（信任根的世代大於 1）由 `createLedgerStack` 的呼叫端傳入 `initialCheck"
       },
       "refs": [
@@ -5223,7 +5255,11 @@
         },
         {
           "file": "程式架構/governance-signer.md",
-          "line": 214
+          "line": 87
+        },
+        {
+          "file": "程式架構/governance-signer.md",
+          "line": 246
         },
         {
           "file": "程式架構/ledger-admission.md",
@@ -5235,43 +5271,51 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 224
+          "line": 225
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 244
+          "line": 245
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 269
+          "line": 290
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 280
+          "line": 330
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 287
+          "line": 341
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 296
+          "line": 348
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 296
+          "line": 357
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 302
+          "line": 357
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 320
+          "line": 363
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 381
         },
         {
           "file": "程式架構/pinning-service.md",
           "line": 268
+        },
+        {
+          "file": "程式架構/pinning-service.md",
+          "line": 279
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -5283,11 +5327,11 @@
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
-          "line": 270
+          "line": 305
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
-          "line": 301
+          "line": 302
         },
         {
           "file": "部署資訊/部署實際值與初始拓撲.md",
@@ -5347,19 +5391,19 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 227
+          "line": 228
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 258
+          "line": 319
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 261
+          "line": 322
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 301
+          "line": 362
         },
         {
           "file": "程式架構/ledger.md",
@@ -5439,19 +5483,19 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 222
+          "line": 223
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 224
+          "line": 225
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 238
+          "line": 239
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
-          "line": 270
+          "line": 331
         },
         {
           "file": "程式架構/ledger.md",
@@ -5479,7 +5523,7 @@
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
-          "line": 228
+          "line": 262
         },
         {
           "file": "部署資訊/部署實際值與初始拓撲.md",

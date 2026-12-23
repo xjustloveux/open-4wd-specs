@@ -3975,6 +3975,16 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本",
+        "版本部署",
+        "治理營運"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -5315,6 +5325,10 @@
     {
       "from": "conformance/README.md",
       "to": "decisions/D-20261202-01-帳本位址由部署的信任根決定.md"
+    },
+    {
+      "from": "conformance/README.md",
+      "to": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md"
     },
     {
       "from": "conformance/README.md",
@@ -7479,6 +7493,10 @@
     {
       "from": "decisions/D-20260814-19-鏈重生完整來源檢查點證明.md",
       "to": "decisions/D-20261205-01-鏈重生的bundle由來源鏈的資料目錄離線產生.md"
+    },
+    {
+      "from": "decisions/D-20260814-19-鏈重生完整來源檢查點證明.md",
+      "to": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md"
     },
     {
       "from": "decisions/D-20260814-23-Ready提交驗證與倒數.md",
@@ -9662,6 +9680,10 @@
     },
     {
       "from": "decisions/D-20261124-01-帳本檢查點身分與簽章憑證分離.md",
+      "to": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md"
+    },
+    {
+      "from": "decisions/D-20261124-01-帳本檢查點身分與簽章憑證分離.md",
       "to": "程式架構/ledger-admission.md"
     },
     {
@@ -10002,6 +10024,10 @@
     },
     {
       "from": "decisions/D-20261202-01-帳本位址由部署的信任根決定.md",
+      "to": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md"
+    },
+    {
+      "from": "decisions/D-20261202-01-帳本位址由部署的信任根決定.md",
       "to": "流程/升版.md"
     },
     {
@@ -10095,6 +10121,10 @@
     {
       "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
       "to": "decisions/D-20261208-07-pinning開帳本前的資料目錄判定涵蓋路徑不是目錄的情形.md"
+    },
+    {
+      "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md"
     },
     {
       "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
@@ -10222,6 +10252,10 @@
     },
     {
       "from": "decisions/D-20261204-02-鏈重生後的帳本以來源檢查點證明為起算點經簽章鏈啟動.md",
+      "to": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md"
+    },
+    {
+      "from": "decisions/D-20261204-02-鏈重生後的帳本以來源檢查點證明為起算點經簽章鏈啟動.md",
       "to": "程式參數/protocol.md"
     },
     {
@@ -10263,6 +10297,10 @@
     {
       "from": "decisions/D-20261205-01-鏈重生的bundle由來源鏈的資料目錄離線產生.md",
       "to": "decisions/D-20260814-19-鏈重生完整來源檢查點證明.md"
+    },
+    {
+      "from": "decisions/D-20261205-01-鏈重生的bundle由來源鏈的資料目錄離線產生.md",
+      "to": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md"
     },
     {
       "from": "decisions/D-20261205-01-鏈重生的bundle由來源鏈的資料目錄離線產生.md",
@@ -10999,6 +11037,50 @@
     {
       "from": "decisions/D-20261223-01-並存房主先接好再切換並以接任憑據辨認房主.md",
       "to": "程式架構/程式流程/matchmaking.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "decisions/D-20260814-19-鏈重生完整來源檢查點證明.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "decisions/D-20261124-01-帳本檢查點身分與簽章憑證分離.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "decisions/D-20261202-01-帳本位址由部署的信任根決定.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "decisions/D-20261204-02-鏈重生後的帳本以來源檢查點證明為起算點經簽章鏈啟動.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "decisions/D-20261205-01-鏈重生的bundle由來源鏈的資料目錄離線產生.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "程式架構/governance-signer.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "資料系統.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "部署資訊/open-4wd-pinning.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "部署資訊/open-4wd-signer.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -12867,6 +12949,10 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261223-01-並存房主先接好再切換並以接任憑據辨認房主.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -15590,6 +15676,10 @@
     },
     {
       "from": "程式架構/governance-signer.md",
+      "to": "資料系統.md"
+    },
+    {
+      "from": "程式架構/governance-signer.md",
       "to": "部署資訊/open-4wd-pinning.md"
     },
     {
@@ -15815,6 +15905,10 @@
     {
       "from": "程式架構/ledger-checkpoint.md",
       "to": "decisions/D-20261220-02-補發通知時訂閱者彼此隔離.md"
+    },
+    {
+      "from": "程式架構/ledger-checkpoint.md",
+      "to": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md"
     },
     {
       "from": "程式架構/ledger-checkpoint.md",
@@ -18810,6 +18904,10 @@
     },
     {
       "from": "資料系統.md",
+      "to": "部署資訊/Graphify Release 聚合.md"
+    },
+    {
+      "from": "資料系統.md",
       "to": "部署資訊/open-4wd-pinning.md"
     },
     {
@@ -19229,8 +19327,16 @@
       "to": "資安規範.md"
     },
     {
+      "from": "部署資訊/Graphify Release 聚合.md",
+      "to": "資料系統.md"
+    },
+    {
       "from": "部署資訊/open-4wd-pinning.md",
       "to": "decisions/D-20261204-02-鏈重生後的帳本以來源檢查點證明為起算點經簽章鏈啟動.md"
+    },
+    {
+      "from": "部署資訊/open-4wd-pinning.md",
+      "to": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md"
     },
     {
       "from": "部署資訊/open-4wd-pinning.md",
