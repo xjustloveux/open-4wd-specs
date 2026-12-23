@@ -27,7 +27,8 @@
           "signer_set_size": 4,
           "quorum": 3,
           "proposer": "z6Mkt6316e2PN3mZdB6N9CrzomJYUd1s5yBZi1XYHmwT9TUP",
-          "next_signer_set_cid": "bafyreigxg5cpw2wws4lflsnkmdgvzpsfanjykrznfeodixpgz5kfkgleqi"
+          "next_signer_set_cid": "bafyreigxg5cpw2wws4lflsnkmdgvzpsfanjykrznfeodixpgz5kfkgleqi",
+          "authority_since": null
         },
         "signerSet": [
           "z6Mkt6316e2PN3mZdB6N9CrzomJYUd1s5yBZi1XYHmwT9TUP",
@@ -38,15 +39,15 @@
         "signatures": [
           {
             "signer": "z6Mkon3Necd6NkkyfoGoHxid2znGc59LU3K7mubaRcFbLfLX",
-            "sig": "61735d73785f10d923269978d5fc279b06cf8dfc32a88f8d8c37171fa5a85902af0cfc31f43fe40832ad191c136656c3756b4401f8c6cba7ac665f37c45a7504"
+            "sig": "81290c5e9a98030a0587cc2ef5f614b697de25c466b80b323ef61c3b920032ed10dc8c0a8a75b0c9c149751c05d51191e1e772bc964cfb054003e7c73571a708"
           },
           {
             "signer": "z6Mkt6316e2PN3mZdB6N9CrzomJYUd1s5yBZi1XYHmwT9TUP",
-            "sig": "64432728358f83d5b432822b3ea2f04b11de8e1f38578a1a723075a9b44d1208cec9e12847d15e763ce663348e1a54161b8f0da728d7fb4a19fb623cd2d8e203"
+            "sig": "60cf9b7cc9feda10d20973a439947905372272d017c496ed44c58df2271f101fb45b76adb77d57ac6c6fae3a1ebdc1dffdf9001b239c6147738bad4f91edaa04"
           },
           {
             "signer": "z6MkvRXNYcE7MMduynWTgeKbDaT1iijDSC8pZqXZc8rHPrf2",
-            "sig": "7f9b9d326631d40ded5700dd9d5583ba77198cb78731e7baa0cb6a5f2483f6f12c891c662e770f880f6d9dc44644601c7897ee447dc81fb3dfa414c71f4b8101"
+            "sig": "35859e162af9e2e980096f4f222b440fe09ee0fd331e2ff7700eca10532585e3a9fccfc242a1cf7fef167fa3700ef94c0903566995d24f227baa6bb9d6c25a0e"
           }
         ]
       },
@@ -76,7 +77,8 @@
           "signer_set_size": 4,
           "quorum": 3,
           "proposer": "z6Mkt6316e2PN3mZdB6N9CrzomJYUd1s5yBZi1XYHmwT9TUP",
-          "next_signer_set_cid": "bafyreigxg5cpw2wws4lflsnkmdgvzpsfanjykrznfeodixpgz5kfkgleqi"
+          "next_signer_set_cid": "bafyreigxg5cpw2wws4lflsnkmdgvzpsfanjykrznfeodixpgz5kfkgleqi",
+          "authority_since": null
         },
         "signerSet": [
           "z6Mkt6316e2PN3mZdB6N9CrzomJYUd1s5yBZi1XYHmwT9TUP",
@@ -87,19 +89,19 @@
         "signatures": [
           {
             "signer": "z6Mko9hTggMwjSTEaJaPUfE6tqcy2xvU6BnNq3e3o8qVBiyH",
-            "sig": "99b8980eb67af0ee79be33fe4ffb4a394b7fc764f23c4bfca876aedf7f160749cc35fdcca2c93543f0c44800953366544917da1229e18b3875d24cbbb42de00e"
+            "sig": "41874e7fd9c0e667ca4b7be00736a39461e6a8bf0e5618c71c259415e91666ab93c07c1a78233aacadb662cb104dc12f51175f4ad6ac510916f8c696f16f690e"
           },
           {
             "signer": "z6Mkon3Necd6NkkyfoGoHxid2znGc59LU3K7mubaRcFbLfLX",
-            "sig": "61735d73785f10d923269978d5fc279b06cf8dfc32a88f8d8c37171fa5a85902af0cfc31f43fe40832ad191c136656c3756b4401f8c6cba7ac665f37c45a7504"
+            "sig": "81290c5e9a98030a0587cc2ef5f614b697de25c466b80b323ef61c3b920032ed10dc8c0a8a75b0c9c149751c05d51191e1e772bc964cfb054003e7c73571a708"
           },
           {
             "signer": "z6Mkt6316e2PN3mZdB6N9CrzomJYUd1s5yBZi1XYHmwT9TUP",
-            "sig": "64432728358f83d5b432822b3ea2f04b11de8e1f38578a1a723075a9b44d1208cec9e12847d15e763ce663348e1a54161b8f0da728d7fb4a19fb623cd2d8e203"
+            "sig": "60cf9b7cc9feda10d20973a439947905372272d017c496ed44c58df2271f101fb45b76adb77d57ac6c6fae3a1ebdc1dffdf9001b239c6147738bad4f91edaa04"
           },
           {
             "signer": "z6MkvRXNYcE7MMduynWTgeKbDaT1iijDSC8pZqXZc8rHPrf2",
-            "sig": "7f9b9d326631d40ded5700dd9d5583ba77198cb78731e7baa0cb6a5f2483f6f12c891c662e770f880f6d9dc44644601c7897ee447dc81fb3dfa414c71f4b8101"
+            "sig": "35859e162af9e2e980096f4f222b440fe09ee0fd331e2ff7700eca10532585e3a9fccfc242a1cf7fef167fa3700ef94c0903566995d24f227baa6bb9d6c25a0e"
           }
         ]
       },
@@ -129,7 +131,8 @@
           "signer_set_size": 4,
           "quorum": 3,
           "proposer": "z6Mkt6316e2PN3mZdB6N9CrzomJYUd1s5yBZi1XYHmwT9TUP",
-          "next_signer_set_cid": "bafyreigxg5cpw2wws4lflsnkmdgvzpsfanjykrznfeodixpgz5kfkgleqi"
+          "next_signer_set_cid": "bafyreigxg5cpw2wws4lflsnkmdgvzpsfanjykrznfeodixpgz5kfkgleqi",
+          "authority_since": null
         },
         "signerSet": [
           "z6Mkt6316e2PN3mZdB6N9CrzomJYUd1s5yBZi1XYHmwT9TUP",
@@ -140,11 +143,11 @@
         "signatures": [
           {
             "signer": "z6Mkon3Necd6NkkyfoGoHxid2znGc59LU3K7mubaRcFbLfLX",
-            "sig": "61735d73785f10d923269978d5fc279b06cf8dfc32a88f8d8c37171fa5a85902af0cfc31f43fe40832ad191c136656c3756b4401f8c6cba7ac665f37c45a7504"
+            "sig": "81290c5e9a98030a0587cc2ef5f614b697de25c466b80b323ef61c3b920032ed10dc8c0a8a75b0c9c149751c05d51191e1e772bc964cfb054003e7c73571a708"
           },
           {
             "signer": "z6Mkt6316e2PN3mZdB6N9CrzomJYUd1s5yBZi1XYHmwT9TUP",
-            "sig": "64432728358f83d5b432822b3ea2f04b11de8e1f38578a1a723075a9b44d1208cec9e12847d15e763ce663348e1a54161b8f0da728d7fb4a19fb623cd2d8e203"
+            "sig": "60cf9b7cc9feda10d20973a439947905372272d017c496ed44c58df2271f101fb45b76adb77d57ac6c6fae3a1ebdc1dffdf9001b239c6147738bad4f91edaa04"
           }
         ]
       },
@@ -170,7 +173,8 @@
           "signer_set_size": 4,
           "quorum": 3,
           "proposer": "z6Mkt6316e2PN3mZdB6N9CrzomJYUd1s5yBZi1XYHmwT9TUP",
-          "next_signer_set_cid": "bafyreigxg5cpw2wws4lflsnkmdgvzpsfanjykrznfeodixpgz5kfkgleqi"
+          "next_signer_set_cid": "bafyreigxg5cpw2wws4lflsnkmdgvzpsfanjykrznfeodixpgz5kfkgleqi",
+          "authority_since": null
         },
         "signerSet": [
           "z6Mkt6316e2PN3mZdB6N9CrzomJYUd1s5yBZi1XYHmwT9TUP",
@@ -181,15 +185,15 @@
         "signatures": [
           {
             "signer": "z6MkvRXNYcE7MMduynWTgeKbDaT1iijDSC8pZqXZc8rHPrf2",
-            "sig": "7f9b9d326631d40ded5700dd9d5583ba77198cb78731e7baa0cb6a5f2483f6f12c891c662e770f880f6d9dc44644601c7897ee447dc81fb3dfa414c71f4b8101"
+            "sig": "35859e162af9e2e980096f4f222b440fe09ee0fd331e2ff7700eca10532585e3a9fccfc242a1cf7fef167fa3700ef94c0903566995d24f227baa6bb9d6c25a0e"
           },
           {
             "signer": "z6Mkt6316e2PN3mZdB6N9CrzomJYUd1s5yBZi1XYHmwT9TUP",
-            "sig": "64432728358f83d5b432822b3ea2f04b11de8e1f38578a1a723075a9b44d1208cec9e12847d15e763ce663348e1a54161b8f0da728d7fb4a19fb623cd2d8e203"
+            "sig": "60cf9b7cc9feda10d20973a439947905372272d017c496ed44c58df2271f101fb45b76adb77d57ac6c6fae3a1ebdc1dffdf9001b239c6147738bad4f91edaa04"
           },
           {
             "signer": "z6Mkon3Necd6NkkyfoGoHxid2znGc59LU3K7mubaRcFbLfLX",
-            "sig": "61735d73785f10d923269978d5fc279b06cf8dfc32a88f8d8c37171fa5a85902af0cfc31f43fe40832ad191c136656c3756b4401f8c6cba7ac665f37c45a7504"
+            "sig": "81290c5e9a98030a0587cc2ef5f614b697de25c466b80b323ef61c3b920032ed10dc8c0a8a75b0c9c149751c05d51191e1e772bc964cfb054003e7c73571a708"
           }
         ]
       },
@@ -215,7 +219,8 @@
           "signer_set_size": 4,
           "quorum": 3,
           "proposer": "z6Mkt6316e2PN3mZdB6N9CrzomJYUd1s5yBZi1XYHmwT9TUP",
-          "next_signer_set_cid": "bafyreigxg5cpw2wws4lflsnkmdgvzpsfanjykrznfeodixpgz5kfkgleqi"
+          "next_signer_set_cid": "bafyreigxg5cpw2wws4lflsnkmdgvzpsfanjykrznfeodixpgz5kfkgleqi",
+          "authority_since": null
         },
         "signerSet": [
           "z6Mkt6316e2PN3mZdB6N9CrzomJYUd1s5yBZi1XYHmwT9TUP",
@@ -226,19 +231,19 @@
         "signatures": [
           {
             "signer": "z6MkmtWtY63GQVBrpMyRJWEzsnxfsGkemu6CtMDwGTv4RYj2",
-            "sig": "7030663db58711cc3e0ca48d77c6c7c5dfd759f4b15f7f627306c0c16db91ee98e5133ff5b697397372b5c9437417620065f7519d3c6afd5b4dea0886a39de0d"
+            "sig": "2b2ed699716c2f9c7721be985c6cd984bb427cec896ae175c016396f1c3814425936b901ccc41cf16e1b97ed94109e1c2c4c99aca8dc339fdc990d371a0cba0c"
           },
           {
             "signer": "z6Mkon3Necd6NkkyfoGoHxid2znGc59LU3K7mubaRcFbLfLX",
-            "sig": "61735d73785f10d923269978d5fc279b06cf8dfc32a88f8d8c37171fa5a85902af0cfc31f43fe40832ad191c136656c3756b4401f8c6cba7ac665f37c45a7504"
+            "sig": "81290c5e9a98030a0587cc2ef5f614b697de25c466b80b323ef61c3b920032ed10dc8c0a8a75b0c9c149751c05d51191e1e772bc964cfb054003e7c73571a708"
           },
           {
             "signer": "z6Mkt6316e2PN3mZdB6N9CrzomJYUd1s5yBZi1XYHmwT9TUP",
-            "sig": "64432728358f83d5b432822b3ea2f04b11de8e1f38578a1a723075a9b44d1208cec9e12847d15e763ce663348e1a54161b8f0da728d7fb4a19fb623cd2d8e203"
+            "sig": "60cf9b7cc9feda10d20973a439947905372272d017c496ed44c58df2271f101fb45b76adb77d57ac6c6fae3a1ebdc1dffdf9001b239c6147738bad4f91edaa04"
           },
           {
             "signer": "z6MkvRXNYcE7MMduynWTgeKbDaT1iijDSC8pZqXZc8rHPrf2",
-            "sig": "7f9b9d326631d40ded5700dd9d5583ba77198cb78731e7baa0cb6a5f2483f6f12c891c662e770f880f6d9dc44644601c7897ee447dc81fb3dfa414c71f4b8101"
+            "sig": "35859e162af9e2e980096f4f222b440fe09ee0fd331e2ff7700eca10532585e3a9fccfc242a1cf7fef167fa3700ef94c0903566995d24f227baa6bb9d6c25a0e"
           }
         ]
       },
@@ -264,7 +269,8 @@
           "signer_set_size": 4,
           "quorum": 3,
           "proposer": "z6Mkt6316e2PN3mZdB6N9CrzomJYUd1s5yBZi1XYHmwT9TUP",
-          "next_signer_set_cid": "bafyreigxg5cpw2wws4lflsnkmdgvzpsfanjykrznfeodixpgz5kfkgleqi"
+          "next_signer_set_cid": "bafyreigxg5cpw2wws4lflsnkmdgvzpsfanjykrznfeodixpgz5kfkgleqi",
+          "authority_since": null
         },
         "signerSet": [
           "z6Mkt6316e2PN3mZdB6N9CrzomJYUd1s5yBZi1XYHmwT9TUP",
@@ -275,15 +281,15 @@
         "signatures": [
           {
             "signer": "z6Mkt6316e2PN3mZdB6N9CrzomJYUd1s5yBZi1XYHmwT9TUP",
-            "sig": "64432728358f83d5b432822b3ea2f04b11de8e1f38578a1a723075a9b44d1208cec9e12847d15e763ce663348e1a54161b8f0da728d7fb4a19fb623cd2d8e203"
+            "sig": "60cf9b7cc9feda10d20973a439947905372272d017c496ed44c58df2271f101fb45b76adb77d57ac6c6fae3a1ebdc1dffdf9001b239c6147738bad4f91edaa04"
           },
           {
             "signer": "z6Mkt6316e2PN3mZdB6N9CrzomJYUd1s5yBZi1XYHmwT9TUP",
-            "sig": "64432728358f83d5b432822b3ea2f04b11de8e1f38578a1a723075a9b44d1208cec9e12847d15e763ce663348e1a54161b8f0da728d7fb4a19fb623cd2d8e203"
+            "sig": "60cf9b7cc9feda10d20973a439947905372272d017c496ed44c58df2271f101fb45b76adb77d57ac6c6fae3a1ebdc1dffdf9001b239c6147738bad4f91edaa04"
           },
           {
             "signer": "z6Mkon3Necd6NkkyfoGoHxid2znGc59LU3K7mubaRcFbLfLX",
-            "sig": "61735d73785f10d923269978d5fc279b06cf8dfc32a88f8d8c37171fa5a85902af0cfc31f43fe40832ad191c136656c3756b4401f8c6cba7ac665f37c45a7504"
+            "sig": "81290c5e9a98030a0587cc2ef5f614b697de25c466b80b323ef61c3b920032ed10dc8c0a8a75b0c9c149751c05d51191e1e772bc964cfb054003e7c73571a708"
           }
         ]
       },
