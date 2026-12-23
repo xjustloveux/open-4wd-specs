@@ -170,6 +170,9 @@ credential 的具名 logical slots；它與 session token／socket／challenge�
 不可攜 domain，不進本機備份。profile 切換、登出、跨分頁撤銷或刪除會先清 session 明文與 workspace
 cache；同名 slot 只在目前 PeerId container 內解析。
 
+`ugc-preservation` domain 保存作品保存請求的佇列與各 pinning 節點的保存狀態
+（[pinning-service.md §2.1](pinning-service.md#21-客戶端的保存請求佇列)），列為不可攜 domain，不進本機備份。
+
 `asset-library` 也是 portable sealed domain。刪除 profile 時，KeyManager 只在 PIN 驗證後提供
 callback-scoped `openDomain()`；callback 可讀取並準備裝置 GC 投影差異，但不能保留解密 key。
 context 在 callback 結束即失效，profile 與 container 成功刪除後才執行 prepared finalizer，避免

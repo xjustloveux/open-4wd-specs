@@ -436,7 +436,7 @@
       "refs": [
         {
           "file": "資料系統.md",
-          "line": 334
+          "line": 336
         }
       ]
     },
@@ -1279,7 +1279,7 @@
       "refs": [
         {
           "file": "程式架構/ledger.md",
-          "line": 248
+          "line": 265
         }
       ]
     },
@@ -1572,7 +1572,7 @@
       },
       "anchor": {
         "file": "資料系統.md",
-        "line": 291,
+        "line": 293,
         "excerpt": "`deriveStateAt` 目前正式程式只由仲裁協調器呼叫（取抽籤檢查點的快照）；檢查點的提案與覆核以候選折疊重算，不經此 API；B 軸房間閘直接讀已驗 "
       },
       "refs": []
@@ -1591,7 +1591,7 @@
       },
       "anchor": {
         "file": "資料系統.md",
-        "line": 314,
+        "line": 316,
         "excerpt": "| 超越函數禁入共識 | 浮點 `log10` 等跨硬體 libm 不一致——一律整數預算表（隱式評分查表 [算式表.md §19](算式表.md)、仲裁 `w"
       },
       "refs": []
@@ -1610,7 +1610,7 @@
       },
       "anchor": {
         "file": "資料系統.md",
-        "line": 318,
+        "line": 320,
         "excerpt": "| derive 規則變更  | 隨 `derive_logic` major 出貨（同 major 全網同規則，[版本規範.md §5](版本規範.md)）；"
       },
       "refs": [
@@ -1634,7 +1634,7 @@
       },
       "anchor": {
         "file": "資料系統.md",
-        "line": 328,
+        "line": 330,
         "excerpt": "`totalMinted` 必須等於產出型與補助型鑄幣總和。"
       },
       "refs": []
@@ -1653,7 +1653,7 @@
       },
       "anchor": {
         "file": "資料系統.md",
-        "line": 330,
+        "line": 332,
         "excerpt": "`monthMinted` 只累計當月產出型鑄幣，並依月份邊界重置。"
       },
       "refs": []
@@ -1672,7 +1672,7 @@
       },
       "anchor": {
         "file": "資料系統.md",
-        "line": 332,
+        "line": 334,
         "excerpt": "每個 peer 的餘額不得低於零，唯一例外是首次上鏈負資產不得低於該次上鏈費。"
       },
       "refs": []
@@ -2175,11 +2175,11 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 226
+          "line": 243
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 347
+          "line": 364
         }
       ]
     },
@@ -2255,15 +2255,15 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 243
+          "line": 260
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 245
+          "line": 262
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 258
+          "line": 280
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -2319,7 +2319,7 @@
         },
         {
           "file": "資料系統.md",
-          "line": 350
+          "line": 352
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
@@ -2355,7 +2355,7 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 226
+          "line": 243
         }
       ]
     },
@@ -2446,23 +2446,23 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 226
+          "line": 243
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 242
+          "line": 259
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 242
+          "line": 259
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 258
+          "line": 280
         },
         {
           "file": "資料系統.md",
-          "line": 311
+          "line": 313
         }
       ]
     },
@@ -2534,15 +2534,15 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 242
+          "line": 259
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 244
+          "line": 261
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 260
+          "line": 277
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -2586,7 +2586,7 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 235
+          "line": 252
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -2646,15 +2646,15 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 308
+          "line": 325
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 345
+          "line": 362
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 355
+          "line": 372
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -2702,11 +2702,11 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 299
+          "line": 316
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 355
+          "line": 372
         }
       ]
     },
@@ -3157,7 +3157,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger.md",
-        "line": 207,
+        "line": 224,
         "excerpt": "**簽章與上鏈形（實作即權威，src/economy/governance.ts）**：提案流程定稿 `timestamp`／`peerId`（提案者）後，各 "
       },
       "refs": []
@@ -3176,7 +3176,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger.md",
-        "line": 222,
+        "line": 239,
         "excerpt": "不影響玩家信譽，純供開發者調查 desync。寫入者 ＝ 被踢者本人（自報其觀測的 hash 票面；無法強制他人為調查記錄簽章）——無 state reduce"
       },
       "refs": []
@@ -3195,13 +3195,13 @@
       },
       "anchor": {
         "file": "程式架構/ledger.md",
-        "line": 226,
+        "line": 243,
         "excerpt": "OrbitDB log append-only 永久累積；客戶端不必本地保留已被 finalized checkpoint 覆蓋的事件。因此本機對 log 的讀"
       },
       "refs": [
         {
           "file": "程式架構/ledger.md",
-          "line": 362
+          "line": 379
         }
       ]
     },
@@ -3219,7 +3219,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger.md",
-        "line": 254,
+        "line": 271,
         "excerpt": "- persistence admission 使用 `open4wd-ledger` custom access-controller：manifest `w"
       },
       "refs": [
@@ -3243,7 +3243,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger.md",
-        "line": 246,
+        "line": 263,
         "excerpt": "- **Checkpoint + 簽章永遠保留**（獨立 `LevelStorage`、不走 LRU），否則新玩家無法驗 derived state。"
       },
       "refs": [
@@ -3253,7 +3253,7 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 245
+          "line": 262
         }
       ]
     },
@@ -3271,7 +3271,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger.md",
-        "line": 243,
+        "line": 260,
         "excerpt": "- finalized checkpoint 完整驗簽後，定稿與採納都先 prepare boundary（唯讀驗證：新 boundary 必須是舊 bound"
       },
       "refs": []
@@ -3290,7 +3290,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger.md",
-        "line": 260,
+        "line": 277,
         "excerpt": "這是**成本與損害上限**，不是絕對阻擋大型攻擊者：有足夠 CPU／ 裝置的攻擊者仍可為大量不同 entry 逐筆付費；本機 quota 滿載會 fail-cl"
       },
       "refs": []
@@ -3309,7 +3309,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger.md",
-        "line": 355,
+        "line": 372,
         "excerpt": "`getDerivedState`、`getMatchRecord`、`getMatchFromPartition`、`getRecentMatchesForP"
       },
       "refs": [
@@ -3711,7 +3711,7 @@
       },
       "anchor": {
         "file": "資料系統.md",
-        "line": 356,
+        "line": 358,
         "excerpt": "3. 建新 OrbitDB log（**新位址**：由新鏈的目標簽署者、網路標籤、加 1 的世代與證明的 commitment 算出，步驟見本節末「新位址的產生"
       },
       "refs": [
@@ -4033,7 +4033,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 235
+          "line": 257
         }
       ]
     },
@@ -4079,15 +4079,15 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 242
+          "line": 259
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 258
+          "line": 280
         },
         {
           "file": "資料系統.md",
-          "line": 311
+          "line": 313
         }
       ]
     },
@@ -4131,7 +4131,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 258
+          "line": 280
         }
       ]
     },
@@ -4215,11 +4215,11 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 242
+          "line": 259
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 351
+          "line": 368
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -4291,11 +4291,11 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 242
+          "line": 259
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 260
+          "line": 277
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
@@ -4347,7 +4347,7 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 245
+          "line": 262
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -4355,7 +4355,7 @@
         },
         {
           "file": "資料系統.md",
-          "line": 356
+          "line": 358
         }
       ]
     },
@@ -4395,11 +4395,11 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 245
+          "line": 262
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 296
+          "line": 318
         }
       ]
     },
@@ -4463,7 +4463,7 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 245
+          "line": 262
         }
       ]
     },
@@ -4583,15 +4583,15 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 245
+          "line": 262
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 355
+          "line": 372
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 264
+          "line": 286
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -4663,19 +4663,19 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 245
+          "line": 262
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 315
+          "line": 332
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 349
+          "line": 366
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 264
+          "line": 286
         }
       ]
     },
@@ -4759,19 +4759,19 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 244
+          "line": 261
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 245
+          "line": 262
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 355
+          "line": 372
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 265
+          "line": 287
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -4847,23 +4847,23 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 245
+          "line": 262
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 310
+          "line": 327
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 349
+          "line": 366
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 351
+          "line": 368
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 300
+          "line": 322
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -4975,19 +4975,19 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 245
+          "line": 262
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 349
+          "line": 366
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 351
+          "line": 368
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 297
+          "line": 319
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -5105,7 +5105,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger.md",
-        "line": 247,
+        "line": 264,
         "excerpt": "- **帳本 manifest 本機自算**：以 exact address 開 log 時，節點在本機由部署的信任根算出帳本的 OrbitDB manifes"
       },
       "refs": [
@@ -5119,11 +5119,11 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 251
+          "line": 268
         },
         {
           "file": "資料系統.md",
-          "line": 417
+          "line": 419
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
@@ -5145,7 +5145,7 @@
       },
       "anchor": {
         "file": "程式架構/ledger.md",
-        "line": 248,
+        "line": 265,
         "excerpt": "- **帳本位址由信任根決定**：帳本的 database manifest 帶 `meta`，內容由部署的信任根四項（創世治理簽署者、網路標籤、世代、來源檢查"
       },
       "refs": [
@@ -5191,15 +5191,15 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 247
+          "line": 264
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 247
+          "line": 264
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 251
+          "line": 273
         },
         {
           "file": "資料系統.md",
@@ -5207,11 +5207,11 @@
         },
         {
           "file": "資料系統.md",
-          "line": 412
+          "line": 414
         },
         {
           "file": "資料系統.md",
-          "line": 415
+          "line": 417
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
@@ -5311,11 +5311,11 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 268
+          "line": 290
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 279
+          "line": 301
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -5323,7 +5323,7 @@
         },
         {
           "file": "資料系統.md",
-          "line": 357
+          "line": 359
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
@@ -5499,11 +5499,11 @@
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 241
+          "line": 258
         },
         {
           "file": "程式架構/ledger.md",
-          "line": 241
+          "line": 258
         },
         {
           "file": "程式架構/moderation.md",
@@ -5555,7 +5555,7 @@
         },
         {
           "file": "資料系統.md",
-          "line": 334
+          "line": 336
         }
       ]
     },
@@ -6957,7 +6957,7 @@
       },
       "anchor": {
         "file": "程式架構/pinning-service.md",
-        "line": 209,
+        "line": 231,
         "excerpt": "超 `per_signer_max_pins`、per-signer logical 或 provider-global unique referenced b"
       },
       "refs": []

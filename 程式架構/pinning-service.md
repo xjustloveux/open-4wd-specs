@@ -83,7 +83,29 @@ GET／POST 回應逐 request 回顯同一 origin，preflight 只允許 GET／POS
 client 只有在 507 body 同時符合 exact shape、`error:'QUOTA_EXCEEDED'` 與上述封閉 reason
 時才保留 `PinningHttpError.reason`；未知、畸形或超過 64 KiB 的 error body 一律只留下
 `code:'quota-exceeded'`，不暴露上游 body。403 只在 body 恰為 `{ error:'DMCA_TAKEN_DOWN' }` 時對應
-`code:'dmca-taken-down'`，其餘 403 為 `code:'forbidden'`（[interfaces.md §7](interfaces.md)）。其他 HTTP status 不讀取錯誤 body。
+`code:'dmca-taken-down'`，恰為 `{ error:'BLACKLISTED' }` 時對應 `code:'blacklisted'`，其餘 403 為 `code:'forbidden'`
+（[interfaces.md §7](interfaces.md)）。其他 HTTP status 不讀取錯誤 body。
+
+### 2.1 客戶端的保存請求佇列
+
+主站的 `src/pinning/ugc-preservation.ts` 在作品上傳成功、本客戶端成功寫入 `reason: 'unretire'` 的
+`UgcMaintenanceEvent`、或作者手動要求保存未退役的作品後，對玩家選定且啟用寫入的每個節點送出 `/pin`：
+
+- **佇列**：請求以作品 CID 為鍵存放在目前身分的 `ugc-preservation` sealed domain（[key-manager.md §5.1](key-manager.md)），
+  寫入結束後送出；寫入失敗時輸出診斷並照常送出。服務隨線上世代建立，建立時載入佇列並補送到期的請求；啟用寫入的節點不在既有
+  紀錄中時，視為待送出。佇列讀取失敗時輸出診斷，新請求記在記憶體並照常送出，佇列依下述的補送間隔重新讀取；讀取成功後補寫記憶體中
+  的請求，同一件作品以記憶體中的紀錄為準。
+- **重新要求保存**：各節點的進度重新開始並立即送出，等候補送、已保存與已拒絕的節點都再送一次，較早請求的結果不寫入。退役狀態
+  相同、且每個節點都沒有結果時，沿用進行中的請求。
+- **作品狀態變更**：帳本收到事件或全量重建後，重新判定佇列中的作品。紀錄帶有退役與否及退役順序標記；與目前狀態不同時，各節點
+  的進度重新開始——已保存的作品退役後回到待送出，取消退役後立即送出。
+- **送出前檢查**：黑名單內或已退役的作品不送出，至多 6 小時後或作品狀態變更時再檢查一次；節點須通過寫入閘門
+  （[interfaces.md §7](interfaces.md)）。`sizeHintBytes` 取完整 GLB 經 canonical 匯入得到的所有區塊位元組數總和，不計重複區塊。
+  `/pin` 的逾時為 150 秒，長於節點取得內容的 120 秒時限。
+- **結果**：成功記為 `saved`。`blacklisted` 與 `dmca-taken-down` 記為 `refused` 並結束該節點的請求，重新要求保存時再送；DMCA 下架結束後由作者手動要求。其餘失敗維持 `pending`，
+  第 n 次失敗後等 1 分鐘 × 2^(n−1)、至多 6 小時再補送；包括節點不可寫入、本機暫時取不到完整內容，以及 507 的各個 `reason`。
+
+狀態只反映節點最近一次的回覆，不保證節點持續保存。
 
 ## 3. 簽章驗證與授權
 
@@ -353,7 +375,7 @@ partition 線性增長，單 partition 容量受時間切片上限。
 
 同一 reconcile 迴圈，從 `DerivedState.ugc.ugcRecords` 掃 `retired: true` 的 CID → 自動 unpin（連帶釋出 global 配額）；單筆失敗 log 警告不中斷。
 
-退役**非黑名單**：任何玩家若仍有 local cache 可重新 `/pin`（個人配額足夠即可）；生效的 `UgcMaintenanceEvent { reason: 'unretire' }`（(時戳, 事件鍵) 位置大於退役順序標記者，[ledger.md](ledger.md) LEDGER-R-070）使 `retired` 回到 false，reconcile 只 unpin `retired: true` 的紀錄；重新取得 pin 經 `/pin`。reconcile 自動 pin 的對象只有檢查點本體、derived state、治理 signer set 與冷分區。退役 derive 規則（自動條件 + 手動 `UgcMaintenanceEvent reason:'retire'`）與執行邊界見 [ledger.md](ledger.md) · [moderation.md](moderation.md)。
+退役**非黑名單**：任何玩家若仍有 local cache 可重新 `/pin`（個人配額足夠即可）；生效的 `UgcMaintenanceEvent { reason: 'unretire' }`（(時戳, 事件鍵) 位置大於退役順序標記者，[ledger.md](ledger.md) LEDGER-R-070）使 `retired` 回到 false，reconcile 只 unpin `retired: true` 的紀錄；重新取得 pin 經 `/pin`，寫入該事件的客戶端會自動送出（[§2.1](#21-客戶端的保存請求佇列)）。reconcile 自動 pin 的對象只有檢查點本體、derived state、治理 signer set 與冷分區。退役 derive 規則（自動條件 + 手動 `UgcMaintenanceEvent reason:'retire'`）與執行邊界見 [ledger.md](ledger.md) · [moderation.md](moderation.md)。
 
 ## 9. 下架與拒服務（黑名單 / DMCA；政策權威 [dmca.md §5](dmca.md) / [moderation.md](moderation.md)）
 

@@ -751,7 +751,9 @@ canonical DAG-CBOR 簽章。`pin()`／`unpin()` 簽章之前先檢查 `cid` 是 
 507 配額失敗維持 `code: "quota-exceeded"`，並只在 server body 恰為 `{ error: "QUOTA_EXCEEDED", reason }` 且 `reason` 為
 `PINNING_QUOTA_REASONS` 之一時附加 `reason`（各值的意義見 [pinning-service.md §2](pinning-service.md#2-管理-api)）；adapter 不保留原始 error body。
 403 的 body 恰為 `{ error: "DMCA_TAKEN_DOWN" }` 時失敗代碼為 `"dmca-taken-down"`（CID 在該 provider 的 DMCA 下架期間，
-[dmca.md §5.1](dmca.md#51-下架期間的-cid)）；其餘 403，以及 body 缺席或無法解析時，為 `"forbidden"`。
+[dmca.md §5.1](dmca.md#51-下架期間的-cid)），恰為 `{ error: "BLACKLISTED" }` 時為 `"blacklisted"`（CID 在帳本黑名單內）；其餘 403，以及
+body 缺席或無法解析時，為 `"forbidden"`。作品保存請求依這些代碼決定補送或結束，見
+[pinning-service.md §2.1](pinning-service.md#21-客戶端的保存請求佇列)。
 
 Provider DMCA client 的 `submitNotice()` 送出下架通知被拒時：422 的 body 恰為 `{ error: "service_managed_content" }` 時
 失敗代碼為 `"service-managed-content"`，503 的 body 恰為 `{ error: "content_check_unavailable" }` 時為

@@ -13844,6 +13844,10 @@
     },
     {
       "from": "流程/UGC上傳.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "流程/UGC上傳.md",
       "to": "編輯器操作.md"
     },
     {
@@ -15828,6 +15832,10 @@
     },
     {
       "from": "程式架構/key-manager.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "程式架構/key-manager.md",
       "to": "程式架構/reputation.md"
     },
     {
@@ -16021,6 +16029,10 @@
     {
       "from": "程式架構/ledger.md",
       "to": "程式架構/moderation.md"
+    },
+    {
+      "from": "程式架構/ledger.md",
+      "to": "程式架構/pinning-service.md"
     },
     {
       "from": "程式架構/ledger.md",
@@ -16337,6 +16349,14 @@
     {
       "from": "程式架構/pages-contracts.md",
       "to": "程式架構/bootstrap.md"
+    },
+    {
+      "from": "程式架構/pages-contracts.md",
+      "to": "程式架構/ledger.md"
+    },
+    {
+      "from": "程式架構/pages-contracts.md",
+      "to": "程式架構/pinning-service.md"
     },
     {
       "from": "程式架構/pages-contracts.md",
@@ -18356,6 +18376,14 @@
     },
     {
       "from": "美術資源/UGC卡片.md",
+      "to": "程式架構/ledger.md"
+    },
+    {
+      "from": "美術資源/UGC卡片.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "美術資源/UGC卡片.md",
       "to": "程式架構/ugc-rating.md"
     },
     {
@@ -18656,6 +18684,10 @@
     },
     {
       "from": "美術資源/頁面線框.md",
+      "to": "美術資源/UGC卡片.md"
+    },
+    {
+      "from": "美術資源/頁面線框.md",
       "to": "美術資源/主題外觀與 RWD.md"
     },
     {
@@ -18893,6 +18925,10 @@
     {
       "from": "資料系統.md",
       "to": "經濟系統.md"
+    },
+    {
+      "from": "資料系統.md",
+      "to": "美術資源/UGC卡片.md"
     },
     {
       "from": "資料系統.md",

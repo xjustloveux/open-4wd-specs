@@ -198,6 +198,23 @@ interface UgcMaintenanceEvent extends BaseEvent {
 
 **`lastUsedAt` 不更新**（續租不算使用，避免付費延期但無人用造成 pinning 浪費）。續租只買一個 grace 窗、買不到永久保留。設計見 [資料系統.md §13](../資料系統.md)。
 
+**送出端檢查**（UX 前置、非共識；`src/economy/maintenance.ts`）：送出前依序檢查下列條件，不符時不寫入帳本並回傳
+`errors.maintenance.*` 原因碼：
+
+| 條件 | 原因碼 |
+| --- | --- |
+| `cid` 有 UGC 紀錄 | `unknown-cid` |
+| 不在黑名單 | `blacklisted` |
+| `retire` 的付款人是作者 | `not-author` |
+| `retire`／`renew` 時作品未退役（含自動退役） | `retired` |
+| `renew` 時作品在候選期 | `not-candidate` |
+| `unretire` 時作品已退役（含自動退役） | `not-retired` |
+| 以送出前讀到的本機時鐘為時戳時，事件會改變作品狀態：`retire`／`unretire` 的時戳大於退役順序標記的時戳，`renew` 使候選起點往後，`renew`／`unretire` 後作品不是退役 | `device-time-not-later` |
+| 餘額不低於 `maintenance_burn_minor` | `insufficient-balance` |
+
+寫入後重讀狀態：讀取失敗回 `refresh-failed`，狀態未反映這次動作回 `not-admitted`。`unretire` 的事件寫入後，客戶端要求 pinning
+節點保存作品（[pinning-service.md §2.1](pinning-service.md#21-客戶端的保存請求佇列)）。
+
 ## 8. Config Update
 
 帳本檢查點的提案、投票與定稿公告是三種帳本事件（`ledger-checkpoint-proposal`／`ledger-checkpoint-signature`／`ledger-checkpoint-certificate`，wire 見 [ledger-admission.md §1](ledger-admission.md#1-baseevent-與簽章)、協定見 [ledger-checkpoint.md §3](ledger-checkpoint.md)）；簽章歷史因此可由帳本推出，簽署者不必同時在線。
