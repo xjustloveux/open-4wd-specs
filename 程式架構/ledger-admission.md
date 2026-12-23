@@ -33,8 +33,8 @@ interface BaseEvent {
 
 ### 1.0 事件目錄與 ledger 自有結構
 
-現行封閉設計目錄共 24 型別；其中 `asset-version-upgrade` 是未啟用保留案，故
-`LEDGER_EVENT_TYPES` persistence allowlist 實際接受 23 種。跨域事件的欄位權威仍由其責任模組
+現行封閉設計目錄共 23 型別；其中 `asset-version-upgrade` 是未啟用保留案，故
+`LEDGER_EVENT_TYPES` persistence allowlist 實際接受 22 種。跨域事件的欄位權威仍由其責任模組
 維護；下列列出 ledger／UGC／消耗入口必須共用的完整 current wire，避免流程文件各自抄一份：
 
 ```typescript
@@ -115,8 +115,8 @@ canonical 字串之外，各類欄位對 CID 本身另有限制（「sha2-256」
 | 檢查點的內容 CID：本體的 `previous_checkpoint_cid`、`authority_since`、`derived_state_cid`、`signer_set_cid`、`next_signer_set_cid`；憑證的 `checkpoint_cid`；檢查點同步協定請求與回應中的檢查點 CID；簽章鏈驗證起算點的前一代 CID；初始檢查點證明的 `checkpointCid`、`initialStateCid`、`derivedStateCid`、`signerSetCid`、`hops` 與重複簽署證據中各檢查點的 `checkpointCid`、`certificateCid`，以及證據的 `previousCheckpointCid`；產生證明時輸入的 `checkpointCid`；檢查點庫控制紀錄的 `latest`、`effective`、`conflictEvidenceCid`、`journal`，公告待送出清單，讀取憑證與設定最新檢查點時指定的 CID，衝突證據紀錄的 `previousCheckpointCid`、`candidateCids` 與各已驗簽署者集合的 `checkpointCid`、`signerSetCid`；同步中標記；重新啟動到較新一代的待辦紀錄與目標；清空本機帳本時辨識的內容塊鍵 | base32 | 1 | dag-cbor、sha2-256 |
 | 投票鎖定紀錄的 `previous`、`checkpoint` 與已釋放的本體 CID | base32 | 1 | 不限；字串至多 256 字元 |
 | 檢查點的條目 hash：本體的 `log_head_cids`，檢查點同步協定 `entries` 請求的 `have` 與游標 `after` 的 `hash` | base58btc | 1 | dag-cbor、sha2-256 |
-| 事件 schema 的內容 CID 欄位，例如 `cid`、`targetCid`、`childCid`、`parentCid`、`drawCheckpointCid` 與檢查點控制事件的 `checkpointCid` | base32 | 1 | 不限；字串至多 256 字元 |
-| 事件 schema 的條目 CID 欄位：`parentEventCid`、`blacklist-cid` 的 `triggeredBy` | base58btc | 1 | 不限；字串至多 256 字元 |
+| 事件 schema 的內容 CID 欄位，例如 `cid`、`targetCid`、`childCid`、`parentCid` 與檢查點控制事件的 `checkpointCid` | base32 | 1 | 不限；字串至多 256 字元 |
+| 事件 schema 的條目 CID 欄位：`parentEventCid` | base58btc | 1 | 不限；字串至多 256 字元 |
 | 帳本位址的 CID 段：部署值的帳本位址、`chainId`、開 log 的位址，以及初始檢查點證明的來源帳本位址（證明的 `sourceChainId` 必須等於由它取得的 `chainId`） | base58btc，`z` 開頭 | 1 | 不限 |
 | access-controller 位址的 CID 段 | base58btc | 1 | 不限 |
 | 條目的 `next` 與 `refs`，開庫時收回的「這一批條目正在寫入」紀錄列出的條目 hash，准入事件日誌記下的條目 CID，條目保護的條目 CID | base58btc | 不限 | 不限 |
@@ -173,7 +173,7 @@ function serializeForSigning(
 
 ### 1.1 永久 entry 的 Admission v1
 
-**〔LEDGER-R-025〕** 封閉目錄內 24 種事件型別中，23 種永久事件一律使用同一套 entry-level Admission v1，**不由治理者逐筆核准或簽署**。事件完成原有單簽 ／ 多簽後，local prepared writer 凍結並由 Orbit identity 簽署唯一 BaseEntry（`id / payload / next / refs / clock / v / key / identity / sig`）；Web Worker 再搜尋頂層 proof：
+**〔LEDGER-R-025〕** 封閉目錄內 23 種事件型別中，22 種永久事件一律使用同一套 entry-level Admission v1，**不由治理者逐筆核准或簽署**。事件完成原有單簽 ／ 多簽後，local prepared writer 凍結並由 Orbit identity 簽署唯一 BaseEntry（`id / payload / next / refs / clock / v / key / identity / sig`）；Web Worker 再搜尋頂層 proof：
 
 ```text
 admission: { version: 1, workNonce: Uint8Array(8) }
@@ -228,4 +228,4 @@ workDigest = SHA-256("open4wd-ledger-admission-work-v1" || baseDigest || workNon
 
 `RaceConsensusAnchorEvent` 的 `BaseEvent.signature` 固定空值，signed payload 含 `matchId`、`gridContextDigest`、`gridSeed`、`roundIndex`、120-frame 對齊 `frame`、`checksum`、canonical `presentPeers`、`timestamp` 與發布者 `peerId`；`signatures[]` 必須由 `presentPeers` 的嚴格多數不同 signer 組成。外層 `MatchResultEvent` 只保存一份完整 `gridProof`，anchor 保存固定大小 binding，避免 8 人 × 5 回合合法事件超過 64 KiB。
 
-**〔LEDGER-R-032〕** **未啟用保留案：`asset-version-upgrade`**。下列六條只保留未來設計脈絡；此型別列在 24 型別事件目錄供設計追蹤，但不在現行 23 型別 admission allowlist，custom access-controller 必須拒絕，不能 persist 或 apply。若未來啟用，須先依 Admission scheme 的事件目錄 ／deep schema／ 簽章 ／reducer／ 測試與 protocol 升版流程完整落地：① 舊 CID `open4wd_version` **低於該 type 最新破壞牆**；② `event.peerId` = 舊 CID 血緣節點創作者；③ 新舊同 `type`；④ 新 CID `open4wd_version` > 舊；⑤ 舊 CID 不在仲裁黑名單；⑥ 新舊 CID mesh 幾何指紋一致（僅 extras 差異）。在正式啟用前，跨版本資產仍走一般上傳 ／fork 的既有有效流程，不得由 client 自行產生此事件。
+**〔LEDGER-R-032〕** **未啟用保留案：`asset-version-upgrade`**。下列六條只保留未來設計脈絡；此型別列在 23 型別事件目錄供設計追蹤，但不在現行 22 型別 admission allowlist，custom access-controller 必須拒絕，不能 persist 或 apply。若未來啟用，須先依 Admission scheme 的事件目錄 ／deep schema／ 簽章 ／reducer／ 測試與 protocol 升版流程完整落地：① 舊 CID `open4wd_version` **低於該 type 最新破壞牆**；② `event.peerId` = 舊 CID 血緣節點創作者；③ 新舊同 `type`；④ 新 CID `open4wd_version` > 舊；⑤ 舊 CID 不在仲裁黑名單；⑥ 新舊 CID mesh 幾何指紋一致（僅 extras 差異）。在正式啟用前，跨版本資產仍走一般上傳 ／fork 的既有有效流程，不得由 client 自行產生此事件。

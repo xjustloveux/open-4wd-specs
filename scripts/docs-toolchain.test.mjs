@@ -1390,7 +1390,7 @@ test("derive-match-id vectors expose the complete grid binding", () => {
   );
 });
 
-test("arbitration canon separates vote admission, tally, and result attestation", () => {
+test("arbitration canon binds votes to a draw and results to the concluded round", () => {
   const ledger = readFileSync(join(REPO_ROOT, "程式架構/ledger.md"), "utf8");
   const moderation = readFileSync(
     join(REPO_ROOT, "程式架構/moderation.md"),
@@ -1404,28 +1404,39 @@ test("arbitration canon separates vote admission, tally, and result attestation"
   const amendment = readFileSync(
     join(
       REPO_ROOT,
-      "decisions/D-20260816-07-仲裁收件與結果自證責任分層.md",
+      "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md",
     ),
     "utf8",
   );
 
   assert.match(
     ledger,
-    /arbitration-result[^\n]*\(reportEventId, target, result, passRatioX100\)/u,
+    /arbitration-result[^\n]*`drawId`、`result`、`passRatioX100` 逐項等於紀錄/u,
   );
-  assert.doesNotMatch(reputation, /非面板\s*\/\s*窗外票收件即拒/u);
-  assert.doesNotMatch(flow, /非面板\s*\/\s*窗外票收件即拒/u);
-  assert.doesNotMatch(moderation, /收件拒非面板\s*\/\s*窗外票/u);
-  for (const projection of [reputation, flow, moderation]) {
-    assert.match(projection, /兩造排除[^\n]*窗[^\n]*粗篩/u);
-    assert.match(projection, /面板[^\n]*tally[^\n]*終判/u);
+  for (const projection of [ledger, reputation, flow, moderation]) {
+    assert.doesNotMatch(
+      projection,
+      /attestation|arbitration-attest|panelSignatures|panel-signature-set|drawCheckpointCid|名義抽籤點/u,
+    );
   }
-  assert.match(flow, /蒐集[^\n]*≥ quorum[^\n]*attestation[^\n]*才可寫結果事件/u);
+  for (const projection of [reputation, flow]) {
+    assert.match(projection, /`drawId`[^\n]*\(事件時戳, 事件鍵\) 全序取最大者/u);
+    assert.match(
+      projection,
+      /任一 peer (?:可)?依結案內容寫入結果事件[^\n]*結案紀錄驗證/u,
+    );
+  }
+  assert.match(moderation, /\(事件時戳, 事件鍵\) 全序位置大於已記入的票/u);
+  assert.match(
+    moderation,
+    /`arbitration-vote` 的收件驗證與 fold 使用同一判定/u,
+  );
+  assert.match(moderation, /結果事件的收件驗證與 fold 使用同一判定/u);
   assert.match(
     moderation,
     /getReportStatus[^\n]*result\?: 'pass'\|'reject'\|'no-quorum'/u,
   );
-  assert.match(amendment, /amends: \["D-20260703-11"\]/u);
+  assert.match(amendment, /amends: \[[^\n]*"D-20260816-07"[^\n]*\]/u);
 });
 
 test("UGC upload fees attach only to the upload event", () => {
@@ -1585,7 +1596,7 @@ test("testing and ledger canon describe the live runner and state contracts", ()
     /playerSlotCounts: ReadonlyMap<PeerId, \{ vehicle: number; track: number \}>/u,
   );
   assert.doesNotMatch(ledger, /playerFormalSlotCounts/u);
-  assert.match(`${ledger}\n${data}`, /24[^\n]*型別目錄[^\n]*23[^\n]*准入/u);
+  assert.match(`${ledger}\n${data}`, /23[^\n]*型別目錄[^\n]*22[^\n]*准入/u);
   assert.match(parameters, /TRACK_GLB_SIZE_MAX_MB[^\n]*80 MiB/u);
 });
 

@@ -22,7 +22,7 @@ slug: null
 | [材質](#材質2-檔) | 2 | 0 | 2 | — | 5 | 2 | 0 | 3 | 0 | 1 | 0 | 0 |
 | [建模物理](#建模物理12-檔) | 9 | 2 | 11 | 7 | — | 13 | 1 | 10 | 0 | 6 | 0 | 9 |
 | [比賽房間](#比賽房間28-檔) | 19 | 4 | 3 | 2 | 21 | — | 12 | 17 | 10 | 11 | 0 | 17 |
-| [信譽仲裁](#信譽仲裁8-檔) | 14 | 3 | 11 | 0 | 4 | 8 | — | 1 | 3 | 0 | 0 | 3 |
+| [信譽仲裁](#信譽仲裁8-檔) | 14 | 3 | 11 | 0 | 4 | 8 | — | 1 | 3 | 0 | 0 | 2 |
 | [版本部署](#版本部署19-檔) | 24 | 5 | 1 | 2 | 3 | 15 | 7 | — | 10 | 6 | 5 | 8 |
 | [資安](#資安6-檔) | 11 | 1 | 5 | 1 | 4 | 9 | 4 | 6 | — | 1 | 2 | 1 |
 | [前端主題](#前端主題43-檔) | 9 | 2 | 13 | 2 | 23 | 9 | 0 | 20 | 3 | — | 0 | 15 |
@@ -45,7 +45,7 @@ slug: null
 | [程式架構/程式流程/ledger.md](程式架構/程式流程/ledger.md) | impl-flow | 程式級流程圖：Checkpoint／Partition／Sync |
 | [資料系統.md](資料系統.md) | canon | ledger／IPFS／canonical 序列化／治理事件 |
 
-決策檔 87 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 89 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ### 共識帳本依賴圖（1/2）
 
@@ -596,7 +596,7 @@ flowchart TB
 | [程式架構/moderation.md](程式架構/moderation.md) | impl | 檢舉／純仲裁（隨機抽選＋加權）／黑名單×經濟 |
 | [程式架構/reputation.md](程式架構/reputation.md) | impl | 玩家信譽純 derive（來源事件→delta／新手保護／API） |
 
-決策檔 21 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 23 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ```mermaid
 flowchart TB

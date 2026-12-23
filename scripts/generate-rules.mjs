@@ -1,6 +1,6 @@
 // 規則 ID registry 生成與驗證；契約見文檔工程.md §6。
 // 單一權威＝canon 內文的 〔PREFIX-R-nnn〕 標記：**〔ID〕**＝主錨（每 ID 恰一）、〔ID〕＝引用錨（0+）。
-// 產出 rules.json（derived、commit）；`--check`＝重生成比對、過期 exit 1；驗證＝主錨唯一性＋各域連號。
+// 產出 rules.json（derived、commit）；`--check`＝重生成比對、過期 exit 1；驗證＝主錨唯一性＋各域連號（退役編號除外）。
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,6 +31,8 @@ const PREFIXES = [
   "SEC",
   "GSIGN",
 ];
+// 已退役的規則編號：號碼不重用，連號檢查略過，canon 出現即違規。
+const RETIRED_RULE_IDS = new Set(["MOD-R-042", "MOD-R-045", "MOD-R-058"]);
 
 const rules = new Map(); // id -> { anchor: {file,line,excerpt} | null, refs: [{file,line}] }
 const violations = [];
@@ -84,6 +86,7 @@ for (const full of walkMd(REPO_ROOT)) {
   }
 }
 for (const [id, entry] of rules) {
+  if (RETIRED_RULE_IDS.has(id)) violations.push(`${id} 已退役，號碼不得重用`);
   if (!entry.anchor) violations.push(`${id} 缺主錨（僅引用錨）`);
 }
 try {
@@ -97,8 +100,12 @@ for (const prefix of PREFIXES) {
     .map((id) => Number(id.slice(-3)))
     .sort((a, b) => a - b);
   for (let expect = 1; expect <= (nums[nums.length - 1] ?? 0); expect++) {
-    if (!nums.includes(expect))
-      violations.push(`${prefix} 連號缺 ${String(expect).padStart(3, "0")}`);
+    const number = String(expect).padStart(3, "0");
+    if (
+      !nums.includes(expect) &&
+      !RETIRED_RULE_IDS.has(`${prefix}-R-${number}`)
+    )
+      violations.push(`${prefix} 連號缺 ${number}`);
   }
 }
 

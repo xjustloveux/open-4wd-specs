@@ -1374,6 +1374,13 @@
       }
     },
     {
+      "id": "LEDGER-R-126",
+      "kind": "behavior",
+      "requiredLayers": ["service"],
+      "implementationRepos": ["open-4wd"],
+      "testContracts": { "service": "ledger-r-126-service" }
+    },
+    {
       "id": "MOD-R-001",
       "kind": "invariant",
       "requiredLayers": ["fold"],
@@ -1640,7 +1647,7 @@
     },
     {
       "id": "MOD-R-038",
-      "kind": "reject",
+      "kind": "behavior",
       "requiredLayers": ["admission", "fold"],
       "implementationRepos": ["open-4wd"],
       "testContracts": {
@@ -1660,7 +1667,7 @@
     },
     {
       "id": "MOD-R-040",
-      "kind": "reject",
+      "kind": "derive",
       "requiredLayers": ["admission", "fold"],
       "implementationRepos": ["open-4wd"],
       "testContracts": {
@@ -1676,16 +1683,6 @@
       "testContracts": {
         "admission": "mod-r-041-admission",
         "fold": "mod-r-041-fold"
-      }
-    },
-    {
-      "id": "MOD-R-042",
-      "kind": "reject",
-      "requiredLayers": ["admission", "fold"],
-      "implementationRepos": ["open-4wd"],
-      "testContracts": {
-        "admission": "mod-r-042-admission",
-        "fold": "mod-r-042-fold"
       }
     },
     {
@@ -1706,16 +1703,6 @@
       "testContracts": {
         "admission": "mod-r-044-admission",
         "fold": "mod-r-044-fold"
-      }
-    },
-    {
-      "id": "MOD-R-045",
-      "kind": "invariant",
-      "requiredLayers": ["admission", "fold"],
-      "implementationRepos": ["open-4wd"],
-      "testContracts": {
-        "admission": "mod-r-045-admission",
-        "fold": "mod-r-045-fold"
       }
     },
     {
@@ -1806,11 +1793,25 @@
       "testContracts": { "fold": "mod-r-057-fold" }
     },
     {
-      "id": "MOD-R-058",
-      "kind": "derive",
-      "requiredLayers": ["fold"],
+      "id": "MOD-R-059",
+      "kind": "invariant",
+      "requiredLayers": ["service"],
       "implementationRepos": ["open-4wd"],
-      "testContracts": { "fold": "mod-r-058-fold" }
+      "testContracts": { "service": "mod-r-059-service" }
+    },
+    {
+      "id": "MOD-R-060",
+      "kind": "derive",
+      "requiredLayers": ["service"],
+      "implementationRepos": ["open-4wd"],
+      "testContracts": { "service": "mod-r-060-service" }
+    },
+    {
+      "id": "MOD-R-061",
+      "kind": "derive",
+      "requiredLayers": ["service"],
+      "implementationRepos": ["open-4wd"],
+      "testContracts": { "service": "mod-r-061-service" }
     },
     {
       "id": "PART-R-001",

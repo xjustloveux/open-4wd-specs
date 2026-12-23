@@ -95,6 +95,7 @@ sequenceDiagram
     Note over M: 到達抽籤點後由已驗 state 建候選池
     M->>P: 抽出合格且非兩造的仲裁者
     P->>M: 提交已簽 pass / reject / abstain 票
+    Note over M: 投票期滿的檢查點記下結案內容，任一 peer 寫入結果事件
 
     alt 仲裁成立
         M->>M: 該 CID BlacklistEvent<br/>作者信譽 −100（copyright-violation）
