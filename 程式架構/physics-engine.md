@@ -112,8 +112,9 @@ fixture），走完整驗證。`loadOwnState` 只接受本引擎目前世界以 
 參照的快照（`OwnSavedState`，型別品牌加執行期登記；複製、型別斷言偽造或世界重建前的 bytes 一律
 拒絕），供 rollback 從自己的 StateBuffer 載入：envelope 欄位驗證與原子替換語意相同，跳過下述原生
 拓樸、幾何、質量與 runtime hash 核對。完整驗證的 collider 形狀比對：還原後 collider 的登錄鍵等於建構期
-記錄的登錄鍵即通過、不讀回幾何；鍵不符（改寫為內嵌或指到其他序號）退回完整幾何 bytes 比對。完整驗證的 restore 除了 body／collider，也逐一核對 Revolute joint 的 handle、兩端 body、型別、
-anchor、frame／axis、linked-contact flag、limit 與 motor immutable state；數量或任一拓樸欄位不符
+記錄的登錄鍵即通過、不讀回幾何；鍵不符（改寫為內嵌或指到其他序號）退回完整幾何 bytes 比對。完整驗證的 restore 除了 body／collider，也逐一核對關節的 handle、兩端 body、型別、
+anchor、座標框、接觸開關與轉動限制；impulse joint 另核對 motor immutable state，輪組的馬達命令是逐幀狀態，由快照承載。
+多體關節只屬於輪組：啟用中的輪子恰有一個多體關節，已停用的輪子沒有。數量或任一拓樸欄位不符
 即在替換 live world 前原子拒絕。tire／roller auxiliary body 的旋轉與角速度同樣進入 state hash。
 collider 拓樸以 manifest 推導的應建 collider 集合為準：沒有碰撞塊的節點（只承載質量）不建 collider、
 不在拓樸紀錄內（[§2.3](#23-tireroller-revolute-拓樸)）；launch 持彈 collider 與預配置彈剛體的啟用
@@ -197,8 +198,8 @@ pair 的處理：
     兩者沿法線同行的共同位移也算成逼近，對這兩類目標較少放行；position-based kinematic 目標在這個階段用的是
     指定的整步位移。沒有這條時，兩車貼著行進會每一步
     都在步首附近找到撞擊而被截短位移（速度不變、實際前進變慢）。判定只看步首已有的接觸點：來源形狀上離接觸點
-    較遠的部位在同一步內甩進目標時，這條規則不會察覺；kernel 的每秒 30 公尺車對車對撞場景在對撞後翻滾階段
-    量到約 1.14 mm 的穿入，就是這種情況（issue 001448）。
+    較遠的部位在同一步內甩進目標時，這條規則不會察覺。kernel 的每秒 30 公尺車對車對撞場景以接觸距離 > −0.5 mm
+    守門，範圍涵蓋對撞當下與其後的翻滾階段（[D-20261225-03](../decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md)）。
 - 核心球心在該 collider 的形狀質心，半徑＝min(0.25 × `ccd_thickness`, 0.5 × 內切半徑)；內切半徑限制
   斜放薄凸包被高估的 `ccd_thickness`。30° 與兩個比例是 kernel 固定常數，由 physics-version 釘住。
 - 感測器、偽 pair 與非持續接觸 pair 照舊以完整形狀求 TOI。
@@ -225,7 +226,7 @@ GLB bytes 在此只提供 collider／ 視覺幾何。完整信任模型見
 [D-20260811-02](../decisions/D-20260811-02-Canonical-PhysicsManifest與一次性Admission.md)。
 
 chassis 與所有非 hinge 零件共用一個 primary dynamic body；每顆 tire／roller 依原始 part index
-建立獨立 auxiliary dynamic body 與 contact-disabled Revolute impulse joint，該 part 每個節點的每塊
+建立獨立 auxiliary dynamic body，以關閉互碰的 Revolute 多體關節接在 primary body 上，該 part 每個節點的每塊
 碰撞各建立一顆 collider。滾動面的形狀判定在**烘焙期**完成：derive 於量化前的全解析度網格
 對 Mount 軸做 64 向徑向支撐判圓（容差 `ROLLING_SURFACE_ROUNDNESS_EPSILON_M`），判圓的 proxy
 在 manifest 烘入 `shape` cylinder（擬合外緣半徑、軸向半寬、asset-local 中心與軸），runtime 讀
@@ -239,6 +240,17 @@ chassis 與所有非 hinge 零件共用一個 primary dynamic body；每顆 tire
 2 µm 或滿 98 點為止（[D-20261120-04](../decisions/D-20261120-04-保角凸包點以補點取代軸向傾斜支撐.md)）；非滾動 proxy（hub 等）維持固定 98 向 convex hull
 （[D-20261020-02](../decisions/D-20261020-02-旋轉面形狀分類移至烘焙期.md)）。以上是每個節點的**預設形狀**；
 節點在 manifest 實際帶哪些碰撞塊，依下段的作者資料決定。輪組不壓成單一 collider。
+
+**多體鉸鏈**（[D-20261225-03](../decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md)）：primary body 是多體的根連桿，每顆輪子是一個縮減座標連桿，
+只保留繞 hinge 軸轉動的一個自由度。輪子位姿由 primary 位姿與轉角算出，車體與各輪的慣性在同一個質量矩陣中求解；內建車與玩家車同一套。
+
+- **馬達**：作用在 hinge 軸，力矩上限與單向驅動由核心求解（[算式表 §2](../算式表.md)）。
+- **接觸**：連桿的接觸與一般剛體採同一套扭轉摩擦、回彈與間隙規則；連桿的 collider 位姿在碰撞偵測前依關節座標更新。
+- **精度**：接觸點存於所屬形狀的座標；與靜態幾何接觸的力臂，以及掃掠起點的近接判定，以倍精度計算。
+- **阻尼**：連桿剛體的線性與角阻尼作用於整組多體。每個連桿要求與同阻尼自由剛體相同的速度變化，由關節分配其動量；固定或由外部
+  指定速度的根連桿保持其速度。車體的基礎角阻尼與 `stabilize` 技能作用於車體連桿，整車偏航依車體佔整車轉動慣量的比例衰減，
+  輪子繞軸的轉速只受輪子自己的阻尼影響。
+- **斷裂**：輪子損毀時先離開多體，再停用剛體與 collider。
 
 **碰撞塊的來源與 admission 重建**（[D-20261118-01](../decisions/D-20261118-01-零件碰撞塊改為作者資料與覆蓋規則.md)）：
 非武器零件的碰撞塊是作者資料，由編輯器產生後烘入內嵌 manifest 的 `proxies[].colliders`，admission 不從網格節點
@@ -304,14 +316,14 @@ manifest 的碰撞塊對轉軸量得（判圓碰撞塊取 `shape.radiusM`、其�
 
 tire 接收 [算式表 §2](../算式表.md) 的角衝量，primary 接收等量反向反作用；roller 永遠被動。
 驅動以 world 建立時的原始 driven tire 數固定分母，損壞 tire 的份額不重分配，全部損壞時不推進。
-`broken` 是唯一狀態來源；首次損毀於幀末交易停用該輪組 collider／auxiliary body（質量件隨
-整個 part 一併停用），使 Revolute 不再參與
-物理，並重算 primary body 的質量、local COM 與慣量。不得另派生零摩擦、額外滾阻或 roller 軸向制動。
+`broken` 是唯一狀態來源；首次損毀於幀末交易移除該輪組的多體關節，接著停用 collider／auxiliary body（質量件隨
+整個 part 一併停用），
+並重算 primary body 的質量、local COM 與慣量。不得另派生零摩擦、額外滾阻或 roller 軸向制動。
 正常 `VehicleSpec` 宣告 tire／roller 卻缺完整 hinge
 descriptor 時 fail closed；只有刻意不含 tire part 的縮減 physics fixture 保留 direct-primary
 compatibility fallback。scale、freeze、teleport 與接觸 ／part world-position 查詢都必須涵蓋 primary
 與所有 auxiliary bodies。決策背景見
-[D-20260807-03](../decisions/D-20260807-03-輪組Revolute接觸驅動.md)；損壞狀態與回滾規則見
+[D-20260807-03](../decisions/D-20260807-03-輪組Revolute接觸驅動.md) 與 [D-20261225-03](../decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md)；損壞狀態與回滾規則見
 [D-20260811-06](../decisions/D-20260811-06-輪組二元損壞與固定驅動份額.md)。
 
 ### 2.4 Active weapon 拓樸
@@ -597,7 +609,7 @@ fn mesh_volume_signed(triangles: &[Triangle]) -> f64 {
 
 | 面向                 | 作法                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| collider／joint 排序 | 場地 region 依 `(materialId, sourceNodeIndex)`（材質字串碼元序）、region 內 piece 依分組鍵與正規化三角序、part proxy 依 source node index、接觸依 canonical collider key 固定建構／累加；tire／roller Revolute joint 依 vehicle／原始 part index 固定建構                                                                                                                                                                                                                                                                                                                                |
+| collider／joint 排序 | 場地 region 依 `(materialId, sourceNodeIndex)`（材質字串碼元序）、region 內 piece 依分組鍵與正規化三角序、part proxy 依 source node index、接觸依 canonical collider key 固定建構／累加；tire／roller Revolute 多體關節依 vehicle／原始 part index 固定建構                                                                                                                                                                                                                                                                                                                                |
 | 數值精度             | 全物理 `f32`（避免 f64 跨平台差異）；material lookup 純函數 O(1)                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | 運算白名單           | 共識路徑限 ECMAScript **正確捨入**運算：`+ − × ÷`、`Math.sqrt`、整數取捨（round / floor / ceil / trunc / abs / min / max）；規格標「implementation-approximated」的函數（三角 / 雙曲 / 指對數 / pow / cbrt / hypot）與 `**` 運算子（pow 語意）禁用——跨引擎可差 1 ulp（[資料系統.md §17](../資料系統.md) 同族不變式）。替代法：整數次方寫連乘、衰減線性化 `1−(1−decay)×dt`、朝向 shortest-arc quaternion、立方根定次 Newton（`deterministicCbrt`）。ESLint 強制：`src/physics-engine/**` 禁 `**` ＋ `Math` 黑名單（測試檔豁免） |
 | sim state            | `fatigue` / `temperature` / `broken` 為 sim state，跨 peer deterministic；輪組 broken 於幀末停用自身物理並重算 primary 質量屬性，不另切換接觸係數。respawn 不修復，新回合全新 world 才回 false                                                                                                                                                                                                                                                                                                                                                  |

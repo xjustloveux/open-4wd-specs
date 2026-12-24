@@ -59,7 +59,7 @@ const KNOWN_CHECKSUMS: Record<string, string> = {
 };
 ```
 
-現行 `canonical-two-car-revision-21` fixture 不是空世界：固定平面場地、兩台九零件車、四筆
+現行 `canonical-two-car-revision-22` fixture 不是空世界：固定平面場地、兩台九零件車、四筆
 boost／stabilize input trace 與 120 frames；seed 奇偶選擇兩車 800W／650W 的固定 power
 variant，因此 seed 會進入物理狀態而非只驗格式。`src/testing/determinism/golden-checksums.ts`
 收藏 `0xCAFEBABE`／120 frames 的 SHA-256 checksum；unit 與 E2E 都直接對同一
@@ -69,20 +69,13 @@ variant，因此 seed 會進入物理狀態而非只驗格式。`src/testing/det
 放寬容差或增加 retry 來接受差異。Pre-launch 採內部 fixture 修訂，不為未發布格式保留舊版。
 
 目前修訂的車輛 collider 一律零質量，節點的來源 COM／慣量合成為所屬剛體的附加質量（[D-20261117-02](../decisions/D-20261117-02-零件碰撞改為節點層兩層格式.md)），
-並以所選 solver contact 讀回輪胎負載；舊基準對應自動凸包質量與幾何接觸讀回、Rapier npm 0.19.3。現行固定原生核心
-WASM SHA-256 為 `cae9e826553c95df3b836c813d40e34eab960b9064b8e3351c179165ad2ce9c5`；
+輪胎與導輪是 primary body 多體的連桿（[D-20261225-03](../decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md)），
+並以所選 solver contact 讀回輪胎負載。現行固定原生核心
+WASM SHA-256 為 `63adb0392edd404e26dd9b7f734440aa6ef37246a04e6733252ac1b59f007e3a`；
 `0xCAFEBABE`／120 frames 的 checksum 為
-`93ea97625feda56309962c50000eb7605196436723581306f5a162b70b91512e`（revision-21：零件碰撞改為節點層、剛體質量性質改由節點合成附加質量，各節點質量來源不變但數值路徑不同；場景與輸入不變，issue 001440。revision-20 的最後一個值為
-`17cbc2e9eafbc7ff75546bbc9b69acd60a0ae81b0fc91602fe2d1426a8924689`，是三角網格見證側一致性修正後
-重新擷取的，issue 001309，前值 `433b94d4b443f1c5ee77ad3417e19a4b1692614f4908c5e1bb97339cf3a88ac3`；輸送帶改由求解器摩擦帶動、姿態不變的 kinematic 物體速度改為零，CCD 三角形掃描只走可能接觸範圍內的三角形（issue 001438），CCD 對凸多面體質心的步進內快取（issue 001439），以及動態目標的持續接觸不再逼近時不求 TOI（issue 001442、[D-20261119-01](../decisions/D-20261119-01-動態目標持續接觸不再逼近時不求TOI.md)，revision-21 的值同樣不變）都不改這個值（[D-20261116-07](../decisions/D-20261116-07-姿態不變的kinematic物體速度為零.md)），
-[D-20261115-06](../decisions/D-20261115-06-輸送帶改由求解器摩擦帶動.md)。revision-20：圓柱曲面支撐線段改依投影後法線方位，
-平面場地對角線上的輪胎接觸幾何改變；場景與輸入不變，[D-20261031-07](../decisions/D-20261031-07-圓柱曲面支撐線段依法線方位.md)、
-issue 001164；revision-19 為接觸 normal 求解順序對稱化與動態目標持續接觸回復完整形狀 TOI，[D-20261027-01](../decisions/D-20261027-01-接觸點求解順序對稱化.md)、
-[D-20261027-02](../decisions/D-20261027-02-動態目標持續接觸回復完整形狀TOI.md)、issue 001075／001082）。
-revision-19 在不可變形狀登錄參照（[D-20261028-02](../decisions/D-20261028-02-靜態形狀登錄參照快照.md)）與 bounded-step 容差 0.2 mm（[D-20261028-05](../decisions/D-20261028-05-bounded-step接受容差放寬至0.2毫米.md)）後不變：
-登錄參照不改軌跡，canonical 兩車 120 幀也沒有誤差落在 0.1–0.2 mm 之間而被拒的試算；八車公版場景（例如 snowy-mixed8）的軌跡則
-自第 35 幀起改變。此接受值由 Windows Node／Chromium 相同完整狀態支持；Firefox／WebKit 與其他 OS 尚須依
-既有 CI 矩陣執行，不能由單一環境驗證推定通過。
+`3cc791df148b7238456138e036eb8112031a2b44f80a67c120ae132c1ce2842f`（revision-22）。
+此接受值由 Windows Node／Chromium 相同完整狀態支持；Firefox／WebKit 與其他 OS 由 CI 矩陣各自驗證，
+單一環境的結果只代表該環境。
 
 hard CCD 持續接觸規則與接觸 normal 求解順序的守門分兩層。常駐單元測試
 `src/physics-engine/ccd-persistent-contact-guard.spec.ts` 以正式整合參數跑穿牆守門 15 案 × 7 個起點微擾
@@ -104,10 +97,15 @@ hard CCD 持續接觸規則與接觸 normal 求解順序的守門分兩層。常
 （`ccd_persistent_contact_d20261026`、`contact_order_dynamic_d20261027`、`o4_order_symmetric_tests`、
 `ccd_persistent_parallel_d20261026`、`contact_order_parallel_d20261027`）在每個 repair 代重建時執行並記入
 `REPAIR-VERIFICATION.json`：主 repo CI 沒有 Rust toolchain，且這些案例只隨 kernel 改變。其中 `contact_order_dynamic` 的
-動態薄目標 210 次擾動集合、穿牆守門 105 次、車對車與快照還原四項也以現行的政策 3 執行（issue 001448）；車對車守門在
-現行設定下為推擠 > −0.5 mm、每秒 30 公尺對撞 > −1.5 mm（實測約 −1.14 mm，出現在對撞後翻滾階段，見
-[D-20261119-01](../decisions/D-20261119-01-動態目標持續接觸不再逼近時不求TOI.md)）。`ccd_persistent_contact` 仍只以政策 0 與 1 執行。政策 3 規則本身的 kernel 測試是
+動態薄目標 210 次擾動集合、穿牆守門 105 次、車對車與快照還原四項也以現行的政策 3 執行；車對車守門為
+推擠與每秒 30 公尺對撞的接觸距離全程 > −0.5 mm，對撞當下（第 60 到 69 幀）另行檢查同一門檻；圓柱輪在分片平地直行，
+沿行進方向平移的 15 個起點，每個起點的截斷率不超過 0.02（[D-20261225-03](../decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md)）。`ccd_persistent_contact` 以政策 0 與 1 執行。政策 3 規則本身的 kernel 測試是
 `ccd_non_closing_release`（10 項）與 `sweeps.rs` 內的 `non_closing_release_tests`（5 項）。
+
+輪類多體鉸鏈（[D-20261225-03](../decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md)）的 kernel 測試在 vendored source-kit：`multibody_contacts` 守連桿接觸的扭轉摩擦、
+回彈與間隙規則；`trimesh_edge_contacts` 守三角網格稜邊與頂點的接觸法線；`link_motor_pose_and_witness` 守單向馬達、連桿碰撞體位姿
+與接觸點座標；`link_damping` 守連桿阻尼，涵蓋與同慣量剛體的比較、車體慣量占比、固定與外部指定速度的根連桿，以及輪子高速自轉時的
+繞軸轉速與整組動量變化。主 repo 的 `src/physics-engine/stabilize-damping.spec.ts` 以正式世界檢查車體角阻尼對整車偏航的作用。
 
 共識數學 ESLint 防線涵蓋 `physics-engine`、PhysicsManifest 重建、canonical editor pipeline、
 anti-piracy、mount assembly、match terminal orchestration 與 ledger entry admission，以及這些路徑

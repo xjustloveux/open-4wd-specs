@@ -612,7 +612,7 @@
       },
       "anchor": {
         "file": "算式表.md",
-        "line": 616,
+        "line": 618,
         "excerpt": "月度派發係數只依 `softCap` 與 `monthMinted` 的整數公式計算："
       },
       "refs": []
@@ -631,7 +631,7 @@
       },
       "anchor": {
         "file": "算式表.md",
-        "line": 631,
+        "line": 633,
         "excerpt": "比賽獎金依總名次、完賽人數、月度係數與治理參數決定："
       },
       "refs": []
@@ -650,7 +650,7 @@
       },
       "anchor": {
         "file": "算式表.md",
-        "line": 641,
+        "line": 643,
         "excerpt": "`rank` = **總名次**（N 回合積分加總後的最終名次，見 [§20.1](#201-多回合積分與總名次)）；獎金 per-match 發一次（非每回合"
       },
       "refs": []
@@ -669,7 +669,7 @@
       },
       "anchor": {
         "file": "算式表.md",
-        "line": 660,
+        "line": 662,
         "excerpt": "單一 UGC 的回饋金由評分、利基加成、月度係數與基礎額共同決定："
       },
       "refs": []
@@ -688,7 +688,7 @@
       },
       "anchor": {
         "file": "算式表.md",
-        "line": 726,
+        "line": 728,
         "excerpt": "UGC 評分投票權重依投票者信譽分成 0.5、1.0、1.5 三級："
       },
       "refs": []
@@ -707,7 +707,7 @@
       },
       "anchor": {
         "file": "算式表.md",
-        "line": 736,
+        "line": 738,
         "excerpt": "UGC 評分依票數選用隱式 fallback、Bayesian 拉中性或明確票均值："
       },
       "refs": []
@@ -726,7 +726,7 @@
       },
       "anchor": {
         "file": "算式表.md",
-        "line": 754,
+        "line": 756,
         "excerpt": "**隱式 fallback（整數查表）**：浮點 `log10` 跨硬體不一致會炸毀 consensus derive，故隱式評分採整數查表："
       },
       "refs": []
@@ -1047,7 +1047,7 @@
       },
       "anchor": {
         "file": "算式表.md",
-        "line": 780,
+        "line": 782,
         "excerpt": "8 人 FFA 用 TrueSkill 成對近似多人更新（μ, σ 演化）。**rating 屬共識 derive**（`MatchDerivedState`、"
       },
       "refs": []
@@ -5772,7 +5772,7 @@
       "refs": [
         {
           "file": "算式表.md",
-          "line": 690
+          "line": 692
         },
         {
           "file": "資料系統.md",
@@ -5961,7 +5961,7 @@
         },
         {
           "file": "算式表.md",
-          "line": 704
+          "line": 706
         }
       ]
     },

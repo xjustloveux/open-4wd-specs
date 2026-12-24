@@ -18,7 +18,7 @@
       "name": "broken-two-fragment-roundtrip",
       "expected": {
         "frame": 15,
-        "snapshotSha256": "db3c0d022a9f1da9e4da57ed873aba117e828e2246af69a052fbca97710c97c6",
+        "snapshotSha256": "cda194a56972ac3a162bbc3b7efeddc5e6a80c5f7f3a6df36545dcbbb10c2c51",
         "runtimeStateHash": "fcf0ea8aaee34c89edcbc5251020f381873f1f786bb72afee3800a56192ba40e",
         "stateHash": "7e008abf3bd0a7a2cc7f75e66f0dd7a05ffe9a6aa84d43869a6beefa8bc5c435",
         "topology": [

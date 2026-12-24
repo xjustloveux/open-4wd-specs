@@ -109,10 +109,10 @@
     },
     {
       "assetId": "builtin:roller-01",
-      "logicalPath": "release-input/parts/part-roller-speed/part-roller-speed-procedural-v4.glb",
-      "releaseAsset": "part-roller-speed-procedural-v4.glb",
-      "sha256": "28e115b19085b55a6d74d8ea9e1d173d3c47967f4f05943ce2f04fec97597883",
-      "size": 285432
+      "logicalPath": "release-input/parts/part-roller-speed/part-roller-speed-procedural-v6.glb",
+      "releaseAsset": "part-roller-speed-procedural-v6.glb",
+      "sha256": "e0599ff6fff8fcbe9c746f299b148b35cb310c021dd5506a848563cb75ef41d8",
+      "size": 285436
     },
     {
       "assetId": "builtin:roller-02",
