@@ -2263,7 +2263,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 301
+          "line": 303
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -2478,7 +2478,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 301
+          "line": 303
         },
         {
           "file": "資料系統.md",
@@ -3657,7 +3657,7 @@
       "refs": [
         {
           "file": "程式架構/pinning-service.md",
-          "line": 71
+          "line": 73
         },
         {
           "file": "資料系統.md",
@@ -4074,7 +4074,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 278
+          "line": 280
         }
       ]
     },
@@ -4124,7 +4124,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 301
+          "line": 303
         },
         {
           "file": "資料系統.md",
@@ -4172,7 +4172,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 301
+          "line": 303
         }
       ]
     },
@@ -4444,7 +4444,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 339
+          "line": 341
         }
       ]
     },
@@ -4636,7 +4636,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 307
+          "line": 309
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -4720,7 +4720,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 307
+          "line": 309
         }
       ]
     },
@@ -4820,7 +4820,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 308
+          "line": 310
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -4912,7 +4912,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 343
+          "line": 345
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -5036,7 +5036,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 340
+          "line": 342
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -5248,7 +5248,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 294
+          "line": 296
         },
         {
           "file": "資料系統.md",
@@ -5360,11 +5360,11 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 311
+          "line": 313
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 322
+          "line": 324
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -5528,7 +5528,7 @@
         },
         {
           "file": "程式架構/dmca.md",
-          "line": 133
+          "line": 135
         },
         {
           "file": "程式架構/economy.md",
@@ -5744,7 +5744,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 118
+          "line": 120
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -7090,7 +7090,7 @@
       },
       "anchor": {
         "file": "版權.md",
-        "line": 270,
+        "line": 278,
         "excerpt": "既得權益的單一政策是歷史 royalty 不回收；retire、仲裁下架與 similarity-pending 都只影響後續"
       },
       "refs": []
@@ -7147,7 +7147,7 @@
       },
       "anchor": {
         "file": "程式架構/dmca.md",
-        "line": 471,
+        "line": 500,
         "excerpt": "- notice 的狀態為 `received`（信箱已確認、下架已開始，取消 pin 進行中或待 sweep 重試）或 `taken_down`（下架完成，含"
       },
       "refs": []
@@ -7166,7 +7166,7 @@
       },
       "anchor": {
         "file": "程式架構/dmca.md",
-        "line": 481,
+        "line": 510,
         "excerpt": "- 管理 API 的 `/pin` 在仲裁黑名單（`BLACKLISTED`）的檢查之後回 403 `DMCA_TAKEN_DOWN`，不分 signer 與 "
       },
       "refs": [
@@ -7190,8 +7190,8 @@
       },
       "anchor": {
         "file": "程式架構/dmca.md",
-        "line": 548,
-        "excerpt": "**彙總**：案件的 `resourceAvailability` 由 `affectedCIDs` 各 CID 的資源狀態判定，收件匣 entry 以該上傳者"
+        "line": 585,
+        "excerpt": "**彙總**：案件的 `resourceAvailability` 由案卷的每一筆作品 pin 與沒有任何作品 pin 的內容的資源狀態判定，收件匣 entry"
       },
       "refs": []
     },
@@ -7209,7 +7209,7 @@
       },
       "anchor": {
         "file": "程式架構/pinning-service.md",
-        "line": 252,
+        "line": 254,
         "excerpt": "超 `per_signer_max_pins`、per-signer logical 或 provider-global unique referenced b"
       },
       "refs": []

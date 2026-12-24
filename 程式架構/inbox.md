@@ -193,7 +193,8 @@ offline 或未解鎖時不輪詢。
 批次標記已讀。Stale、provider unavailable、resource availability 與 litigation hold 分開顯示，
 hold 絕不暗示自動恢復或可提交反通知。
 
-開啟的案件顯示 `resourceAvailability` 的五個值之一，並逐 CID 列出 `resourceByCid` 的資源狀態。有 CID 為 `restoring` 時顯示恢復中的
+開啟的案件顯示 `resourceAvailability` 的五個值之一，並逐內容 CID 列出 `resourceByCid` 的資源狀態；作品詳情頁的技術資訊顯示作品 CID 與
+內容 CID，供玩家對照。有 CID 為 `restoring` 時顯示恢復中的
 提示：這些內容由 provider 自動重試恢復；有 CID 為 `absent` 或 `unrestorable` 時顯示需重新上傳的提示。
 
 ## 8. 摘要通知與無障礙

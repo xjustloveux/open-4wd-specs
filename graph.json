@@ -4047,6 +4047,15 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261224-08-DMCA以內容CID判定.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權",
+        "信譽仲裁"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -11353,6 +11362,34 @@
       "to": "程式架構/pinning-service.md"
     },
     {
+      "from": "decisions/D-20261224-08-DMCA以內容CID判定.md",
+      "to": "decisions/D-20261209-02-DMCA收件的CID正規化與下架通知的請求內容驗證.md"
+    },
+    {
+      "from": "decisions/D-20261224-08-DMCA以內容CID判定.md",
+      "to": "decisions/D-20261209-03-DMCA下架期間的CID不受理pin與同一案件的操作依序執行.md"
+    },
+    {
+      "from": "decisions/D-20261224-08-DMCA以內容CID判定.md",
+      "to": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md"
+    },
+    {
+      "from": "decisions/D-20261224-08-DMCA以內容CID判定.md",
+      "to": "decisions/D-20261224-07-pinning以作品CID保存.md"
+    },
+    {
+      "from": "decisions/D-20261224-08-DMCA以內容CID判定.md",
+      "to": "版權.md"
+    },
+    {
+      "from": "decisions/D-20261224-08-DMCA以內容CID判定.md",
+      "to": "程式架構/dmca.md"
+    },
+    {
+      "from": "decisions/D-20261224-08-DMCA以內容CID判定.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20260428-01-初始企劃骨架與模組化規格基線.md"
     },
@@ -13251,6 +13288,10 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261224-07-pinning以作品CID保存.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261224-08-DMCA以內容CID判定.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -15779,6 +15820,10 @@
     {
       "from": "程式架構/dmca.md",
       "to": "資安規範.md"
+    },
+    {
+      "from": "程式架構/dmca.md",
+      "to": "資料系統.md"
     },
     {
       "from": "程式架構/economy.md",

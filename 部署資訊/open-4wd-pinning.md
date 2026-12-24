@@ -48,11 +48,11 @@ open-4wd-pinning/
 │   └── vendor/                   # 主 repo 逐字 vendored：ledger / bootstrap（組裝層）/ peer-discovery / key-manager ＋傳遞依賴（MANIFEST.json 記 sha256）
 ├── app/                          # main.ts（service 組合根）＋啟動與停機決策、採納通知到 reconcile 的接線
 ├── node/                         # Node 端 ports、libp2p runtime（ws listener / 自訂 DHT / 選配 relay）、identity 與帳本節點
-├── subscriber/                   # 帳本檢查點採納 → reconcile：pin / 退役 unpin / 黑名單 / DMCA 下架期間的 CID / repeat-infringer（pinning-service.md §7–§9）
+├── subscriber/                   # 帳本檢查點採納 → reconcile：pin / 退役 unpin / 黑名單 / DMCA 下架期間的內容 / repeat-infringer（pinning-service.md §7–§9）
 ├── pinning/                      # kubo（block put）／cluster（pin / unpin / list）客戶端＋metadata 記帳與配額彙算
 ├── api/                          # /provider /stats /pin /unpin（schema 見 pinning-service.md §2）＋簽章 middleware＋rate limit
 ├── auth/                         # SignedPayload 驗章（vendored key-manager）＋授權：白名單 ∪ 信譽閾值（§3）
-├── dmca/                         # provider-scoped notice／counter／簽章 inbox／Admin API／下架期間的 CID 集合／恢復排程
+├── dmca/                         # provider-scoped notice／counter／簽章 inbox／Admin API／下架期間的內容 CID 集合／恢復排程
 ├── dmca/openapi.ts               # OpenAPI 3.1 契約；Swagger UI 選配且預設關閉
 ├── metrics/                      # Prometheus adapter＋no-op adapter；獨立 listener、預設關閉
 ├── config/
@@ -514,7 +514,8 @@ deploy workflow 在渲染範本之前執行 `scripts/rebirth-follow.ts`：由 re
 - **選擇性兼任**：
   - bootstrap 節點：產 libp2p peer key → 公開 multiaddr 可提交 community `bootstrap.json`；玩家仍須明示選取。
   - DMCA API：**注意法遵責任**——啟用者自行處理該 provider 的 notice、counter、14 工作日
-    sweep 與人工 hold。確認 notice 會自動 unpin；Kubo 在 blocks 無其他引用時由 repo GC 清除，
+    sweep 與人工 hold。確認 notice 會自動 unpin 內容相同的全部作品，Admin 單案詳情的 `pinsByContent` 逐筆列出作品 CID、上傳者與
+    資源狀態；Kubo 在 blocks 無其他引用時由 repo GC 清除，
     不逐 block 強刪共用 DAG。此能力與 UGC read/write 分離；關閉 DMCA 不關閉 UGC。Admin
     Bearer 必要，Access／Tunnel／Swagger 選配；SMTP 是 email 確認及私有轉寄依賴。
   - 原上傳者通知走 `POST /api/dmca/inbox`（分頁的案件摘要）與 `POST /api/dmca/inbox/notice`（單一案件明細）：requester
