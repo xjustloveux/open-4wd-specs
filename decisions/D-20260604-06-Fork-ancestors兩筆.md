@@ -14,6 +14,8 @@ deprecates: [{"item":"FORK_DEPTH_MAX","kind":"replaced","replacement":"兩筆 an
 
 # D-20260604-06｜Fork `ancestors` 收斂為至多兩筆、`FORK_DEPTH_MAX` 移除
 
+> **2026-12-25 關聯追補**：`ancestors` 筆數上限由 [D-20261225-02](D-20261225-02-分潤血緣三層與四層分潤比例.md) 修訂為三筆。
+
 ## 背景與驅動力
 
 [UGC機制.md](../UGC機制.md) 逐題審視（8 題）。per-record `ancestors` 原為全鏈清單，隨 fork 鏈深線性增長——每筆 record 抄一份完整血緣 ＝ 儲存膨脹，且需要 `FORK_DEPTH_MAX` 深度上限來封頂。另 Stage 1 對違規材質指派原採整包拒收，把可修復的問題直接擋在上傳門外。

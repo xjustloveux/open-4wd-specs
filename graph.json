@@ -4064,6 +4064,23 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261225-01-衍生豁免依外形原始作品與兩層血緣判定.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "type": "decision",
+      "domain": [
+        "經濟",
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -4258,7 +4275,7 @@
         "UGC版權",
         "經濟"
       ],
-      "summary": "Fork 樹＋三層分潤＋反複製檢查"
+      "summary": "Fork 樹＋四層分潤＋反複製檢查"
     },
     {
       "id": "流程/觀戰.md",
@@ -4826,7 +4843,7 @@
       "domain": [
         "經濟"
       ],
-      "summary": "三層分潤、虛擬貨幣、通膨控制"
+      "summary": "四層分潤、虛擬貨幣、通膨控制"
     },
     {
       "id": "編輯器操作.md",
@@ -5743,6 +5760,10 @@
     },
     {
       "from": "decisions/D-20260531-02-三層分潤702010.md",
+      "to": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md"
+    },
+    {
+      "from": "decisions/D-20260531-02-三層分潤702010.md",
       "to": "版權.md"
     },
     {
@@ -5888,6 +5909,10 @@
     {
       "from": "decisions/D-20260604-06-Fork-ancestors兩筆.md",
       "to": "decisions/D-20260531-02-三層分潤702010.md"
+    },
+    {
+      "from": "decisions/D-20260604-06-Fork-ancestors兩筆.md",
+      "to": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md"
     },
     {
       "from": "decisions/D-20260604-06-Fork-ancestors兩筆.md",
@@ -11407,6 +11432,10 @@
     },
     {
       "from": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md",
+      "to": "decisions/D-20261225-01-衍生豁免依外形原始作品與兩層血緣判定.md"
+    },
+    {
+      "from": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md",
       "to": "版權.md"
     },
     {
@@ -11416,6 +11445,62 @@
     {
       "from": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md",
       "to": "程式架構/ugc-fork.md"
+    },
+    {
+      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與兩層血緣判定.md",
+      "to": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md"
+    },
+    {
+      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與兩層血緣判定.md",
+      "to": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md"
+    },
+    {
+      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與兩層血緣判定.md",
+      "to": "版權.md"
+    },
+    {
+      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與兩層血緣判定.md",
+      "to": "程式架構/anti-piracy.md"
+    },
+    {
+      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與兩層血緣判定.md",
+      "to": "程式架構/moderation.md"
+    },
+    {
+      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與兩層血緣判定.md",
+      "to": "程式架構/ugc-fork.md"
+    },
+    {
+      "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "to": "decisions/D-20260531-02-三層分潤702010.md"
+    },
+    {
+      "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "to": "decisions/D-20260604-06-Fork-ancestors兩筆.md"
+    },
+    {
+      "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "to": "decisions/D-20261225-01-衍生豁免依外形原始作品與兩層血緣判定.md"
+    },
+    {
+      "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "to": "版權.md"
+    },
+    {
+      "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "to": "程式參數/economy-config.md"
+    },
+    {
+      "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "to": "程式架構/ugc-fork.md"
+    },
+    {
+      "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "to": "算式表.md"
+    },
+    {
+      "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "to": "經濟系統.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -13324,6 +13409,14 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-01-衍生豁免依外形原始作品與兩層血緣判定.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md"
     },
     {
       "from": "decisions/INDEX.md",

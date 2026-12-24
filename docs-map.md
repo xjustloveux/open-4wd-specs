@@ -132,15 +132,15 @@ flowchart TB
 | 檔案 | type | 說明 |
 |---|---|---|
 | [流程/比賽結算.md](流程/比賽結算.md) | flow | 名次／鑄幣／分潤／信譽／TrueSkill |
-| [流程/衍生.md](流程/衍生.md) | flow | Fork 樹＋三層分潤＋反複製檢查 |
+| [流程/衍生.md](流程/衍生.md) | flow | Fork 樹＋四層分潤＋反複製檢查 |
 | [程式參數/economy-config.md](程式參數/economy-config.md) | registry | OrbitDB 動態治理 economy config |
 | [程式架構/bootstrap.md](程式架構/bootstrap.md) | impl | 站點組裝、正式 provider、derived registry 與 runtime 接線契約 |
 | [程式架構/economy.md](程式架構/economy.md) | impl | 鑄幣／燒幣／比賽結算／分潤拆分／EconomyConfig |
 | [程式架構/ledger-settlement.md](程式架構/ledger-settlement.md) | impl | 比賽結果、經濟結算結構與簽章交換協議 |
 | [算式表.md](算式表.md) | registry | 物理／武器／經濟／信譽各核心算式 |
-| [經濟系統.md](經濟系統.md) | canon | 三層分潤、虛擬貨幣、通膨控制 |
+| [經濟系統.md](經濟系統.md) | canon | 四層分潤、虛擬貨幣、通膨控制 |
 
-決策檔 19 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 20 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ```mermaid
 flowchart TB
@@ -179,7 +179,7 @@ flowchart TB
 | [UGC機制.md](UGC機制.md) | canon | 上傳／編輯／送出（本機測試／上鏈／可編輯 GLB）／Fork |
 | [流程/DMCA.md](流程/DMCA.md) | flow | Provider-scoped Notice／Counter-Notice／下架、恢復與簽章收件匣 |
 | [流程/UGC上傳.md](流程/UGC上傳.md) | flow | 上傳／編輯／送出（本機測試／上鏈／可編輯 GLB）三階段 |
-| [流程/衍生.md](流程/衍生.md) | flow | Fork 樹＋三層分潤＋反複製檢查 |
+| [流程/衍生.md](流程/衍生.md) | flow | Fork 樹＋四層分潤＋反複製檢查 |
 | [版權.md](版權.md) | canon | DMCA／反複製／五層防護 |
 | [程式參數/protocol.md](程式參數/protocol.md) | registry | 共識、物理、UGC、安全、帳本、配對與比賽參數 |
 | [程式架構/anti-piracy.md](程式架構/anti-piracy.md) | impl | mesh 指紋／相似度搜尋／上傳期 pending／爭議路由 |
@@ -194,7 +194,7 @@ flowchart TB
 | [編輯器操作.md](編輯器操作.md) | canon | Stage 2 編輯器互動與 UI 操作（零件＋場地共用、PC／Mobile 雙端） |
 | [資產政策.md](資產政策.md) | canon | 資產生命週期玩家面說明＋廢止材質登記（絕版品模型） |
 
-決策檔 59 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 61 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ### UGC版權依賴圖（1/2）
 

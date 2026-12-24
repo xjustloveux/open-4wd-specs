@@ -68,7 +68,7 @@ UI.animation.TOAST_DURATION_MS; // 4000
 
 ## 5. 不變式（CI `pnpm run check:invariants`）
 
-編譯期 + 執行期雙重檢查（revShare 三層總和 = 100（pct 整數）、vehicle mass min < max、1 ≤ rollback buffer default ≤ max、輸入延遲反應上限與延遲容忍下限、players min ≤ max ≤ hardcap、consensus anchor 收集窗可容納四個以上 fallback slots、治理 signer set 僅允許 N=1 或 N>=3 且 quorum 分別為 1／`floor(2N/3)+1` 等）；摘錄與實作連結見 [共通規則.md §19.2](../程式參數/共通規則.md#19-型別系統--不變式ci-強制檢查)，完整清單以 `src/system-constants/invariants.ts` 為執行權威。CI fail → 阻擋 merge。
+編譯期 + 執行期雙重檢查（revShare 四層總和 = 100（pct 整數）、vehicle mass min < max、1 ≤ rollback buffer default ≤ max、輸入延遲反應上限與延遲容忍下限、players min ≤ max ≤ hardcap、consensus anchor 收集窗可容納四個以上 fallback slots、治理 signer set 僅允許 N=1 或 N>=3 且 quorum 分別為 1／`floor(2N/3)+1` 等）；摘錄與實作連結見 [共通規則.md §19.2](../程式參數/共通規則.md#19-型別系統--不變式ci-強制檢查)，完整清單以 `src/system-constants/invariants.ts` 為執行權威。CI fail → 阻擋 merge。
 
 ## 6. 跨模組對接
 

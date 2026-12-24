@@ -55,7 +55,7 @@ interface MonthlyEconomyFlow {
 
 interface UgcDerivedState {
   ugcRecords: ReadonlyMap<CID, UgcRecord>;
-  forkLineage: ReadonlyMap<CID, ReadonlyArray<CID>>; // 至多 2 筆 [parent, grandparent]（見 資料系統 §4 / §4.1）
+  forkLineage: ReadonlyMap<CID, ReadonlyArray<CID>>; // 至多 3 筆 [parent, grandparent, great-grandparent]（見 資料系統 §4 / §4.1）
   ugcUsageStats: ReadonlyMap<CID, UgcUsageStat>;
   ugcSponsorStats: ReadonlyMap<CID, UgcSponsorStat>; // 血緣節點 → 贊助累計（經濟系統 §9.1）
   similarityPending: ReadonlyMap<CID, readonly CID[]>; // 灰區上傳待審：作品 → 事件簽署的相似宣告清單（保留事件中的順序，非空、不重複、不含作品自身）；經濟隔離見 anti-piracy.md §5.1
@@ -121,6 +121,8 @@ interface ColdMatchPartition {
 **狀態塊解碼的治理簽署者名單**：狀態塊（`DerivedState` 的 dag-cbor 編碼）的 `economyConfig.governanceSigners` 有重複項目時解碼失敗，這個狀態塊不被接受；名單不要求排序，順序沿用產生端。`config-update` 的事件 schema 與 reducer 都要求新名單不重複；以部署值建立創世設定時名單有重複即失敗（[ledger.md](ledger.md) 〔LEDGER-R-122〕）。檢查點的覆核、採納、以簽章鏈啟動（〔LEDGER-R-114〕）、重新啟動到較新一代（〔LEDGER-R-118〕）與來源檢查點證明（〔LEDGER-R-123〕）讀狀態塊時都經這個解碼，解碼失敗依各處的規則處置。由部署信任根計算帳本 `meta` 與位址時，簽署者名單另依 [ledger.md](ledger.md) 〔LEDGER-R-122〕 去除重複後排序，與狀態塊的解碼規則無關。
 
 **狀態塊解碼的作品紀錄**：`ugc.ugcRecords` 每筆紀錄的鍵必須等於紀錄的 `cid`，`cid` 必須等於以 `author` 與 `content` 算出的作品 CID（[資料系統.md](../資料系統.md) 〔LEDGER-R-127〕）；任一筆不符時解碼失敗，這個狀態塊不被接受，處置與上一段相同。
+
+**狀態塊解碼的血緣與經濟設定**：`ugc.forkLineage` 每件作品的值必須是至多 3 筆的字串陣列；`economyConfig` 必須符合 `EconomyConfig` 的欄位結構（`isEconomyConfigShape`）與 `revShare` 不變式（`validateEconomyConfig`：四層總和為 100、`maxDepth` 為 4）。不符時解碼失敗，這個狀態塊不被接受，處置與「狀態塊解碼的治理簽署者名單」相同。
 
 ### 子型別（重點）
 

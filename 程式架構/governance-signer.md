@@ -390,7 +390,7 @@ halted 時行程不退出，持續提供健康端點：`/healthz` 仍回 200，`
 
 **〔GSIGN-R-007〕** `config-update` 只在目前簽署者恰為一位、且就是本節點時寫入：簽署者不是恰好一位回退出碼 5 並說明多人收簽由
 issue 001539 實作；本節點不是那位簽署者回 5。新設定依序檢查結構（`isEconomyConfigShape`）、`signedAt` 為 0 且 `signers`
-為空、revShare 不變式、新簽署者集合合法（N=1 或 N≥3）、epoch 連號、確有變更；前四項不符屬設定錯誤（3），後兩項屬前置
+為空、revShare 不變式（四層總和為 100、`maxDepth` 為 4）、新簽署者集合合法（N=1 或 N≥3）、epoch 連號、確有變更；前四項不符屬設定錯誤（3），後兩項屬前置
 條件（5）。另需 `--rationale`（UTF-8 不超過 4096 bytes）、沒有 halt，以及確認字串
 `config-update <prev>-><epoch> <設定檔原始 bytes 的 SHA-256 前 16 hex>`。
 

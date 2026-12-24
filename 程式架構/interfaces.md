@@ -597,7 +597,7 @@ interface LedgerStackRebaseHistory {
 
 `LedgerStack.connect(signal?: AbortSignal)` 在借用的儲存上建立一個線上世代並回傳帳本埠。`signal` 中止時，驗證明、以簽章鏈啟動或重新啟動的查詢、取狀態塊與 pin 等等待隨即結束，已建立的資源依反向順序關閉（log、准入事件日誌、檢查點庫、網路 IPFS），之後一律以中止原因拒絕，不改包成其他失敗代碼；stack 回到未連線狀態，之後可以照常 `shutdown()`。連線在寫入「已以創世為起點」紀錄之前也檢查中止，中止後不寫入。瀏覽器外殼把每次啟動的中止信號傳給它（[pwa-offline.md](pwa-offline.md) 的線上世代的組裝）。
 
-> `LedgerEvent` 事件目錄、`DerivedState` 完整巢狀結構（hot/cold、coldMatchPartitions、退役 / 信譽 / fork 血緣）皆以 [ledger-checkpoint.md §3·§4](ledger-checkpoint.md) 為權威，本介面不重列。`UGCMetadata.type` 為 per-type `open4wd_version` marker 模型（[版本規範.md B 軸](../版本規範.md)）；`forkLineage` 至多 2 層 `[parent, grandparent]`。
+> `LedgerEvent` 事件目錄、`DerivedState` 完整巢狀結構（hot/cold、coldMatchPartitions、退役 / 信譽 / fork 血緣）皆以 [ledger-checkpoint.md §3·§4](ledger-checkpoint.md) 為權威，本介面不重列。`UGCMetadata.type` 為 per-type `open4wd_version` marker 模型（[版本規範.md B 軸](../版本規範.md)）；`forkLineage` 至多 3 層 `[parent, grandparent, great-grandparent]`。
 
 ## 6. KeyManager
 

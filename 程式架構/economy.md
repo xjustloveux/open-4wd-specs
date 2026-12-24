@@ -221,7 +221,7 @@ function computeMatchSettlement(
     });
     // 創作回饋金：只收前態已有上傳紀錄的 CID（ledger-settlement.md LEDGER-R-053），逐具體 CID 過濾
     // 黑名單 + 退役 + 相似度審查中；N 回合 track+car UGC 累加去重後依血緣節點分組，每個血緣節點
-    // 每場計一次：至少一個版本通過過濾才計入，來源 CID 取通過過濾的版本中字典序最小者；niche 線性；70/20/10 拆分
+    // 每場計一次：至少一個版本通過過濾才計入，來源 CID 取通過過濾的版本中字典序最小者；niche 線性；70/15/10/5 拆分
     const ugcsUsed = [
       ...lineageNodeRepresentatives(
         collectAllUgcUsedInMatch(match, derived.ugc.ugcRecords),
@@ -290,11 +290,11 @@ function computeMatchSettlement(
 }
 ```
 
-> **finisherCount < 3 → 整場經濟 void**（[經濟系統.md §6.2](../經濟系統.md)）：matchPrizes / royalties 全空（含三層分潤），MatchResultEvent 仍寫完整名次。斷線 / 主動棄賽者 forfeit、不計入 finishers。
+> **finisherCount < 3 → 整場經濟 void**（[經濟系統.md §6.2](../經濟系統.md)）：matchPrizes / royalties 全空（含四層分潤），MatchResultEvent 仍寫完整名次。斷線 / 主動棄賽者 forfeit、不計入 finishers。
 
 **〔ECON-R-048〕** `MatchResultEvent` 只承載可驗證的 match facts，不承載 wire settlement。完賽者在簽章前驗證 match facts；金額由 canonical fold 位置唯一決定，事件不能自行選擇結算基準或 payout。
 
-### `computeRoyaltyShares`（70/20/10 拆分）
+### `computeRoyaltyShares`（70/15/10/5 拆分）
 
 ```typescript
 // revShare = derived.economyConfig.revShare（治理可調、pct 整數，程式參數/economy-config.md §17.2）
@@ -305,7 +305,7 @@ function computeRoyaltyShares(
   authors,
   revShare,
 ): Omit<RoyaltyShare, "triggerPlayer">[] {
-  const lineage = forkLineage.get(cid) ?? []; // 至多 revShare.maxDepth − 1 = 2 筆 [parent, grandparent]
+  const lineage = forkLineage.get(cid) ?? []; // 至多 revShare.maxDepth − 1 = 3 筆 [parent, grandparent, great-grandparent]
   const shares = [
     {
       recipient: authors.get(cid)!,
@@ -314,22 +314,19 @@ function computeRoyaltyShares(
       forkLineageDepth: 0,
     },
   ];
-  if (lineage[0])
-    shares.push({
-      recipient: authors.get(lineage[0])!,
-      amount: (totalAmount * BigInt(revShare.parentTierPct)) / 100n,
-      sourceCid: cid,
-      forkLineageDepth: 1,
-    });
-  if (lineage[1])
-    shares.push({
-      recipient: authors.get(lineage[1])!,
-      amount: (totalAmount * BigInt(revShare.grandparentTierPct)) / 100n,
-      sourceCid: cid,
-      forkLineageDepth: 2,
-    });
+  const tiers = [revShare.parentTierPct, revShare.grandparentTierPct, revShare.greatGrandparentTierPct];
+  tiers.forEach((pct, index) => {
+    const recipient = lineage[index] && authors.get(lineage[index]);
+    if (recipient)
+      shares.push({
+        recipient,
+        amount: (totalAmount * BigInt(pct)) / 100n,
+        sourceCid: cid,
+        forkLineageDepth: index + 1,
+      });
+  });
   const residual = totalAmount - shares.reduce((s, x) => s + x.amount, 0n);
-  if (residual > 0n) shares[0].amount += residual; // 缺層份額（無 parent / grandparent）與整除殘留皆歸當前作者——原創作品實拿 100%（無公共池，經濟系統 §8.1）
+  if (residual > 0n) shares[0].amount += residual; // 缺層份額（無 parent / grandparent / great-grandparent）與整除殘留皆歸當前作者——原創作品實拿 100%（無公共池，經濟系統 §8.1）
   return shares.filter((share) => share.amount > 0n); // bigint 整除為 0 的層不列入 fold 重算的結算結果
 }
 ```
@@ -394,4 +391,4 @@ async function processSponsor(
 
 治理 `ConfigUpdateEvent` 可調；**完整 `EconomyConfig` 介面 + 預設值以 [economy-config.md §17](../程式參數/economy-config.md#17-economy-configorbitdb-動態治理) 為單一 authority**（政策參數 + 經濟值群組全含；`economy_config_version` = `epoch`）。本檔鑄幣 / 結算邏輯引用的經濟值群組:
 
-- **〔ECON-R-051〕** `month_soft_cap_minor`／`month_hard_cap_minor`、`match_prize`（base_amount、rank_multipliers、min_player_count 3、combo 24/5、player_prized_matches_per_day 20）、`creator_royalty`（base_per_use、dedup；niche 乘子＝固定公式）、`revShare`（70/20/10、maxDepth 3）、`upload_costs`（part 50／track 500／metadata 0）、`expansion_costs`、`sponsorship`、`hot_match_quarters`、`ugc_lifecycle`、`forkDetection` 與 `governanceSigners`。完整 current shape 與預設值只以 [economy-config.md §17](../程式參數/economy-config.md#17-economy-configorbitdb-動態治理) 為 authority；**newcomer／reputation 群組不在 config**（累積型 derive 消費值＝protocol 常數）。
+- **〔ECON-R-051〕** `month_soft_cap_minor`／`month_hard_cap_minor`、`match_prize`（base_amount、rank_multipliers、min_player_count 3、combo 24/5、player_prized_matches_per_day 20）、`creator_royalty`（base_per_use、dedup；niche 乘子＝固定公式）、`revShare`（70/15/10/5、maxDepth 4）、`upload_costs`（part 50／track 500／metadata 0）、`expansion_costs`、`sponsorship`、`hot_match_quarters`、`ugc_lifecycle`、`forkDetection` 與 `governanceSigners`。完整 current shape 與預設值只以 [economy-config.md §17](../程式參數/economy-config.md#17-economy-configorbitdb-動態治理) 為 authority；**newcomer／reputation 群組不在 config**（累積型 derive 消費值＝protocol 常數）。

@@ -241,7 +241,7 @@ quota 限制。可選立即取回或稍後取回；名單存在但 canonical byt
 - `childCid: CID` / `parentCid: CID`（直接父節點；**無 ancestors 欄**）
 - 衍生創作者簽章
 
-> **血緣 ＝fold derive、事件自報不可信**：royalty 血緣（`[parent, grandparent]` 至多 2 筆；`[0]=parent`、`[1]=grandparent`；深度 1 只有 `[parent]`）由 `UgcUploadEvent.metadata.parentCid` 的 parent 邊在 fold 端推導（`forkLineage`）——不吃事件自報的血緣串。**為何只到兩層**：三層分潤 = 本人 70 / parent 20 / grandparent 10，本人即 record 自身，故 derived record 只需 parent + grandparent 即可一筆算清全部 royalty 收受者（無需再抓父節點 record）。更深的血緣（曾祖以上）非 royalty 對象，要瀏覽族譜時靠 `parent` 邊逐跳上溯重建（見 [資料系統.md §4 ForkTreeDerivedState](資料系統.md)）。
+> **血緣 ＝fold derive、事件自報不可信**：royalty 血緣（`[parent, grandparent, great-grandparent]` 至多 3 筆，由近到遠；深度 1 只有 `[parent]`）由 `UgcUploadEvent.metadata.parentCid` 的 parent 邊在 fold 端推導（`forkLineage`）——不吃事件自報的血緣串。**血緣三層、分潤四層**：四層分潤 = 本人 70 / parent 15 / grandparent 10 / great-grandparent 5，本人即 record 自身，故 derived record 只需往上三代即可一筆算清全部 royalty 收受者（無需再抓父節點 record）。更深的血緣（great-grandparent 再往上的作品）非 royalty 對象，要瀏覽族譜時靠 `parent` 邊逐跳上溯重建（見 [資料系統.md §4 ForkTreeDerivedState](資料系統.md)）。
 
 ### 5.3 Fork 約束
 
@@ -252,7 +252,7 @@ Fork 授權、血緣、深度與經濟政策只由 [版權.md §3–§4](版權.
 
 原創判定依資產類型聚合：剛體類 `rigidDiff` 取所有物理差異維度的**最大分量**，避免顯著單維變更被平均稀釋；非剛體類 `functionalDiff`／`chipDiff` 採 **OR 邏輯**，mesh 外觀或 sidecar 功能任一達門檻即算有意義修改。精確欄位、比較順序與跨 `fingerprintVersion` 行為見 [程式架構/ugc-fork.md §3–§4](程式架構/ugc-fork.md)。
 
-### 5.4 三層分潤
+### 5.4 四層分潤
 
 分潤角色與 fork 血緣政策只由 [版權.md §3](版權.md) 定義；百分比公式與整除行為只由
 [算式表.md §15](算式表.md) 定義，治理值由 [economy-config.md §17](程式參數/economy-config.md#17-economy-configorbitdb-動態治理) 提供。
