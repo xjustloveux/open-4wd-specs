@@ -568,8 +568,9 @@ export interface CheckpointRoundSummary {
   readonly roundEndsAt: Timestamp | null;
   readonly trigger: {
     readonly satisfied: boolean;
-    readonly reason: "genesis" | "interval" | "entry-count" | null;
+    readonly reason: "genesis" | "interval" | "entry-count" | "entry-bytes" | null;
     readonly entryCount: number;
+    readonly entryBytes: number; // 同一批條目編碼後 bytes 長度的合計
   };
 }
 

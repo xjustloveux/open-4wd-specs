@@ -15,7 +15,8 @@
       "input": {
         "previousTimestamp": null,
         "timestamp": 1700000000000,
-        "entryCount": 0
+        "entryCount": 0,
+        "entryBytes": 0
       },
       "expected": {
         "reason": "genesis"
@@ -26,7 +27,8 @@
       "input": {
         "previousTimestamp": 1700000000000,
         "timestamp": 1700086400000,
-        "entryCount": 0
+        "entryCount": 0,
+        "entryBytes": 0
       },
       "expected": {
         "reason": "interval"
@@ -37,7 +39,8 @@
       "input": {
         "previousTimestamp": 1700000000000,
         "timestamp": 1700086399999,
-        "entryCount": 5999
+        "entryCount": 5999,
+        "entryBytes": 67108863
       },
       "expected": {
         "reason": null
@@ -48,7 +51,8 @@
       "input": {
         "previousTimestamp": 1700000000000,
         "timestamp": 1700086400000,
-        "entryCount": 6000
+        "entryCount": 6000,
+        "entryBytes": 67108864
       },
       "expected": {
         "reason": "interval"
@@ -59,7 +63,8 @@
       "input": {
         "previousTimestamp": 1700000000000,
         "timestamp": 1700003600000,
-        "entryCount": 6000
+        "entryCount": 6000,
+        "entryBytes": 0
       },
       "expected": {
         "reason": "entry-count"
@@ -70,7 +75,8 @@
       "input": {
         "previousTimestamp": 1700000000000,
         "timestamp": 1700003599999,
-        "entryCount": 6000
+        "entryCount": 6000,
+        "entryBytes": 0
       },
       "expected": {
         "reason": null
@@ -81,7 +87,56 @@
       "input": {
         "previousTimestamp": 1700000000000,
         "timestamp": 1700003600000,
-        "entryCount": 5999
+        "entryCount": 5999,
+        "entryBytes": 0
+      },
+      "expected": {
+        "reason": null
+      }
+    },
+    {
+      "name": "entry-count-takes-precedence-over-bytes",
+      "input": {
+        "previousTimestamp": 1700000000000,
+        "timestamp": 1700003600000,
+        "entryCount": 6000,
+        "entryBytes": 67108864
+      },
+      "expected": {
+        "reason": "entry-count"
+      }
+    },
+    {
+      "name": "entry-bytes-exact-thresholds",
+      "input": {
+        "previousTimestamp": 1700000000000,
+        "timestamp": 1700003600000,
+        "entryCount": 1024,
+        "entryBytes": 67108864
+      },
+      "expected": {
+        "reason": "entry-bytes"
+      }
+    },
+    {
+      "name": "entry-bytes-one-ms-short",
+      "input": {
+        "previousTimestamp": 1700000000000,
+        "timestamp": 1700003599999,
+        "entryCount": 1024,
+        "entryBytes": 67108864
+      },
+      "expected": {
+        "reason": null
+      }
+    },
+    {
+      "name": "entry-bytes-one-byte-short",
+      "input": {
+        "previousTimestamp": 1700000000000,
+        "timestamp": 1700003600000,
+        "entryCount": 1024,
+        "entryBytes": 67108863
       },
       "expected": {
         "reason": null
@@ -92,7 +147,8 @@
       "input": {
         "previousTimestamp": 1700000000000,
         "timestamp": 1699999999999,
-        "entryCount": 10000
+        "entryCount": 10000,
+        "entryBytes": 67108864
       },
       "expected": {
         "reason": null

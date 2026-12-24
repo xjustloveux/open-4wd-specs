@@ -55,7 +55,7 @@ slug: null
 | `ledger/admission-v1` | [資料系統.md](../資料系統.md)／[程式架構/ledger-admission.md](../程式架構/ledger-admission.md) | [D-20260719-01](../decisions/D-20260719-01-LedgerAdmission-v1.md)／[D-20260815-03](../decisions/D-20260815-03-CanonicalFold自包含比賽結算.md) | format v1 |
 | `ledger/checkpoint-certificate` | [程式架構/ledger-checkpoint.md](../程式架構/ledger-checkpoint.md) | [D-20261124-01](../decisions/D-20261124-01-帳本檢查點身分與簽章憑證分離.md)／[D-20261223-02](../decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md) | format v1 |
 | `ledger/checkpoint-proposer-rotation` | [程式架構/ledger-checkpoint.md](../程式架構/ledger-checkpoint.md) | [D-20261124-02](../decisions/D-20261124-02-檢查點多簽協定以帳本事件與輪次鎖定運作.md) | format v1 |
-| `ledger/checkpoint-trigger` | [程式架構/ledger-checkpoint.md](../程式架構/ledger-checkpoint.md) | [D-20261124-02](../decisions/D-20261124-02-檢查點多簽協定以帳本事件與輪次鎖定運作.md) | format v1 |
+| `ledger/checkpoint-trigger` | [程式架構/ledger-checkpoint.md](../程式架構/ledger-checkpoint.md) | [D-20261124-02](../decisions/D-20261124-02-檢查點多簽協定以帳本事件與輪次鎖定運作.md)／[D-20261224-03](../decisions/D-20261224-03-檢查點切面的上限同時計筆數與位元組.md) | format v1 |
 | `ledger/derive-match-id` | [程式架構/matchmaking.md](../程式架構/matchmaking.md) | [D-20260710-02](../decisions/D-20260710-02-deriveMatchId定式.md)／[D-20260814-20](../decisions/D-20260814-20-多人可驗算起跑格.md) | format v1 |
 | `ledger/ledger-address` | [程式架構/ledger.md](../程式架構/ledger.md) | [D-20261202-01](../decisions/D-20261202-01-帳本位址由部署的信任根決定.md)／[D-20261223-02](../decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md) | format v1 |
 | `ledger/loadout-signing-message` | [資料系統.md](../資料系統.md)／[程式架構/ledger-settlement.md](../程式架構/ledger-settlement.md) | [D-20260710-01](../decisions/D-20260710-01-loadout參與證明.md) | format v1 |

@@ -2398,7 +2398,19 @@
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 263
+          "line": 264
+        },
+        {
+          "file": "程式參數/protocol.md",
+          "line": 265
+        },
+        {
+          "file": "程式參數/protocol.md",
+          "line": 266
+        },
+        {
+          "file": "程式參數/protocol.md",
+          "line": 267
         },
         {
           "file": "程式架構/governance-signer.md",
@@ -2415,6 +2427,10 @@
         {
           "file": "程式架構/ledger-checkpoint.md",
           "line": 315
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 316
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -2443,6 +2459,10 @@
         {
           "file": "程式架構/ledger-checkpoint.md",
           "line": 362
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 373
         },
         {
           "file": "程式架構/ledger.md",
@@ -2579,6 +2599,14 @@
         {
           "file": "程式架構/ledger-admission.md",
           "line": 197
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 314
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
+          "line": 314
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -4254,12 +4282,16 @@
       "anchor": {
         "file": "程式架構/ledger-checkpoint.md",
         "line": 316,
-        "excerpt": "- **檢查點控制事件的保留額度**：一批條目加入後 S 會超過業務上限時（〔LEDGER-R-045〕），只有**保留批次**可以收下，且加入後不得超過硬上限"
+        "excerpt": "- **檢查點控制事件的保留額度**：一批條目加入後 S 的筆數或位元組數會超過業務上限時（〔LEDGER-R-045〕），只有**保留批次**可以收下，且加入"
       },
       "refs": [
         {
           "file": "程式參數/protocol.md",
-          "line": 263
+          "line": 265
+        },
+        {
+          "file": "程式參數/protocol.md",
+          "line": 266
         },
         {
           "file": "程式架構/governance-signer.md",
@@ -4731,6 +4763,10 @@
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
+          "line": 314
+        },
+        {
+          "file": "程式架構/ledger-checkpoint.md",
           "line": 317
         },
         {
@@ -4923,7 +4959,7 @@
         },
         {
           "file": "程式架構/interfaces.md",
-          "line": 588
+          "line": 589
         },
         {
           "file": "程式架構/ledger-checkpoint.md",
@@ -5483,7 +5519,7 @@
         },
         {
           "file": "程式架構/interfaces.md",
-          "line": 749
+          "line": 750
         },
         {
           "file": "程式架構/ledger-admission.md",

@@ -366,11 +366,11 @@ Admission 工作量，並以目前的 Orbit identity seal（每個裝置、每�
 `pending` 等下一次觸發；提交開始後取消時活動狀態轉為 `uncertain`，紀錄留在 `submitting`，提交結果照常處理。
 
 **名額**在新增紀錄與 `permanent` 紀錄重新送出（回到 `pending`）時檢查，待送出與待涵蓋兩種名額都要放得下；
-`permanent` 紀錄回到待涵蓋時只檢查待涵蓋名額；其他狀態轉換不受名額限制，所以已提交的寫入一定記得下來。新增或
+`permanent` 紀錄回到待涵蓋時檢查待涵蓋名額，以及待送出加待涵蓋的合計不超過兩種名額的和；其他狀態轉換不受名額限制，所以已提交的寫入一定記得下來。新增或
 重新送出的紀錄要同時符合：待送出（`pending` 加 `submitting`）加上這筆不超過 `LEDGER_ADMISSION_OUTBOX_MAX_ENTRIES`
 （32）筆與 `LEDGER_ADMISSION_OUTBOX_MAX_BYTES`（2 MiB）；待涵蓋紀錄未達 `LEDGER_ADMISSION_OUTBOX_AWAITING_COVERAGE_MAX_ENTRIES`
 （1,024）筆與 `LEDGER_ADMISSION_OUTBOX_AWAITING_COVERAGE_MAX_BYTES`（8 MiB）。因為待送出紀錄轉入待涵蓋不受名額限制，
-待涵蓋紀錄可能暫時超出上限。`permanent` 不計名額，只保留 `updatedAt` 最近的
+待涵蓋紀錄可能暫時超出名額，至多為兩種名額的和（1,056 筆、10 MiB）。`permanent` 不計名額，只保留 `updatedAt` 最近的
 `LEDGER_ADMISSION_OUTBOX_PERMANENT_RETAINED`（16）筆，較舊者在同一次寫入內刪除。`permanent` 紀錄要回到待涵蓋時
 名額已滿就維持 `permanent`，照樣回條目 CID（條目已在 S，這次寫入確實完成）。
 

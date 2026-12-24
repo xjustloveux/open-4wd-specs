@@ -4003,6 +4003,14 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261224-03-檢查點切面的上限同時計筆數與位元組.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -5351,6 +5359,10 @@
     {
       "from": "conformance/README.md",
       "to": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md"
+    },
+    {
+      "from": "conformance/README.md",
+      "to": "decisions/D-20261224-03-檢查點切面的上限同時計筆數與位元組.md"
     },
     {
       "from": "conformance/README.md",
@@ -11217,6 +11229,14 @@
       "to": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md"
     },
     {
+      "from": "decisions/D-20261224-03-檢查點切面的上限同時計筆數與位元組.md",
+      "to": "decisions/D-20261124-02-檢查點多簽協定以帳本事件與輪次鎖定運作.md"
+    },
+    {
+      "from": "decisions/D-20261224-03-檢查點切面的上限同時計筆數與位元組.md",
+      "to": "decisions/D-20261126-02-檢查點切面的業務上限與控制事件保留額度.md"
+    },
+    {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20260428-01-初始企劃骨架與模組化規格基線.md"
     },
@@ -13095,6 +13115,10 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261224-02-事件所需的紀錄還不在狀態中時不接受也不記鍵.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261224-03-檢查點切面的上限同時計筆數與位元組.md"
     },
     {
       "from": "decisions/INDEX.md",
