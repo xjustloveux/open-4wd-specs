@@ -18,11 +18,11 @@ slug: null
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [共識帳本](#共識帳本11-檔) | — | 11 | 6 | 0 | 8 | 14 | 13 | 19 | 2 | 6 | 4 | 8 |
 | [經濟](#經濟8-檔) | 16 | — | 6 | 0 | 4 | 4 | 1 | 3 | 0 | 1 | 2 | 3 |
-| [UGC版權](#ugc版權17-檔) | 14 | 8 | — | 3 | 24 | 5 | 16 | 7 | 4 | 9 | 1 | 12 |
+| [UGC版權](#ugc版權17-檔) | 14 | 8 | — | 3 | 24 | 5 | 18 | 7 | 4 | 9 | 1 | 12 |
 | [材質](#材質2-檔) | 2 | 0 | 2 | — | 5 | 2 | 0 | 3 | 0 | 1 | 0 | 0 |
 | [建模物理](#建模物理12-檔) | 9 | 2 | 11 | 7 | — | 13 | 1 | 10 | 0 | 6 | 0 | 9 |
 | [比賽房間](#比賽房間28-檔) | 19 | 4 | 3 | 2 | 21 | — | 12 | 17 | 10 | 11 | 0 | 17 |
-| [信譽仲裁](#信譽仲裁8-檔) | 14 | 3 | 11 | 0 | 4 | 8 | — | 1 | 3 | 0 | 0 | 2 |
+| [信譽仲裁](#信譽仲裁8-檔) | 14 | 3 | 13 | 0 | 4 | 8 | — | 1 | 3 | 0 | 0 | 2 |
 | [版本部署](#版本部署19-檔) | 24 | 5 | 1 | 2 | 3 | 15 | 7 | — | 10 | 6 | 5 | 8 |
 | [資安](#資安6-檔) | 11 | 1 | 5 | 1 | 4 | 9 | 4 | 6 | — | 1 | 2 | 1 |
 | [前端主題](#前端主題43-檔) | 9 | 2 | 13 | 2 | 23 | 9 | 0 | 20 | 3 | — | 0 | 15 |
@@ -186,7 +186,7 @@ flowchart TB
 | [程式架構/bootstrap.md](程式架構/bootstrap.md) | impl | 站點組裝、正式 provider、derived registry 與 runtime 接線契約 |
 | [程式架構/dmca.md](程式架構/dmca.md) | impl | Notice／Counter 表單／黑名單檢查／下架・恢復・repeat-infringer |
 | [程式架構/editor.md](程式架構/editor.md) | impl | Stage 2 編輯器（wave 管線／幾何工具／逐 sub-mesh 材質／三出口送出） |
-| [程式架構/inbox.md](程式架構/inbox.md) | impl | 第一層 Provider-scoped Inbox、簽章快照、已讀與更新生命週期 |
+| [程式架構/inbox.md](程式架構/inbox.md) | impl | 第一層 Inbox 的 dmca 與仲裁分頁：provider 案件的簽章快照、已讀與更新生命週期，仲裁案件的讀取與投票 |
 | [程式架構/ugc-fork.md](程式架構/ugc-fork.md) | impl | 兩階段 fork 偵測／物理指紋／衍生樹 API |
 | [程式架構/ugc-rating.md](程式架構/ugc-rating.md) | impl | UGC 評分（整數量化／Bayesian／隱式 fallback／里程碑） |
 | [程式架構/程式流程/anti-piracy.md](程式架構/程式流程/anti-piracy.md) | impl-flow | 程式級流程圖：mesh fingerprint／灰區 similarity-pending |
@@ -194,7 +194,7 @@ flowchart TB
 | [編輯器操作.md](編輯器操作.md) | canon | Stage 2 編輯器互動與 UI 操作（零件＋場地共用、PC／Mobile 雙端） |
 | [資產政策.md](資產政策.md) | canon | 資產生命週期玩家面說明＋廢止材質登記（絕版品模型） |
 
-決策檔 53 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 54 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ### UGC版權依賴圖（1/2）
 
@@ -596,7 +596,7 @@ flowchart TB
 | [程式架構/moderation.md](程式架構/moderation.md) | impl | 檢舉／純仲裁（隨機抽選＋加權）／黑名單×經濟 |
 | [程式架構/reputation.md](程式架構/reputation.md) | impl | 玩家信譽純 derive（來源事件→delta／新手保護／API） |
 
-決策檔 23 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 24 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ```mermaid
 flowchart TB
@@ -766,7 +766,7 @@ flowchart TB
 | 檔案 | type | 說明 |
 |---|---|---|
 | [程式參數/protocol.md](程式參數/protocol.md) | registry | 共識、物理、UGC、安全、帳本、配對與比賽參數 |
-| [程式架構/inbox.md](程式架構/inbox.md) | impl | 第一層 Provider-scoped Inbox、簽章快照、已讀與更新生命週期 |
+| [程式架構/inbox.md](程式架構/inbox.md) | impl | 第一層 Inbox 的 dmca 與仲裁分頁：provider 案件的簽章快照、已讀與更新生命週期，仲裁案件的讀取與投票 |
 | [程式架構/key-manager.md](程式架構/key-manager.md) | impl | 助記詞／Ed25519／PIN 加密／profile／SignedPayload |
 | [程式架構/player-favorites.md](程式架構/player-favorites.md) | impl | 身分分域收藏清單、公開房間衍生狀態與授權通關來源 |
 | [程式架構/security.md](程式架構/security.md) | impl | Sanitize Worker／P2P 驗簽／CSP・SRI／依賴管控 |

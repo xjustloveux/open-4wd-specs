@@ -540,10 +540,12 @@ interface ModerationApi {
     evidence?: readonly string[],
   ): Promise<Result<EventId>>; // 先過 canFileReport 四道擋點（§4）；騷擾證據 = 每則各自序列化的 SignedPayload<ChatMessage>（≤16、每則 ≤4096 UTF-8 bytes）
   revokeReport(reportEventId: EventId): Promise<Result<void>>;
-  castArbitrationVote(
-    reportEventId: EventId,
+  arbitrationInbox(): Promise<ArbitrationCaseView[]>; // 本人在面板內、投票中的案件（§10）
+  castVote(
+    caseId: string,
+    drawId: ArbitrationDrawId, // 取自 ArbitrationCaseView
     vote: "pass" | "reject" | "abstain",
-  ): Promise<Result<void>>;
+  ): Promise<Result<void>>; // 成功表示投票事件已寫入
   isBlacklisted(cid: CID): Promise<boolean>;
   isPeerBlacklisted(peerId: PeerId): Promise<boolean>;
   getMyReports(): Promise<ReportInfo[]>;
@@ -565,7 +567,8 @@ interface ModerationApi {
 
 - 聊天面板允許玩家從同一 sender 選取至多 16 則已驗文字訊息，填寫至多 500 字補充說明後提出 `targetKind='peer'`、`reason='griefing'` 的檢舉。
 - `fileReport` 必須把 `details` 與 `evidence` 原樣複製進 `ReportEvent`；fold 的 `ReportInfo` 也必須保留兩者，不能只保存 target／reason。
-- 仲裁收件匣投影包含 `details` 與每筆 evidence 的 `valid`、`signer`、`messageId`；驗證只依上鏈字串與 PeerId 公鑰離線完成。無效證據仍可顯示為無效，但不得偽裝成已驗證內容。
+- 仲裁收件匣是 `/inbox` 的仲裁分頁（[inbox.md §9](inbox.md#9-仲裁分頁)）。投影 `ArbitrationCaseView` 包含案件 id、種類（`report`／`upload-pending`）、對象種類與對象、事由、`details`、證據、投票期限、`drawId` 與帳本記著的本人的票；上傳期相似審查的事由為 `copyright-violation`，另帶上傳者宣告的相似作品清單，沒有 `details` 與證據。
+- 每筆 evidence 的投影為原字串、`valid`、`signer`、`messageId`、訊息內容 `content` 與送出時間 `sentAt`；驗證只依上鏈字串與 PeerId 公鑰離線完成。解得出聊天訊息而驗章無效時，投影保留訊息欄位並以 `valid: false` 標示；解不出時四個訊息欄位為 null。畫面逐筆標示驗章結果。
 
 檢舉按鈕（原因下拉 + 500 字說明）、我的檢舉歷史（含準確率）、黑名單作品「已下架」顯示 —— 詳見 [檢舉與仲裁.md](../流程/檢舉與仲裁.md)。
 

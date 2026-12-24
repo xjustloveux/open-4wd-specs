@@ -4011,6 +4011,15 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261224-04-收件匣新增仲裁分頁並直接取用帳本案件.md",
+      "type": "decision",
+      "domain": [
+        "信譽仲裁",
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -4403,7 +4412,7 @@
         "UGC版權",
         "資安"
       ],
-      "summary": "第一層 Provider-scoped Inbox、簽章快照、已讀與更新生命週期"
+      "summary": "第一層 Inbox 的 dmca 與仲裁分頁：provider 案件的簽章快照、已讀與更新生命週期，仲裁案件的讀取與投票"
     },
     {
       "id": "程式架構/interfaces.md",
@@ -11237,6 +11246,18 @@
       "to": "decisions/D-20261126-02-檢查點切面的業務上限與控制事件保留額度.md"
     },
     {
+      "from": "decisions/D-20261224-04-收件匣新增仲裁分頁並直接取用帳本案件.md",
+      "to": "decisions/D-20260805-01-第一層Provider-scoped-Inbox與本機最小快照.md"
+    },
+    {
+      "from": "decisions/D-20261224-04-收件匣新增仲裁分頁並直接取用帳本案件.md",
+      "to": "decisions/D-20260814-16-Onboarding正式鏈Mutation集中授權.md"
+    },
+    {
+      "from": "decisions/D-20261224-04-收件匣新增仲裁分頁並直接取用帳本案件.md",
+      "to": "程式架構/inbox.md"
+    },
+    {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20260428-01-初始企劃骨架與模組化規格基線.md"
     },
@@ -13122,6 +13143,10 @@
     },
     {
       "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261224-04-收件匣新增仲裁分頁並直接取用帳本案件.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
       "to": "decisions/README.md"
     },
     {
@@ -14127,6 +14152,10 @@
     {
       "from": "流程/檢舉與仲裁.md",
       "to": "程式架構/dmca.md"
+    },
+    {
+      "from": "流程/檢舉與仲裁.md",
+      "to": "程式架構/inbox.md"
     },
     {
       "from": "流程/檢舉與仲裁.md",
@@ -15890,11 +15919,19 @@
     },
     {
       "from": "程式架構/inbox.md",
+      "to": "流程/檢舉與仲裁.md"
+    },
+    {
+      "from": "程式架構/inbox.md",
       "to": "程式架構/dmca.md"
     },
     {
       "from": "程式架構/inbox.md",
       "to": "程式架構/key-manager.md"
+    },
+    {
+      "from": "程式架構/inbox.md",
+      "to": "程式架構/moderation.md"
     },
     {
       "from": "程式架構/interfaces.md",
@@ -16359,6 +16396,10 @@
     {
       "from": "程式架構/moderation.md",
       "to": "程式架構/economy.md"
+    },
+    {
+      "from": "程式架構/moderation.md",
+      "to": "程式架構/inbox.md"
     },
     {
       "from": "程式架構/moderation.md",
