@@ -211,7 +211,8 @@ collection。Swagger 是互動 API 文件，不是案件管理儀表板；完整
 // dmca-notices：_id(ULID); type:'notice'|'counter-notice'; status;
 //   payload: DMCANotice|DMCACounterNoticeV1; affectedCIDs; uploaderByCid（可信 signer）；
 //   pinMetadataByCid（category/source/signer/logicalSizeBytes，恢復 ownership 用；
-//   DMCA 恢復嘗試呼叫 Cluster pin 時重新量測完整 DAG，以量測的 logical 寫入 metadata 的 logicalSizeBytes）；
+//   DMCA 恢復嘗試呼叫 Cluster pin 時重新量測完整 DAG，以量測的 logical 寫入 metadata 的 logicalSizeBytes，
+//   作品的 pin 另以量測得到的內容 CID 寫入 metadata 的 content）；
 //   resourceByCid?（各 CID 的資源狀態 DmcaCidResource，notice 下架開始時建立，§5.3）; createdAt; processedAt?;
 //   legalStateChangedAt（status、hold 的有無或 waitingPeriodEndDate 最後一次改變的時刻；建立時等於 createdAt）;
 //   publicView: { noticeIdShort(前8); claimantOrgRedacted(組織公開/個人遮蔽); cidsAffected; status; timestamps }

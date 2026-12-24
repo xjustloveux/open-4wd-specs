@@ -30,13 +30,26 @@ app 為何必須是 TypeScript：檢查點事件走**帳本自身的 OrbitDB 複
 | `GET /provider`                    | 節點能力描述        | UGC read/write、legal notice、counter-notice、transparency 各自分欄；指定代理人登記為營運者自聲明，`safe_harbor_eligibility` 固定 `not-asserted`；可附 UGC／legal／privacy／retention 四類公開政策 HTTPS URL                                                                    |
 | `GET /stats`                       | 節點狀態            | `node_id` / `version` / `uptime` / `total_pinned_count` / `total_size_bytes`（logical root bytes）/ `accepting_pins` / `quota_used_bytes` / `quota_limit_bytes`（Cluster roots 引用的唯一 block bytes）/ `available_space_bytes` / `ipfs_cluster_peers` / `last_sync_timestamp` |
 | `GET /api/ugc/<root>/blocks/<cid>` | 受控 UGC block 讀取 | `ugc_read` 啟用、root 未 deny、root 不在 DMCA 下架期間、root 仍 pin 且 traversal index 包含 cid 才回 raw block；`ugc_read` 關閉＝403 `CAPABILITY_DISABLED`，路徑的 CID 不合格＝400 `INVALID_CID_PATH`，其餘 policy deny／missing＝404 `NOT_FOUND`；`Cache-Control: private, no-store`                                                                                                     |
-| `POST /pin`                        | pin 一個 CID        | body＝SignedPayload（[§3](#3-簽章驗證與授權)）、payload `{ type:'pinning-pin', cid, category, sizeHintBytes }`；403 `CAPABILITY_DISABLED`（`ugc_write` 關閉）/ `SIG_INVALID` / `NOT_AUTHORIZED` / `BLACKLISTED` / `REPEAT_INFRINGER` / `DMCA_TAKEN_DOWN`、413 `PAYLOAD_TOO_LARGE`（請求本體）/ `PIN_LIMIT_EXCEEDED`（DAG 超過 `sizeHintBytes` 或結構、位元組上限）、429 `RATE_LIMITED`、504 `PIN_TIMEOUT`（逾時，或取得 DAG、Cluster pin 失敗）、507 `QUOTA_EXCEEDED`                                                       |
+| `POST /pin`                        | pin 一件作品        | body＝SignedPayload（[§3](#3-簽章驗證與授權)）、payload `{ type:'pinning-pin', cid, category, sizeHintBytes }`；403 `CAPABILITY_DISABLED`（`ugc_write` 關閉）/ `SIG_INVALID` / `NOT_AUTHORIZED` / `BLACKLISTED` / `REPEAT_INFRINGER` / `DMCA_TAKEN_DOWN`、413 `PAYLOAD_TOO_LARGE`（請求本體）/ `PIN_LIMIT_EXCEEDED`（DAG 超過 `sizeHintBytes` 或結構、位元組上限）、422 `INVALID_WORK`（CID 不是一件合格的作品，或與帳本紀錄不同）、429 `RATE_LIMITED`、504 `PIN_TIMEOUT`（逾時，或取得 DAG、Cluster pin 失敗）、507 `QUOTA_EXCEEDED`                                                       |
 | `POST /unpin`                      | unpin 一個 CID      | body＝SignedPayload、payload `{ type:'pinning-unpin', cid }`；僅原 signer 或白名單成員可 unpin                                                                                                                                                                                  |
 
 `/pin`、`/unpin` payload 的 `cid` 必須是 CIDv1 的 canonical base32 字串、至多 256 字元，不限 codec 與雜湊；canonical 字串的
 定義見 [ledger-admission.md](ledger-admission.md) 〔LEDGER-R-125〕。不符合時，請求在簽章請求的驗證中以 403 `SIG_INVALID` 拒絕；
 伺服器不正規化 `cid`。這項判定與 payload 的欄位形狀一起檢查，排在時戳窗、nonce 重放檢查與簽章核對之前。client 送出 pin、unpin 之前
 以同一判定檢查 `cid`，不合格時在本地回 `invalid-cid`，不簽章也不送出請求（[interfaces.md §7](interfaces.md)）。
+
+`/pin` 的 `cid` 是作品 CID（[資料系統.md](../資料系統.md) 〔LEDGER-R-127〕）。請求與分享連結都只帶作品 CID，服務由作品根區塊取得內容 CID。
+搬運依序判定，每一塊在寫入 Kubo 之前判定完成：
+
+1. `cid` 是 dag-cbor、sha2-256 的 CIDv1；作品根區塊的位元組與 `cid` 相符，並解得出作者與內容 CID。
+2. 本機帳本對這個作品 CID 有紀錄時，根區塊的作者與內容 CID 和紀錄相同；沒有紀錄時不比對。
+3. 內容依下述的 UGC 內容 profile 逐塊驗證；raw 單塊與 dag-pb 多塊同樣處理。
+
+第 1 項的位元組與 CID 不符、任一內容塊的位元組與 CID 不符，或取不到區塊時回 504 `PIN_TIMEOUT`；raw 單塊超過 1 MiB、DAG 超過 `sizeHintBytes` 或走訪上限（[§6](#6-配額與-rate-limit)）時回
+413 `PIN_LIMIT_EXCEEDED`；其餘不成立的情形回 422 `{ error:'INVALID_WORK' }`，包括 dag-pb 根宣告的檔案超過內容 profile 的上限。三者都不送出 Cluster pin、不入帳，並釋放配額保留。判定通過後以作品 CID 送出一筆遞迴 pin，涵蓋作品根區塊與內容。
+
+UGC 讀取的 `<root>` 是已入帳的 pin 的根：以作品 CID 為 root 時供應作品根區塊與內容的每一塊；以內容 CID 為 root 時，這個 CID 自己沒有入帳的
+pin 即回 404。
 
 `/pin` 對 DMCA 下架期間的 CID（[dmca.md §5.1](dmca.md#51-下架期間的-cid) 〔UGC-R-008〕）回 403 `{ error:'DMCA_TAKEN_DOWN' }`，不分 signer 與
 category。這項檢查在驗章、授權與 signer 限流之後，接在仲裁黑名單（`BLACKLISTED`）之後、既有 pin 記錄的冪等短路之前。`cluster.pin`
@@ -54,8 +67,10 @@ provider 全域容量；`'in-flight'` 為同一 CID 已有進行中的配額保�
 `GET /provider` 的 `capabilities.ugc_read` 含 `enabled`、`content_profile`（內容 profile）與 `retrieval`（讀取方式）三層；各鍵、
 provider 送出的值與 client 的接受條件只由 [interfaces.md §7](interfaces.md) 定義。provider 只供 root-scoped block API，
 `retrieval.car_v1` 固定為 `false`；CAR 組裝與保存由 client 負責。
-pin ingestion／reconcile 對 dag-pb root 解碼 UnixFS Data，驗 blocksizes/raw leaves/深度與 limits，
-Kubo 寫入 root 使用 `cid-codec=dag-pb`；非 canonical DAG fail-closed。
+搬運與量測由根區塊辨識 DAG 的種類：解得出作品根的 dag-cbor 根是作品，其餘 dag-cbor 根是帳本內容，raw 與 dag-pb 根是 GLB 內容。
+內容的判定與 client 匯入的 profile 相同（[資料系統.md](../資料系統.md) 〔LEDGER-R-094〕）：raw 單塊至多 1 MiB；dag-pb 根至少兩個 raw、sha2-256 的子塊，最後一塊以外都是 1 MiB，
+blocksizes 的總和等於檔案大小，同一個 CID 宣告的大小一致，且根區塊的位元組等於標準編碼。同一個子塊可以在檔案中重複出現。
+Kubo 寫入 dag-pb root 使用 `cid-codec=dag-pb`；不合格的 DAG fail-closed。
 
 線上 UGC 讀取順序固定為本機快取 → 玩家／社群 Helia Bitswap（短 timeout）→ 玩家所選
 provider 的 root-scoped HTTP API。Provider fallback 的每個 block request 必須同時帶 UGC root；
@@ -196,17 +211,23 @@ quotas:
 ```
 
 per-signer 件數與 logical 用量的事實來源是 Cluster pin metadata（每筆 pin 記 `signer`／
-`category`／`logicalSizeBytes`／`source:'api'|'auto'`，大小欄位只有 `logicalSizeBytes`）；provider-global
+`category`／`logicalSizeBytes`／`source:'api'|'auto'`，大小欄位只有 `logicalSizeBytes`；作品的 pin 另記
+內容 CID `content`，值由量測作品根區塊得到）；provider-global
 physical 用量則以「目前所有 Cluster roots 引用的唯一 Kubo blocks」為權威。啟動時列出 roots、
 逐一量測完整 DAG 並建立記憶體引用索引，之後在 pin/unpin 成功後增量維護，零獨立資料庫。
 
-- per-signer 件數與容量使用完整 DAG 的 logical referenced bytes；auto pin 不計 signer 配額。
+- pin、擁有者與配額都以作品 CID 為鍵，每件作品各有一筆遞迴 pin。Kubo 的 GC 保留由任一個遞迴 pin 的根可達的區塊，因此兩件作品共用內容時，
+  退役、進黑名單、DMCA 下架或 `/unpin` 取消其中一件的 pin 之後，另一件的 pin 涵蓋整份內容。
+- 沒有任何 pin 可達的區塊在營運者執行 Kubo GC（`ipfs repo gc`）時移除；公版部署範本不啟用自動 GC。GC 在沒有進行中的
+  pin（`/pin` 請求、檢查點 reconcile 的自動 pin 與 DMCA 恢復）時執行。
+- per-signer 件數與容量使用完整 DAG 的 logical referenced bytes：一件作品計一筆，位元組數含作品根區塊，DAG 內重複的區塊計一次；
+  兩件作品共用內容時各計完整的量。auto pin 不計 signer 配額。
 - provider-global 配額是所有 roots 的 block CID 聯集大小總和；跨 root shared child 只計一次，
   任一 root unpin 不會釋放仍被其他 root 引用的 bytes，最後一個引用解除才扣除。API、checkpoint
   reconcile 與 DMCA restore 共用同一 admission，Cluster pin/unpin 成功後才更新引用索引。
 - 每個 root 在引用索引中的 physical 量是完整 DAG 逐塊實量依 CID 去重後的總和，由入帳時的 block
   清單算出，不寫進 metadata。API pin、checkpoint reconcile 與 DMCA restore 的 reservation 以同一算法
-  計算 physical 提案；DMCA 恢復嘗試呼叫 Cluster pin 時重新量測完整 DAG，以量測的 logical 寫入
+  計算 physical 提案；DMCA 恢復嘗試呼叫 Cluster pin 時重新量測完整 DAG，以量測的 logical 與作品的 `content` 寫入
   metadata。同 CID replacement 先移除舊引用再套新實量。
 - 配額帳入帳一個 root（同 CID 取代時在寫入完成後算一次）、移除某個 root 的帳目，或重建完成換帳
   之後，每筆進行中的 reservation 對 signer 件數、signer logical 與 provider-global 的增量都依變動後
@@ -246,7 +267,7 @@ Cluster pin 之後的 DMCA 複查命中時，取消這次 pin、同步配額帳�
 pin 請求結束後以 unpin 取消（Cluster 回 404 視為已取消）；這時配額帳已有這個 CID（例如重建完成時載入了 Cluster 上的這筆）就不取消。取消完成後同步配額帳，進行中的重建不載入這筆。這次請求不入帳，reservation 在這一步結束後才釋放，
 這段期間同一 CID 的 pin 以 507 `in-flight` 拒絕。同一 signer 重送既有 CID 時原記錄有效，不取消。取消失敗時只記警告。
 
-所有 `raw`／`dag-cbor` 搬運（含 checkpoint reconcile）共用硬界：預設 logical bytes 2 GiB、
+所有搬運（含 checkpoint reconcile）共用硬界：預設 logical bytes 2 GiB、
 4,096 blocks、graph depth 128、每 block 1,024 links、decoded IPLD container nesting 64；API
 的 byte 上限另取 `min(sizeHintBytes, 2 GiB)`。超 byte 會在該 block 寫入 Kubo 前停止；
 AbortSignal 於來源讀取、CID 驗證、Kubo 查詢／寫入等非同步步驟邊界檢查。`GET /stats` 直接讀
@@ -373,7 +394,7 @@ partition 線性增長，單 partition 容量受時間切片上限。
 
 ## 8. P5：UGC 退役自動 unpin
 
-同一 reconcile 迴圈，從 `DerivedState.ugc.ugcRecords` 掃 `retired: true` 的 CID → 自動 unpin（連帶釋出 global 配額）；單筆失敗 log 警告不中斷。
+同一 reconcile 迴圈，從 `DerivedState.ugc.ugcRecords` 掃 `retired: true` 的作品 CID → 自動 unpin 該作品的 pin（釋出沒有其他 pin 涵蓋的區塊的 global 配額）；單筆失敗 log 警告不中斷。
 
 退役**非黑名單**：任何玩家若仍有 local cache 可重新 `/pin`（個人配額足夠即可）；生效的 `UgcMaintenanceEvent { reason: 'unretire' }`（(時戳, 事件鍵) 位置大於退役順序標記者，[ledger.md](ledger.md) LEDGER-R-070）使 `retired` 回到 false，reconcile 只 unpin `retired: true` 的紀錄；重新取得 pin 經 `/pin`，寫入該事件的客戶端會自動送出（[§2.1](#21-客戶端的保存請求佇列)）。reconcile 自動 pin 的對象只有檢查點本體、derived state、治理 signer set 與冷分區。退役 derive 規則（自動條件 + 手動 `UgcMaintenanceEvent reason:'retire'`）與執行邊界見 [ledger.md](ledger.md) · [moderation.md](moderation.md)。
 

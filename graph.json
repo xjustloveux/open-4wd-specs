@@ -4038,6 +4038,15 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261224-07-pinning以作品CID保存.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權",
+        "版本部署"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -11324,6 +11333,26 @@
       "to": "資料系統.md"
     },
     {
+      "from": "decisions/D-20261224-07-pinning以作品CID保存.md",
+      "to": "decisions/D-20260804-02-canonical-multiblock-UGC.md"
+    },
+    {
+      "from": "decisions/D-20261224-07-pinning以作品CID保存.md",
+      "to": "decisions/D-20261224-05-作品CID由作者與內容決定.md"
+    },
+    {
+      "from": "decisions/D-20261224-07-pinning以作品CID保存.md",
+      "to": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md"
+    },
+    {
+      "from": "decisions/D-20261224-07-pinning以作品CID保存.md",
+      "to": "程式架構/dmca.md"
+    },
+    {
+      "from": "decisions/D-20261224-07-pinning以作品CID保存.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20260428-01-初始企劃骨架與模組化規格基線.md"
     },
@@ -13218,6 +13247,10 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261224-07-pinning以作品CID保存.md"
     },
     {
       "from": "decisions/INDEX.md",

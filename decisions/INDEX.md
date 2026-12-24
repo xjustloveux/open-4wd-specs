@@ -326,7 +326,7 @@
 - [D-20261220-05](D-20261220-05-零票評分依查詢當下的使用量.md)｜零票評分依查詢當下的使用量（amends D-20261207-04）
 - [D-20261220-06](D-20261220-06-贊助累計以作品血緣為準.md)｜贊助累計以作品血緣為準（amends D-20260811-12）
 
-## UGC版權（41）
+## UGC版權（42）
 
 - [D-20260525-02](D-20260525-02-GLB上鏈後不可修改.md)｜「GLB 上鏈後皆不可修改」共通鐵則與房間設定劃界（amended by D-20260803-02）
 - [D-20260531-01](D-20260531-01-三階段創作流程.md)｜創作流程四階段改三階段、組裝獨立 `/garage`
@@ -346,7 +346,7 @@
 - [D-20260803-04](D-20260803-04-Provider-scoped-DMCA與私有簽章收件匣.md)｜Provider-scoped DMCA 與私有簽章收件匣（amends D-20260702-02、D-20260706-04、D-20260708-07、D-20260720-01、D-20260727-03、D-20260728-02、D-20260803-03；amended by D-20260803-06、D-20260804-01、D-20260805-01、D-20261209-02、D-20261209-03、D-20261209-04）
 - [D-20260803-05](D-20260803-05-UGC-CAR保存與exact-root本機補回.md)｜UGC CAR 保存與 exact-root 本機補回（superseded → D-20260804-02；amends D-20260803-02、D-20260802-14；amended by D-20260808-06）
 - [D-20260804-01](D-20260804-01-Provider-root-scoped-UGC讀取.md)｜Provider root-scoped UGC 讀取與通用供應面隔離（amends D-20260728-03、D-20260803-04、D-20260803-06；amended by D-20260804-02、D-20261209-03）
-- [D-20260804-02](D-20260804-02-canonical-multiblock-UGC.md)｜Canonical multi-block UnixFS UGC 與多來源取得（supersedes D-20260803-02、D-20260803-05；amends D-20260804-01；amended by D-20260811-02、D-20261224-05、D-20261224-06）
+- [D-20260804-02](D-20260804-02-canonical-multiblock-UGC.md)｜Canonical multi-block UnixFS UGC 與多來源取得（supersedes D-20260803-02、D-20260803-05；amends D-20260804-01；amended by D-20260811-02、D-20261224-05、D-20261224-06、D-20261224-07）
 - [D-20260804-03](D-20260804-03-Pinning邏輯實體配額與共同Admission.md)｜Pinning 邏輯／實體配額與共同 Admission（amends D-20260720-01、D-20260728-04、D-20260803-03；amended by D-20261208-04、D-20261220-01）
 - [D-20260805-01](D-20260805-01-第一層Provider-scoped-Inbox與本機最小快照.md)｜第一層 Provider-scoped Inbox 與本機最小快照（amends D-20260803-04；amended by D-20260814-24、D-20261224-04）
 - [D-20260808-04](D-20260808-04-上鏈UGC一律接受Fork.md)｜上鏈 UGC 一律接受 Fork
@@ -369,6 +369,7 @@
 - [D-20261220-01](D-20261220-01-pin-metadata只帶logicalSizeBytes.md)｜pin metadata 只帶 logicalSizeBytes（amends D-20260804-03、D-20261208-04）
 - [D-20261220-03](D-20261220-03-評分事件不帶比賽編號.md)｜評分事件不帶比賽編號（amends D-20261122-03）
 - [D-20261224-06](D-20261224-06-由作品CID取檔並以作品CID保存與分享.md)｜由作品 CID 取檔並以作品 CID 保存與分享（amends D-20260804-02）
+- [D-20261224-07](D-20261224-07-pinning以作品CID保存.md)｜pinning 以作品 CID 保存（amends D-20260804-02）
 
 ## 材質（6）
 
