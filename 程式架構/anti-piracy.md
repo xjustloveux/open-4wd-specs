@@ -51,22 +51,32 @@ interface MeshFingerprint {
 ## 3. 相似度搜尋（`src/anti-piracy/similarity-index.ts`）
 
 ```typescript
-async function findSimilar(fp: MeshFingerprint, ledger): Promise<SimilaritySearchResult> {
-  const exact = await ledger.findByPrimaryHash(fp.primary);           // 完全相同
-  if (exact) return { type: 'exact-match', existing: exact };
-  const candidates = await ledger.queryByFeatureBucket({              // 特徵分桶快篩（vertexCount ±10% / volume ±10%）
-    vertexCountRange: [...], volumeRange: [...] });
-  const sims = candidates.map(c => ({ candidate: c, similarity: computeFeatureSimilarity(fp.features, c.features) }));   // 公式權威＝算式表.md §21（五維 max、ppm 整數、綁 fingerprintVersion）
-  // 門檻依 版權 §5.3：≥0.90 拒收 / 0.70–0.90 仲裁 / <0.70 通過
-  const reject = sims.filter(s => s.similarity >= 0.90);
-  const arbitrate = sims.filter(s => s.similarity >= 0.70 && s.similarity < 0.90);
-  if (reject.length) return { type: 'reject', matches: reject };
-  if (arbitrate.length) return { type: 'arbitrate', matches: arbitrate };
+function findSimilar(
+  fp: MeshFingerprint,
+  fingerprintVersion: number,
+  index: MeshFingerprintIndex,
+  exempt: ReadonlySet<CID> = new Set(),                               // 衍生豁免的作品（見下）
+): SimilaritySearchResult {
+  // 同版的 verified entries 中，primary 相同，或落在同一特徵分桶（vertexCount ±10% / volume ±10%）的全部作品
+  const candidates = index.queryCandidates(fp, fingerprintVersion).filter(c => !exempt.has(c.cid));
+  const exact = candidates.filter(c => c.primary === fp.primary && c.active)[0];   // 完全相同的活躍作品，取 CID 字典序最小者
+  const sims = candidates.map(c => ({ ...c, similarity:
+    c.primary === fp.primary ? 100 : computeFeatureSimilarity(fp.features, c.features) }));   // 公式權威＝算式表.md §21（五維 max、ppm 整數、綁 fingerprintVersion）
+  if (exact) return { type: 'exact-match', existing: exact.cid };
+  // 門檻依 版權 §5.3：≥90 拒收 / 70–90 仲裁 / <70 通過
+  const reject = sims.filter(s => s.similarity >= 90);
+  const arbitrate = sims.filter(s => s.similarity >= 70 && s.similarity < 90);
+  if (reject.some(s => s.active)) return { type: 'reject', matches: reject.filter(s => s.active) };
+  if (reject.length || arbitrate.length) return { type: 'arbitrate', matches: [...reject, ...arbitrate] };
   return { type: 'pass' };
 }
 ```
 
-**索引實體**：`MeshFingerprintIndex` 是本機雙層記憶體索引。鏈上 `UGCMetadata.meshFingerprint`（出口 B 上傳時寫入，[ugc-fork.md §1](ugc-fork.md)）是**不可信 discovery hint**，只可用來挑選少量待驗 CID；`findByPrimaryHash`、`queryByFeatureBucket`、exact／高相似硬擋與 fork parent 建議只讀「已取得完整 CID GLB、通過大小／解析資源上限並重算」的 verified entries。惡意自報值最多觸發有界候選取得，不能直接評分或污染硬性索引；缺塊、壞檔或資源預算不足維持 unverified。
+`active` 指作品不在仲裁黑名單。幾何完全相同與 ≥90% 適用同一分層：命中的作品都在黑名單時進 `arbitrate`，全部列入宣告（[§5.1](#51-similarity-pending灰區立即上鏈經濟隔離)）。
+
+**衍生豁免**：`exempt` 由 `worksSharingContent(state, coveredCids)` 產生，包含 parent 與 parent 紀錄的 ancestors（至多兩筆），以及作品紀錄的 `content` 與其中任一件相同的全部作品，不論作者。內容 CID 相同才豁免；幾何相同而內容 CID 不同的作品照常比對。豁免在分類之前套用，其餘命中依表分流。原創（`parentCid` 為 null）沒有豁免的作品。
+
+**索引實體**：`MeshFingerprintIndex` 是本機雙層記憶體索引。鏈上 `UGCMetadata.meshFingerprint`（出口 B 上傳時寫入，[ugc-fork.md §1](ugc-fork.md)）是**不可信 discovery hint**，只可用來挑選少量待驗 CID；`queryCandidates`、exact／高相似硬擋與 fork parent 建議只讀「已取得完整 CID GLB、通過大小／解析資源上限並重算」的 verified entries。同一 primary 的作品各有自己的 entry。收到 `BlacklistEvent` 時，該作品的 entry 標為非活躍；狀態全量重建時，每件作品的 entry 是否活躍設為與帳本黑名單一致。自報值最多觸發有界候選取得，`exempt` 內的作品在取上限之前排除；自報值不能直接評分或污染硬性索引；缺塊、壞檔或資源預算不足維持 unverified。
 
 採混合按需驗證，不要求 client 下載全 catalog：UGC 成功下載使用、上傳查詢命中 hint、背景閒置驗證或遭檢舉時可升級 verified；現行接線至少涵蓋下載使用、候選命中與檢舉。舊事件無 hint 仍可在下載／檢舉時直接由 CID GLB 建立 verified entry。分類收斂單一實作 `classifySimilarity`（[§5.1](#51-similarity-pending灰區立即上鏈經濟隔離) 防鹽化分層 ＋ 活躍作品優先）；provider-scoped DMCA 案件只約束該 provider 的供應出口，不注入 client-wide similarity classifier。宣告收件驗證同樣只信 GLB 重算值（[§5.1](#51-similarity-pending灰區立即上鏈經濟隔離)）。此策略不保證上傳當下發現尚未被任何節點驗證的作品；遺漏仍由事後檢舉承接，避免以全目錄暖取換取不可接受的頻寬／儲存成本。
 
@@ -75,19 +85,14 @@ async function findSimilar(fp: MeshFingerprint, ledger): Promise<SimilaritySearc
 ```typescript
 async function handleUpload(file, user, copyright, asFork, parentCid): Promise<UploadResult> {
   const fp = await physics.computeMeshFingerprint(...);
-  const r = await findSimilar(fp.value, ledger);
+  const exempt = asFork ? worksSharingContent(state, [parentCid, ...ancestorsOf(parentCid)]) : new Set();   // §3 衍生豁免
+  const r = findSimilar(fp.value, FINGERPRINT_VERSION, index, exempt);
   switch (r.type) {
-    case 'exact-match': return error('與既存作品完全相同，請走 fork');
+    case 'exact-match': return error('與既存作品完全相同，請走 fork');   // 完全相同的作品中至少一件為活躍作品
     case 'reject':      // ≥90%：任一 match 為活躍作品 → 拒收（無獨立申訴案型）
                         // 正主救濟＝report-match 引導檢舉命中對象（仲裁下架後再上傳降級 pending，moderation.md §5.7）
-                        // 全部 ≥90 match 皆為「仲裁判抄下架」→ 降級走 pending（防鹽化占位，§5.1 分層規則）
-      if (allRejectMatchesArbitrationBlacklisted) return warn({ message: '相似對象皆已判抄下架——可立即上鏈（經濟隔離待審）', options: ['upload-pending', 'cancel'] });
-      // fork 只豁免 parent 及既有 ancestors 的命中；命中無關作品時依 reject／pending 處理（ugc-fork.md §5）
-      const unrelated = rejectMatches.filter((m) => !(asFork && forkLineage(parentCid).includes(m.cid)));
-      if (unrelated.length === 0) return uploadAsFork(...);
-      return warn({ message: `與 …高度相似`,
-                          options: matchTakenDown ? ['report-match'] : ['fork', 'report-match'] });            // 已下架對象不給 fork 選項（版權.md §4）
-    case 'arbitrate':   return warn({ message: '中等相似度——可立即上鏈（經濟隔離待審）或改走 fork',            // 70–90%：similarity-pending（§5.1）；無「先上鏈拿全權益」的路
+      return warn({ message: `與 …高度相似`, options: ['fork', 'report-match'] });
+    case 'arbitrate':   return warn({ message: '相似作品——可立即上鏈（經濟隔離待審）或改走 fork',            // 70–90%，或 ≥90% 的命中皆已判抄下架：similarity-pending（§5.1）；無「先上鏈拿全權益」的路；已下架對象不給 fork 選項（版權.md §4）
                           options: matchTakenDown ? ['upload-pending', 'cancel'] : ['upload-pending', 'fork', 'cancel'] });
     case 'pass':        return uploadFinal(...);
   }
@@ -103,7 +108,7 @@ async function handleUpload(file, user, copyright, asFork, parentCid): Promise<U
 | 情境                                     | 案件形式                                                                                                                                                                                                             | 結果                                                                                                                                                      |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 上傳期灰區（70–90%，選「立即上鏈待審」） | **上鏈並標 `similarity-pending`**（案錨 = 上傳事件的相似宣告、自動開案；無檢舉者、無 reporter delta）；雙方可附 statement                                                                                            | 判非抄 / **流局** → 解除隔離、經濟開始（審查期不補發）；判抄 → **下架**（`BlacklistEvent`、**不扣信譽**——灰區可能是撞衫；與事後檢舉 −100 分開）           |
-| ≥ 90% 命中盜版（正主救濟）               | **組合既有機器**：①標準檢舉命中對象（違反版權）→ 仲裁下架；②再上傳——對判抄下架品的 ≥90 命中依 [§5.1](#51-similarity-pending灰區立即上鏈經濟隔離) 分層降級 pending、走上傳期案（[moderation.md §5.7](moderation.md)） | ①成立 → 對方 `BlacklistEvent` + 作者 −100；②判非抄 / 流局 → 經濟開始（逐位元相同 mesh 不可復刻上鏈——exact 硬擋＋原 CID 已黑名單，需有實質差異的重新輸出） |
+| ≥ 90% 命中盜版（正主救濟）               | **組合既有機器**：①標準檢舉命中對象（違反版權）→ 仲裁下架；②再上傳——對判抄下架品的 ≥90 命中依 [§5.1](#51-similarity-pending灰區立即上鏈經濟隔離) 分層降級 pending、走上傳期案（[moderation.md §5.7](moderation.md)） | ①成立 → 對方 `BlacklistEvent` + 作者 −100；②判非抄 / 流局 → 經濟開始。上傳原檔即可：作品 CID 含作者，與已下架作品的 CID 不同 |
 | 事後盜版爭議（換皮躲過指紋、被人發現）   | 標準檢舉（違反版權（含剽竊）、target = 對方 CID）；被檢舉方可附應訴 statement                                                                                                                                        | 成立 → 該 CID `BlacklistEvent` + 作者 −100（`copyright-violation`）；不成立 → 雙方保留（共存）、進檢舉者準確率統計                                        |
 
 事後案仲裁期間作品標「審議中」、仍可用（無預審下架）。濫訴只由標準 `malicious-reporter` 三條件處理（[信譽系統.md §4.3](../信譽系統.md)）；發起案件與案件落敗本身都不扣信譽。
@@ -117,7 +122,7 @@ async function handleUpload(file, user, copyright, asFork, parentCid): Promise<U
 **〔UGC-R-005〕** similarity-pending 必須限制同一上傳者的同時待審量與判抄安全港使用次數，並依作品狀態分層相似度處置。
 
 - **同時待審上限**：`UPLOAD_PENDING_MAX_PER_UPLOADER`（3，[protocol.md §5](../程式參數/protocol.md#5-protocolledger鏈與多簽)）——超限只能 fork / 取消 / 等待（防灰區量產燒仲裁注意力，與檢舉端 `REPORT_OPEN_MAX_PER_REPORTER` 同構）。
-- **已下架分層（防鹽化占位）**：對**仲裁判抄下架**（on-chain `BlacklistEvent`）作品的相似命中——**任何 % 皆至多 pending、永不硬擋**。理由：判抄作品指紋若保留硬擋力，連鎖的相似上傳可把 ≥90% 封鎖區逐步延伸、且灰區不罰、沒有信譽成本，最終誤殺與原作不相似的原創。任一 ≥90 match 為活躍作品才拒收。Provider-scoped DMCA 案件不形成 client-wide classifier input、use-gate 或公開詳情狀態（[dmca.md §3.1](dmca.md#31-provider-scoped-簽章收件匣)）。
+- **已下架分層（防鹽化占位）**：對**仲裁判抄下架**（on-chain `BlacklistEvent`）作品的相似命中——**任何 % 皆至多 pending、永不硬擋**，幾何完全相同也適用。理由：判抄作品指紋若保留硬擋力，連鎖的相似上傳可把 ≥90% 封鎖區逐步延伸、且灰區不罰、沒有信譽成本，最終誤殺與原作不相似的原創。任一 ≥90 match 為活躍作品才拒收。Provider-scoped DMCA 案件不形成 client-wide classifier input、use-gate 或公開詳情狀態（[dmca.md §3.1](dmca.md#31-provider-scoped-簽章收件匣)）。
 - **安全港次數閘（斷鹽鏈）**：同一上傳者 rolling `UPLOAD_PENDING_SUSPEND_DAYS`（30）內上傳期**判抄達 `UPLOAD_PENDING_SUSPEND_STRIKES`（3）** → pending 通道暫停 30 天（灰區上傳僅剩 fork / 取消；**< 70% 原創上傳不受影響**）。純 derive（數其上傳期案 `pass` 結果）、不動信譽——安全港留給誠實撞衫者、但非無限次。
 - **收件驗證 = 驗宣告真實性、不驗完備性**：宣告的每筆 match 逐對重算相似度（整數特徵、決定性）；重算前置的 GLB 解析走 **Sanitize Worker 隔離**（[../資安規範.md §2.4](../資安規範.md)）、GLB 未同步或解析失敗 → **暫緩排隊、有界重試**（比照 [ledger-admission.md §1](ledger-admission.md) settlement base 模式）非拒收；宣告含 ≥ 90% match（對活躍作品）→ 拒收；上傳者處於 pending 暫停期 → 灰區宣告上傳拒收。完備性**不驗**——收件端索引瞬時不同、驗完備會 split；隱匿宣告的抄襲由**事後檢舉**承接（**安全港誘因**：誠實宣告最壞判抄只下架不罰 vs 隱匿被抓 −100＋ 三振——守規矩的路比作弊便宜、機制自我執行）。
 - 判抄下架 = 寫 `BlacklistEvent`（`triggeredBy` = 本案的案件 id `upload:<cid>`）；經濟零外洩（審查期本就未鑄）。下架生效時一併移除該作品的 `similarityPending`。**fold 守門**：`blacklist-cid` reducer 套用前確認作品尚未下架，且 `triggeredBy` 所指案件的仲裁結果為 `pass`、標的等於 `cid`，其餘整筆 no-op；判定只讀 canonical state（見 [ledger.md §6.1](ledger.md) foldGuard 目錄）。仲裁結果由檢查點成形時記下的結案紀錄驗證（[moderation.md §5.6](moderation.md)）。抄襲者無誘因走此道：**fork 嚴格優於 pending 賭局**（fork 立即領 70%、pending 審查期零收入且判抄歸零）。

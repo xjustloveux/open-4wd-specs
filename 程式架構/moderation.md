@@ -421,7 +421,7 @@ function deriveGlobalPeerBlacklist(
 - **〔MOD-R-048〕** **結果**：`pass`（判抄）→ pending CID 寫 `BlacklistEvent` 下架、**不扣信譽**（灰區撞衫可能），並累積該上傳者的**安全港次數閘**（rolling 30 天 ≥ 3 → pending 通道暫停 30 天，[anti-piracy.md §5.1](anti-piracy.md)）；`reject`（判非抄）或**流局**（no-quorum）→ 解除 `similarity-pending`、經濟開始。**皆不進任何人準確率統計**。
 - pending 語意與經濟隔離見 [anti-piracy.md §5.1](anti-piracy.md)。
 
-**≥90 拒收無獨立申訴案型**——案錨必須在鏈上（被拒上傳不在 ledger，fold 解析不到上傳者與宣告）。**正主救濟路徑 = 組合既有機器**：① 標準檢舉命中對象（違反版權 → 仲裁下架 `BlacklistEvent`＋ 盜版者 −100）→ ② 再上傳——對「仲裁判抄下架品」的 ≥90 命中依 [anti-piracy.md §5.1](anti-piracy.md) 分層**降級 pending**（不硬擋）→ 走本節上傳期案（判非抄 / 流局 → 經濟開始）。逐位元相同的 mesh 無法復刻上鏈（exact 命中硬擋 ＋ 原 CID 已永久黑名單、事件溯源不復活）——正主需做有實質差異的重新輸出（content-addressing 本質限制）。Provider DMCA 案件不加入 similarity 比對對象或 client 全域 gate；其爭議只在同一 provider 的反通知流程處理（[dmca.md](dmca.md)）。
+**≥90 拒收無獨立申訴案型**——案錨必須在鏈上（被拒上傳不在 ledger，fold 解析不到上傳者與宣告）。**正主救濟路徑 = 組合既有機器**：① 標準檢舉命中對象（違反版權 → 仲裁下架 `BlacklistEvent`＋ 盜版者 −100）→ ② 再上傳——對「仲裁判抄下架品」的 ≥90 命中依 [anti-piracy.md §5.1](anti-piracy.md) 分層**降級 pending**（不硬擋）→ 走本節上傳期案（判非抄 / 流局 → 經濟開始）。幾何完全相同的命中適用同一分層，正主可直接上傳自己的原檔：作品 CID 由作者與內容決定，正主的作品 CID 與已下架作品的 CID 不同，黑名單只作用於被判定的作品。Provider DMCA 案件不加入 similarity 比對對象或 client 全域 gate；其爭議只在同一 provider 的反通知流程處理（[dmca.md](dmca.md)）。
 
 ## 6. 黑名單與經濟整合（擋未來、不回收歷史）
 

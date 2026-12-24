@@ -194,7 +194,7 @@ flowchart TB
 | [編輯器操作.md](編輯器操作.md) | canon | Stage 2 編輯器互動與 UI 操作（零件＋場地共用、PC／Mobile 雙端） |
 | [資產政策.md](資產政策.md) | canon | 資產生命週期玩家面說明＋廢止材質登記（絕版品模型） |
 
-決策檔 58 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 59 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ### UGC版權依賴圖（1/2）
 
@@ -255,6 +255,7 @@ flowchart TB
   n10 --> n0
   n10 --> n3
   n10 --> n4
+  n10 --> n6
   n10 --> n13
   n11 --> n5
   n12 --> n4

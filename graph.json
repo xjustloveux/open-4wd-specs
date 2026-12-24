@@ -4056,6 +4056,14 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -11390,6 +11398,26 @@
       "to": "程式架構/pinning-service.md"
     },
     {
+      "from": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md",
+      "to": "decisions/D-20260703-05-灰區similarity-pending.md"
+    },
+    {
+      "from": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md",
+      "to": "decisions/D-20261224-05-作品CID由作者與內容決定.md"
+    },
+    {
+      "from": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md",
+      "to": "版權.md"
+    },
+    {
+      "from": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md",
+      "to": "程式架構/anti-piracy.md"
+    },
+    {
+      "from": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md",
+      "to": "程式架構/ugc-fork.md"
+    },
+    {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20260428-01-初始企劃骨架與模組化規格基線.md"
     },
@@ -13292,6 +13320,10 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261224-08-DMCA以內容CID判定.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -17884,6 +17916,10 @@
     {
       "from": "程式架構/ugc-fork.md",
       "to": "程式參數/economy-config.md"
+    },
+    {
+      "from": "程式架構/ugc-fork.md",
+      "to": "程式架構/anti-piracy.md"
     },
     {
       "from": "程式架構/ugc-fork.md",

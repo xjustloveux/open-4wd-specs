@@ -137,7 +137,7 @@ canonical 字串之外，各類欄位對 CID 本身另有限制（「sha2-256」
 時間窗內套用標準時戳與單簽檢查；三者都不進業務 fold（〔LEDGER-R-100〕）。
 
 `ugc-metadata-update` 是原作者另行 chain-bound 單簽的 presentation
-revision，不會改寫原 `UgcUploadEvent`、內容 CID 或既有 upload 簽章。fold 只接受 exact CID 的
+revision，不會改寫原 `UgcUploadEvent`、作品 CID、內容 CID 或既有 upload 簽章。fold 只接受 exact CID 的
 下一個 revision、距上次成功 presentation 至少 1 小時、作者相同且 CID 未進全域 blacklist；未知、
 stale、跳號或冷卻未滿皆 no-op。live 對未知／ahead defer，其餘明確無效 reject。retired 與
 similarity-pending 可更新，但不改生命週期。費率讀 `metadata_update_minor`；burn 與 revision 必須原子，

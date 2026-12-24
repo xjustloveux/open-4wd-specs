@@ -7090,7 +7090,7 @@
       },
       "anchor": {
         "file": "版權.md",
-        "line": 278,
+        "line": 284,
         "excerpt": "既得權益的單一政策是歷史 royalty 不回收；retire、仲裁下架與 similarity-pending 都只影響後續"
       },
       "refs": []
@@ -7109,7 +7109,7 @@
       },
       "anchor": {
         "file": "程式架構/anti-piracy.md",
-        "line": 117,
+        "line": 122,
         "excerpt": "similarity-pending 必須限制同一上傳者的同時待審量與判抄安全港使用次數，並依作品狀態分層相似度處置。"
       },
       "refs": []
