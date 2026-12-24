@@ -175,9 +175,10 @@ Tripo / Meshy 出的單一 mesh 不含 `Mount_Weapon` empty，也無法區分 la
 
 ### 4.3 上鏈動作
 
-1. 以 canonical UnixFS profile 匯入 GLB（CIDv1 + sha2-256、1 MiB fixed chunks、balanced、raw leaves、無 metadata），寫入完整 exact block set；≤ 1 MiB root 為 raw，較大 root 為 dag-pb
-2. ledger 寫一筆 UGC asset record（CID + 創作者簽章 + 元資料）
-3. **CID 鎖死、GLB extras immutable**
+1. 以 canonical UnixFS profile 匯入 GLB（CIDv1 + sha2-256、1 MiB fixed chunks、balanced、raw leaves、無 metadata），寫入完整 exact block set；≤ 1 MiB root 為 raw，較大 root 為 dag-pb；這個 root 是內容 CID
+2. 以創作者 PeerId 與內容 CID 建立作品根區塊並一併寫入；作品根區塊的 CID 是作品 CID，格式見 [資料系統.md §2](資料系統.md#2-cid-命名空間) 〔LEDGER-R-127〕
+3. ledger 寫一筆 UGC asset record（作品 CID + 內容 CID + 創作者簽章 + 元資料）；分享、fork 與各種帳本事件都以作品 CID 指稱這件作品
+4. **CID 鎖死、GLB extras immutable**
 
 ### 4.4 上鏈後可變欄位
 
@@ -191,18 +192,19 @@ Tripo / Meshy 出的單一 mesh 不含 `Mount_Weapon` empty，也無法區分 la
 
 ### 4.5 CAR 保存與本機補回
 
-上鏈 UGC 的詳情頁可下載標準 CAR v1 保存包。保存包固定**一個 root**，並包含該 canonical
-UnixFS root 的完整可達 block set；frame 順序不具語意。logical GLB 上限 80 MiB、單 block 上限
-1 MiB、完整 block 數上限 81。匯入會逐 block 驗 CID digest、重建完整 GLB、以相同 profile
-重新匯入並要求 root 與 block set 完全一致；多 root、重複 block、缺 block、額外不可達 block、
-非 canonical UnixFS、截斷或 digest 不符皆拒絕。
+上鏈 UGC 的詳情頁可下載標準 CAR v1 保存包。保存包固定**一個 root**，即作品 CID，並包含作品根
+區塊與它指向的 canonical UnixFS 內容的完整可達 block set；frame 順序不具語意。logical GLB 上限
+80 MiB、單 block 上限 1 MiB、內容的 block 數上限 81，另加一個作品根區塊。匯入會逐 block 驗 CID
+digest、驗證作品根、重建完整 GLB、以相同 profile 重新匯入並要求內容 CID 與 block set 完全一致
+（[資料系統.md §2](資料系統.md#2-cid-命名空間) 〔LEDGER-R-128〕）；多 root、root 不是作品根、重複 block、
+缺 block、額外不可達 block、非 canonical UnixFS、截斷或 digest 不符皆拒絕。
 
-任何持有者都可將合格 CAR 匯入本機 Helia，精確補回原 CID。此動作不是 Stage 1 上傳或 Stage 3
+任何持有者都可將合格 CAR 匯入本機 Helia，精確補回原作品 CID。此動作不是 Stage 1 上傳或 Stage 3
 上鏈：不建立 `ugc-upload`、不改作者／血緣、不收費，也不進入相似度、文字或作品合法性檢核。
 匯入不依賴登入、帳本、pinning 或連線；只影響目前裝置的內容庫，成功後按一般 LRU 自然淘汰。
 專案仍在開發中，只有此 canonical profile；不提供舊格式雙讀、alias 或 migration。
 
-CAR 與「匯出可編輯 GLB」目的不同：CAR 保存 canonical UnixFS blocks 與原 CID；GLB 匯出則從
+CAR 與「匯出可編輯 GLB」目的不同：CAR 保存作品根、canonical UnixFS blocks 與原作品 CID；GLB 匯出則從
 已驗證 CID 的完整 canonical bytes 展開 Draco、把 KTX2 轉成內嵌 PNG，移除 marker 與衍生快取，
 供 DCC 修改。要在一般 GLB 檢視器或 DCC 開啟資產，一律用這份可編輯 GLB：canonical bytes 把
 Draco 與 KTX2 列為 `extensionsRequired`，不具備兩種解碼能力的檢視器會無貼圖或打不開
@@ -269,7 +271,8 @@ Fork 授權、血緣、深度與經濟政策只由 [版權.md §3–§4](版權.
 
 | 欄位                               | 寫入位置                                                           | 變動性                                  |
 | ---------------------------------- | ------------------------------------------------------------------ | --------------------------------------- |
-| GLB binary                         | IPFS（內容 = CID）                                                 | ❌ immutable                            |
+| GLB binary                         | IPFS（內容 CID）                                                   | ❌ immutable                            |
+| 作品根區塊（作者 + 內容 CID）      | IPFS（作品 CID）                                                   | ❌ immutable                            |
 | GLB Root Extras（結構性 metadata） | 同上                                                               | ❌ immutable                            |
 | 顯示名稱 / 描述 / tag              | `UgcUploadEvent.presentation` revision 0＋`UgcMetadataUpdateEvent` | ✏️ exact CID 可改；每次更新由原作者另簽 |
 | 創作者署名 / fork 關係             | ledger record                                                      | ❌ 不可改                               |

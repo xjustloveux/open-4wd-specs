@@ -188,6 +188,7 @@ async function uploadAsFork(
   meshBytes,
   metadata,
   parentCid,
+  author,
   config,
   ledger,
 ): Promise<Result<CID>> {
@@ -208,10 +209,11 @@ async function uploadAsFork(
     metadata.type,
   );
   if (!childFp.ok) return error("mesh 無法計算指紋");
-  const cid = await assetStorage.put(meshBytes);
+  const { cid, content } = await assetStorage.putWork(meshBytes, author); // 作品根區塊＋內容區塊；cid 由 author 與 content 決定
   await ledger.appendEvent({
     type: "ugc-upload", // UgcUploadEvent；上鏈費只在此 burn（原創／fork 單次收費）
     cid,
+    content,
     metadata: {
       ...metadata,
       fingerprint: childFp.value,
@@ -225,7 +227,7 @@ async function uploadAsFork(
 }
 ```
 
-**現行 production 接線**：`submitToChain` 在寫事件前執行同一矩陣。canonical bytes 若對到既有 ledger root，只把 bytes 補回本機 block store，回 `reusedExisting=true`，不新增 `ugc-upload`、不收費、不建立 self-fork。`parentCid=null` 的原創維持 exact／高相似拒收；非 null 時先由 `validateDeclaredFork` 檢查 parent 存在、同 type、非仲裁黑名單／非 similarity-pending 與修改幅度至少 10%，再只豁免 parent 及既有 ancestors 的相似命中；同時命中無關作品仍依 reject／pending 處理。上傳即接受 Fork，metadata 與 ledger event catalog 不另存逐作品開關（[D-20260808-04](../decisions/D-20260808-04-上鏈UGC一律接受Fork.md)）。
+**現行 production 接線**：`submitToChain` 在寫事件前執行同一矩陣。它由 canonical bytes 算出內容 CID，再與目前身分的 PeerId 算出作品 CID（[資料系統.md](../資料系統.md) 〔LEDGER-R-127〕）；身分鎖定時不送出。作品 CID 已有 ledger 紀錄時（作品 CID 含作者，紀錄即為本人的作品），只把作品根區塊與內容區塊補回本機 block store，回 `reusedExisting=true`，不新增 `ugc-upload`、不收費、不建立 self-fork。`parentCid=null` 的原創維持 exact／高相似拒收；非 null 時先由 `validateDeclaredFork` 檢查 parent 存在、同 type、非仲裁黑名單／非 similarity-pending 與修改幅度至少 10%，再只豁免 parent 及既有 ancestors 的相似命中；同時命中無關作品仍依 reject／pending 處理。上傳即接受 Fork，metadata 與 ledger event catalog 不另存逐作品開關（[D-20260808-04](../decisions/D-20260808-04-上鏈UGC一律接受Fork.md)）。
 
 收件端不只信事件自報 physics fingerprint：首次看見 CID 時，content admission 會在隔離 Worker 由完整 finalized GLB 的實際幾何、材質與合法 authored declaration 獨立重建 Canonical PhysicsManifest，並重算 physics fingerprint；manifest version／digest 或 fingerprint 與事件不一致即拒收，內容尚未同步則 defer。這是收件即時面與本機的判斷；帳本的上傳紀錄只代表上傳者的宣告，fold 只依事件與 canonical state 判定（[D-20261122-02](../decisions/D-20261122-02-帳本上傳紀錄只代表宣告與比賽端以內容一致為取用條件.md)）。驗證成功後必須先保存 `(CID, manifestVersion, manifestDigest)` 本機 receipt（鍵另帶由內容重算的類型與 PhysicsFingerprint 摘要，以及現行准入規則的識別），寫入失敗不得發布 admitted manifest；相同 CID 再進場時驗 digest，並以 ledger record 宣告的類型與指紋命中 receipt 後，才直接使用 typed `AdmittedAsset`，宣告與內容不符就查不到 receipt。race runtime 不重跑 Wave A/B、也不解析 root/node extras。live admission 與 fold 都執行 declared-parent policy；無效非 null parent 不得靜默降級為原創 record。單一 provider 的 DMCA 案件只影響該 provider 是否供應 bytes，不成為全域 ledger parent 資格。
 

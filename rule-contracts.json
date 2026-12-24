@@ -1381,6 +1381,24 @@
       "testContracts": { "service": "ledger-r-126-service" }
     },
     {
+      "id": "LEDGER-R-127",
+      "kind": "reject",
+      "requiredLayers": ["service", "admission", "fold"],
+      "implementationRepos": ["open-4wd"],
+      "testContracts": {
+        "service": "ledger-r-127-service",
+        "admission": "ledger-r-127-admission",
+        "fold": "ledger-r-127-fold"
+      }
+    },
+    {
+      "id": "LEDGER-R-128",
+      "kind": "reject",
+      "requiredLayers": ["service"],
+      "implementationRepos": ["open-4wd"],
+      "testContracts": { "service": "ledger-r-128-service" }
+    },
+    {
       "id": "MOD-R-001",
       "kind": "invariant",
       "requiredLayers": ["fold"],

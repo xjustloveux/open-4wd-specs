@@ -4020,6 +4020,24 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261224-05-作品CID由作者與內容決定.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本",
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權",
+        "共識帳本"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -5372,6 +5390,10 @@
     {
       "from": "conformance/README.md",
       "to": "decisions/D-20261224-03-檢查點切面的上限同時計筆數與位元組.md"
+    },
+    {
+      "from": "conformance/README.md",
+      "to": "decisions/D-20261224-05-作品CID由作者與內容決定.md"
     },
     {
       "from": "conformance/README.md",
@@ -11258,6 +11280,50 @@
       "to": "程式架構/inbox.md"
     },
     {
+      "from": "decisions/D-20261224-05-作品CID由作者與內容決定.md",
+      "to": "decisions/D-20260725-01-版本後繼邏輯核與首道破壞牆.md"
+    },
+    {
+      "from": "decisions/D-20261224-05-作品CID由作者與內容決定.md",
+      "to": "decisions/D-20260804-02-canonical-multiblock-UGC.md"
+    },
+    {
+      "from": "decisions/D-20261224-05-作品CID由作者與內容決定.md",
+      "to": "decisions/D-20261208-03-CID的canonical字串以位元組重新編碼逐字比對.md"
+    },
+    {
+      "from": "decisions/D-20261224-05-作品CID由作者與內容決定.md",
+      "to": "程式架構/ledger-admission.md"
+    },
+    {
+      "from": "decisions/D-20261224-05-作品CID由作者與內容決定.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261224-05-作品CID由作者與內容決定.md",
+      "to": "資料系統.md"
+    },
+    {
+      "from": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md",
+      "to": "UGC機制.md"
+    },
+    {
+      "from": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md",
+      "to": "decisions/D-20260804-02-canonical-multiblock-UGC.md"
+    },
+    {
+      "from": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md",
+      "to": "decisions/D-20261224-05-作品CID由作者與內容決定.md"
+    },
+    {
+      "from": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md",
+      "to": "程式架構/pwa-offline.md"
+    },
+    {
+      "from": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md",
+      "to": "資料系統.md"
+    },
+    {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20260428-01-初始企劃骨架與模組化規格基線.md"
     },
@@ -13147,6 +13213,14 @@
     },
     {
       "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261224-05-作品CID由作者與內容決定.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
       "to": "decisions/README.md"
     },
     {
@@ -14043,6 +14117,10 @@
     },
     {
       "from": "流程/UGC上傳.md",
+      "to": "資料系統.md"
+    },
+    {
+      "from": "流程/UGC上傳.md",
       "to": "車輛組裝.md"
     },
     {
@@ -14448,6 +14526,10 @@
     {
       "from": "流程/衍生.md",
       "to": "算式表.md"
+    },
+    {
+      "from": "流程/衍生.md",
+      "to": "資料系統.md"
     },
     {
       "from": "流程/觀戰.md",
@@ -16923,6 +17005,10 @@
     },
     {
       "from": "程式架構/pinning-service.md",
+      "to": "資料系統.md"
+    },
+    {
+      "from": "程式架構/pinning-service.md",
       "to": "部署資訊.md"
     },
     {
@@ -17016,6 +17102,10 @@
     {
       "from": "程式架構/pwa-offline.md",
       "to": "語系清單.md"
+    },
+    {
+      "from": "程式架構/pwa-offline.md",
+      "to": "資料系統.md"
     },
     {
       "from": "程式架構/pwa-offline.md",
@@ -17724,6 +17814,10 @@
     {
       "from": "程式架構/ugc-fork.md",
       "to": "程式架構/程式流程/ugc-fork.md"
+    },
+    {
+      "from": "程式架構/ugc-fork.md",
+      "to": "資料系統.md"
     },
     {
       "from": "程式架構/ugc-rating.md",

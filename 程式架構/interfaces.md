@@ -437,7 +437,7 @@ export interface MeshFingerprint {
 
 `AssetStorage` 是尚未接線的保留接縫，目前沒有實作、啟動注入或 consumer。現行內容讀取由
 `bootstrap/asset-source` 統一解析 `builtin:`／`local:`／CID，再由 `ugc-content/UgcBlockSource`
-處理 CID 多來源取塊；本節不得被解讀成已存在另一套儲存 runtime。
+處理作品 CID 的多來源取塊與驗證（[資料系統.md §2](../資料系統.md#2-cid-命名空間) 〔LEDGER-R-128〕）；本節不得被解讀成已存在另一套儲存 runtime。
 
 ```typescript
 export interface AssetStorage {
@@ -747,7 +747,7 @@ HTTP 實作會嚴格解析 `/provider` 與 `/stats`。`isReadable()` 只判斷 d
 連結；adapter 拒絕 credentials、query、fragment、非 HTTPS 與未知鍵，但不依內容推導信任或
 合規狀態。`pin()`／`unpin()` 使用 `KeyManager.signPayload()` 產生既有 API 所需的
 canonical DAG-CBOR 簽章。`pin()`／`unpin()` 簽章之前先檢查 `cid` 是 CIDv1 的 canonical base32 字串、至多 256 字元
-（與事件 schema 的內容 CID 欄位同一判定，[ledger-admission.md](ledger-admission.md) 〔LEDGER-R-125〕），不合格時回
+（與事件 schema 的塊 CID 欄位同一判定，[ledger-admission.md](ledger-admission.md) 〔LEDGER-R-125〕），不合格時回
 `code: "invalid-cid"` 的失敗，不送出請求。實作見 [pinning-service.md](pinning-service.md)。
 507 配額失敗維持 `code: "quota-exceeded"`，並只在 server body 恰為 `{ error: "QUOTA_EXCEEDED", reason }` 且 `reason` 為
 `PINNING_QUOTA_REASONS` 之一時附加 `reason`（各值的意義見 [pinning-service.md §2](pinning-service.md#2-管理-api)）；adapter 不保留原始 error body。
@@ -761,12 +761,12 @@ Provider DMCA client 的 `submitNotice()` 送出下架通知被拒時：422 的 
 `"content-check-unavailable"`；422／503 的 body 不符或無法解析時為 `"http-error"`。錯誤 body 不保留。
 
 `PinningProvider` 不提供遠端 pin inventory 列舉；節點內部的 cluster list 只供配額、stats 與
-reconcile。線上 UGC 讀取會先嘗試本機快取與 Helia／Bitswap，短 timeout 後才以同一 UGC root
-呼叫 `getBlockUrl(rootCid, blockCid)`；每條路徑共用 CID、大小上限與 sanitizer 驗證。多個
+reconcile。線上 UGC 讀取會先嘗試本機快取與 Helia／Bitswap，短 timeout 後才以同一作品 CID 為 root
+呼叫 `getBlockUrl(rootCid, blockCid)`；作品根區塊與內容區塊使用同一個 root。每條路徑共用 CID、大小上限與 sanitizer 驗證。多個
 provider 是 first-valid-wins；2xx 只代表 transport 候選，內容驗證失敗必須繼續下一個，不得
 阻斷 fallback。沒有 root context 的 raw gateway URL 不屬受 provider policy 控制的讀取契約。
 `UgcBlockSource.get(rootCid, blockCid)` 的各 block request 可在全域 8／每來源 4 的上限內並行；
-privacy-first 預設延遲 hedge，speed-first 可立即 hedge。完整 DAG 重組與 canonical root 驗證完成
+privacy-first 預設延遲 hedge，speed-first 可立即 hedge。作品根驗證、完整 DAG 重組與內容 CID 驗證完成
 後才可交給 GLB sanitizer／render／指紋流程，任何 partial union 都不是可用資產。
 
 `source` 只記錄候選來自玩家手動設定、當次 session 或 community registry，不是 trust level。

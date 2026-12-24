@@ -461,7 +461,7 @@ W 為 `LEDGER_FOLD_EVENT_DEDUP_WINDOW_MS`（8 天，[ledger.md](ledger.md) 〔LE
 
 ## 6. UGC 本地快取 LRU（Helia GC）
 
-玩過的 UGC GLB 會在本地 Helia 累積 pin（GLB 大小上限見 [零件與共用介面.md §7.2](../建模參數/零件與共用介面.md#72-場地約束)，單件雖有上限但長期累積可達 0.5–1GB），配合 ledger 本地保留（[ledger.md § 客戶端 Storage](ledger.md)），無 LRU 則約 2–3 年觸 quota 上限被靜默清掉。LRU 只自管「哪些 CID 保留 pin / 何時 unpin」，實際 block 移除交給 Helia 原生 `helia.gc()`（reference-counting GC）+ `helia.pins.add/rm`。
+玩過的 UGC GLB 會在本地 Helia 累積 pin（GLB 大小上限見 [零件與共用介面.md §7.2](../建模參數/零件與共用介面.md#72-場地約束)，單件雖有上限但長期累積可達 0.5–1GB），配合 ledger 本地保留（[ledger.md § 客戶端 Storage](ledger.md)），無 LRU 則約 2–3 年觸 quota 上限被靜默清掉。LRU 只自管「哪些 CID 保留 pin / 何時 unpin」，pin 與 unpin 經快取的 pin 埠以 Helia 的 pin 紀錄格式寫入引用紀錄，實際 block 移除交給 Helia 原生 `helia.gc()`（reference-counting GC）。
 
 ### Shell-lifetime storage authority
 
@@ -502,6 +502,21 @@ late close failure 也納入同一彙整。
 | 當前房間他人 loadout UGC                       | 永 pin（**race lock**）                                                           | 比賽結束後降「最近使用」                                       |
 | 最近使用過的 UGC                               | LRU 候選                                                                          | 超過目前平台／貢獻等級的 trigger 後依 LRU 順序 unpin 至 target |
 
+UGC 的 pin 以作品 CID 為根。快取的 Helia 登錄 dag-cbor codec。作品有 pin 根紀錄時，pin 直接成功，不檢查區塊；沒有時由
+作品根走訪到內容的全部區塊，任一區塊不在本機就在寫入引用紀錄之前失敗，全部區塊的引用紀錄寫入後才寫入 pin 根紀錄。
+快取以 Helia 的 pin 紀錄格式，為每個區塊記錄可達它的 pin 根的集合，引用數等於集合的成員數，
+集合為空時刪除紀錄；Helia 的 GC 與刪除檢查以紀錄是否存在決定保留。同一個根對一個區塊只計一次，與內容含幾個相同
+區塊、區塊位於第幾層無關。
+
+任一區塊由至少一件 pin 中的作品可達時，GC 保留它；沒有引用紀錄的 UGC 區塊由 GC 移除。內容相同或只共用部分
+區塊的作品各自 pin、各自取消：取消其中一件並執行 GC 後，另一件的作品根與內容都保留。對已 pin 的作品再次 pin 不改變
+引用紀錄，只更新本機記帳的分類、大小與最近使用時間。資產庫的 pin 協調只納入作品根與內容區塊都在本機的作品。
+
+沒有記帳的作品先以 `lru` 記帳再 pin；pin 失敗時撤回引用紀錄與記帳，撤回失敗時記帳留下。取消時先移除 pin 根紀錄，再移除
+引用紀錄，最後刪除記帳。因此 pin 或取消中斷後，作品可能記帳為 `lru` 而沒有 pin 根紀錄，引用紀錄可能只有一部分；再次 pin
+這件作品（包含以 `lru` pin）時補齊引用紀錄與 pin 根紀錄，淘汰時移除留下的引用紀錄。這個狀態下的再次 pin 失敗時，已有的引用紀錄與
+記帳留著。
+
 > **race lock 硬規**：比賽期間絕不可 unpin 任何 race-relevant CID，否則賽到一半 GLB 消失 → 物理算崩潰。
 
 資產庫名單位於 per-identity sealed `asset-library` domain；裝置 GC 投影只保存 CID reference count 與
@@ -528,12 +543,14 @@ normalization 移除這三類來源，之後只按一般 LRU 自然衰減；仍�
 ### CAR 保存與 exact-root 本機補回
 
 `UgcArchiveAccess` 是 local-only port，只有 `exportCar(root)` 與 `importCar(bytes)`；不得暴露
-creator submission、ledger 或 provider mutation。匯出遍歷 canonical UnixFS root 的完整 exact
-block set 再建立標準 CAR v1。匯入驗一 root、全部 reachable blocks、CID digest、80 MiB logical、
-1 MiB 單 block、81 blocks 與 canonical re-import root，再以一個 verified batch 交給唯一 storage
-authority。寫入中斷留下的已驗 partial blocks只可作 resumable cache，不得宣稱 root 完整可用。
+creator submission、ledger 或 provider mutation。CAR 的 root 是作品 CID；匯出依
+[資料系統.md §2](../資料系統.md#2-cid-命名空間) 〔LEDGER-R-128〕讀出作品根與內容的完整 exact block set，再建立標準
+CAR v1。匯入驗一 root、作品根、全部 reachable blocks、CID digest、80 MiB logical、1 MiB 單 block、
+81 個內容 blocks 與 canonical re-import 的內容 CID，再以一個 verified batch 交給唯一 storage
+authority。寫入中斷留下的已驗 partial blocks只可作 resumable cache，不得宣稱 root 完整可用；
+作品根與內容的全部區塊都在本機時，才視為本機已持有該作品。
 
-LRU metadata 分開記 `logicalSizeBytes` 與 root 可達的 `physicalBlockBytes`；共享 block 的實際全庫
+LRU metadata 分開記 `logicalSizeBytes` 與 root 可達的 `physicalBlockBytes`，後者含作品根區塊；共享 block 的實際全庫
 去重占用由 blockstore/quota authority 計算，不得把 logical bytes 當磁碟用量。已存在的 block
 可視為成功；新補回的 root best-effort 記為 `lru`，不升為 `mine`、`loadout`
 或永久 pin。匯入流程不啟動網路，也不依賴登入、Ledger 或 pinning capability；日後正常建立
@@ -546,7 +563,11 @@ online generation 時，同一 authority 的 block 才可能經 Bitswap 供應�
 @Injectable({ providedIn: "root" })
 export class UgcCacheLruService {
   constructor(
-    private helia: Helia,
+    private helia: Helia, // 只用於 gc()
+    private pins: {
+      add(cid: CID): Promise<void>;
+      rm(cid: CID): Promise<void>;
+    }, // 以 Helia 的 pin 紀錄格式讀寫引用紀錄與 pin 根紀錄
     private idb: UnifiedDb,
     private online: OnlineStatusService,
     private usagePolicy?: () => {
@@ -563,7 +584,7 @@ export class UgcCacheLruService {
     category: UgcCacheMeta["pinCategory"],
     sizeBytes: number,
   ): Promise<void> {
-    /* helia.pins.add + 寫 meta */
+    /* 沒有 meta 時先寫 lru meta；this.pins.add；再寫分類、大小與 lastUsedAt */
   }
   async reclassify(cid: CID, c: UgcCacheMeta["pinCategory"]): Promise<void> {
     /* loadout 切換 / race lock 解除 */
@@ -600,8 +621,12 @@ export class UgcCacheLruService {
       .sort((a, b) => a.lastUsedAt - b.lastUsedAt); // 最舊先 evict
     for (const m of evictable) {
       if (needFree <= 0) break;
-      await this.helia.pins.rm(m.cid);
-      await this.idb.delete("ugc-cache-meta", m.cid);
+      try {
+        await this.pins.rm(m.cid);
+      } catch {
+        continue; // meta 留著，不計入回收量
+      }
+      await this.idb.delete("ugc-cache-meta", m.cid).catch(() => undefined);
       freed += m.sizeBytes;
       needFree -= m.sizeBytes;
     }
