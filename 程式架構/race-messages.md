@@ -60,6 +60,12 @@ open-4wd/public/assets/race-message-packs/{default-inspired,moon-rabbit,hallowee
 
 新增圖庫時必須同批補上 generator、完整性 checker、builtin manifest registry、四語設定名稱與精確 identity 測試。`--complete` 除張數外，必須核對中央目錄的完整 key 集合；不能只把圖檔放進 public 目錄。單獨重建可使用 `--pack=halloween` 或 `--pack=christmas`，避免重編碼既有圖庫。
 
+`default-inspired` 的 manifest 隨首次載入；`moon-rabbit`、`halloween` 與 `christmas` 的 manifest 在設定頁顯示九宮格或建立線上世代時載入：
+
+- 設定頁在載入前以 `default-inspired` 的同一則訊息顯示節慶格子，玩家的選擇不變；載入後換成節慶圖。載入失敗時顯示錯誤，畫面與選擇維持。
+- 把一格改成節慶圖庫時先等載入再寫入設定；載入失敗時不寫入，選單回到設定裡的值。
+- 線上世代在 manifest 載入之後才建立，因此房間凍結與核對九宮格時四個圖庫都可精確解析。載入失敗時停在 `local-ready`。
+
 ## 3. 玩家九格與凍結時點
 
 設定頁最終提供九個快捷槽，玩家可跨 pack 選九個不同 `messageKey` 的精確圖示資產。participant 完成房間 admission、進入等待房時，runtime 複製並簽署不可變 `RaceMessageLoadout`；該 `RoomSession` 存續期間只使用此快照，玩家必須離房回設定頁才能修改。

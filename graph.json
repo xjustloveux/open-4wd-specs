@@ -4193,6 +4193,14 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261225-16-首次載入大小上限與延後載入.md",
+      "type": "decision",
+      "domain": [
+        "治理營運"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -11887,6 +11895,14 @@
       "to": "程式架構/pinning-service.md"
     },
     {
+      "from": "decisions/D-20261225-16-首次載入大小上限與延後載入.md",
+      "to": "程式架構/bootstrap.md"
+    },
+    {
+      "from": "decisions/D-20261225-16-首次載入大小上限與延後載入.md",
+      "to": "程式架構/ui-frontend.md"
+    },
+    {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20260428-01-初始企劃骨架與模組化規格基線.md"
     },
@@ -13853,6 +13869,10 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261225-15-退役期間的保存請求可補送.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-16-首次載入大小上限與延後載入.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -16228,6 +16248,14 @@
     },
     {
       "from": "程式架構/bootstrap.md",
+      "to": "程式架構/pwa-offline.md"
+    },
+    {
+      "from": "程式架構/bootstrap.md",
+      "to": "程式架構/race-messages.md"
+    },
+    {
+      "from": "程式架構/bootstrap.md",
       "to": "程式架構/race-routing.md"
     },
     {
@@ -16745,6 +16773,10 @@
     {
       "from": "程式架構/key-manager.md",
       "to": "流程/配對.md"
+    },
+    {
+      "from": "程式架構/key-manager.md",
+      "to": "程式架構/bootstrap.md"
     },
     {
       "from": "程式架構/key-manager.md",
@@ -18016,6 +18048,10 @@
     },
     {
       "from": "程式架構/settings.md",
+      "to": "程式架構/bootstrap.md"
+    },
+    {
+      "from": "程式架構/settings.md",
       "to": "程式架構/i18n.md"
     },
     {
@@ -18516,6 +18552,10 @@
     },
     {
       "from": "程式架構/ui-frontend.md",
+      "to": "decisions/D-20261225-16-首次載入大小上限與延後載入.md"
+    },
+    {
+      "from": "程式架構/ui-frontend.md",
       "to": "主題系統.md"
     },
     {
@@ -18529,6 +18569,10 @@
     {
       "from": "程式架構/ui-frontend.md",
       "to": "程式架構.md"
+    },
+    {
+      "from": "程式架構/ui-frontend.md",
+      "to": "程式架構/bootstrap.md"
     },
     {
       "from": "程式架構/ui-frontend.md",

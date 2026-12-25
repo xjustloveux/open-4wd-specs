@@ -36,7 +36,8 @@ type KeyManagerError =            // PIN 家族領域錯誤；模組不產文案
   | { code: 'pin-invalid'; attemptsLeft: number | null }    // null＝不計次路徑（changePin / deleteProfile）
   | { code: 'pin-locked'; remainingMinutes: number }
   | { code: 'pin-locked-now'; lockMinutes: number }
-  | { code: 'storage-error' };                              // IndexedDB 讀寫失敗（store reject 收斂於此；不計暴力鎖次數）
+  | { code: 'storage-error' }                               // IndexedDB 讀寫失敗（store reject 收斂於此；不計暴力鎖次數）
+  | { code: 'module-load-failed' };                         // 助記詞模組載入失敗（verifyMnemonicForProfile）
 ```
 
 ## 2. KeyManager 介面
@@ -45,7 +46,7 @@ type KeyManagerError =            // PIN 家族領域錯誤；模組不產文案
 interface KeyManager {
   hasProfile(): Promise<boolean>;
   listProfiles(): Promise<ProfileMetadata[]>;
-  generateMnemonic(): Mnemonic;                                        // 預設 24 詞（256-bit）
+  generateMnemonic(): Promise<Mnemonic>;                               // 預設 24 詞（256-bit）
   createProfile(opts: { mnemonic: Mnemonic; pin: string; nickname: string }): Promise<ProfileMetadata>;
   unlockProfile(profileId: string, pin: string): Promise<Result<KeyPair, KeyManagerError>>;
   lock(): void;
@@ -104,6 +105,9 @@ function peerIdToPublicKey(peerId: PeerId): Uint8Array | null;  // 前綴、長�
 > 助記詞長度：`generateMnemonic` 預設 24 詞（最強）；`validateMnemonic` / `recoverFromMnemonic` 接受 12 或 24 詞（對齊 [資安規範.md §3.1/§12](../資安規範.md)「BIP39 12/24 詞」）。
 > 建檔頁只在當次流程顯示助記詞並完成隨機字位抄寫驗證；profile 僅保存衍生出的
 > `encryptedSeed`，不保存助記詞字串，因此 Account 沒有事後查看或找回能力。
+>
+> BIP39 實作與英文字表在第一次建立、匯入或比對時載入（[bootstrap.md §3.1](bootstrap.md#31-首頁之外才載入的模組)）。載入失敗時建立與匯入
+> 以失敗結束、不留下 profile；紙本備份比對回 `module-load-failed`，不回報相符與否。
 
 ### 3.1 紙本備份純驗證
 
