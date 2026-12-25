@@ -117,7 +117,7 @@ async function handleUpload(file, user, copyright, asFork, parentCid): Promise<U
 }
 ```
 
-拒收訊息以目前語系顯示，列出命中作品的 CID。`searchUploadSimilarity`（`src/editor/pipeline/upload-similarity.ts`）在拒收時另以其他衍生來源重做同一組比對：依序查命中作品所在的各外形層，再查與本次上傳外形相同的作品所在的各層。由同層任一件衍生的來源層都相同，所以每層只比對一件，外形原始作品通過衍生資格時取它，不通過時取同層其他作品（CID 字典序）中第一件通過的。第一件結果不是拒收，而且候選都已有驗證結論的作品，在訊息中列為可衍生的來源；都不符合時，訊息只列出命中作品。
+拒收訊息以目前語系顯示，列出命中作品的 CID。`searchUploadSimilarity`（`src/editor/pipeline/upload-similarity.ts`）在拒收時另以其他衍生來源重做同一組比對：依序查命中作品所在的各外形層、與本次上傳外形相同的作品所在的各層，以及與命中作品外形相同的作品所在的各層。由同層任一件衍生的來源層都相同，所以每層只比對一件，外形原始作品通過衍生資格時取它，不通過時取同層其他作品（CID 字典序）中第一件通過的。第一件結果不是拒收，而且候選都已有驗證結論的作品，在訊息中列為可衍生的來源；都不符合時，訊息只列出命中作品。
 
 **比對未完成的提示**：比對範圍內的候選有任何一件沒有得出結論（取不到、壞檔、超過每次驗證件數，或沒有提供候選驗證），而且結果是 `pass` 時，`searchUploadSimilarity` 的結果帶 `incomplete`，`submitToChain` 在寫入區塊與事件之前回 `errors.submit.similarity-incomplete`。編輯器以目前語系顯示「部分作品尚未比對完成」與三個選項：重試以同樣的內容再比對一次；確認以 `confirmIncompleteSearch` 送出；取消回到發布對話框。結果有命中時依命中結果處理，不出現這個提示。比對、排隊取件與送出進行期間，對話框顯示進行中的提示。
 

@@ -82,7 +82,7 @@ interface PrivacySettings {
 
 Community registry 只提供公開技術發現；manual entry 永遠優先，接受的 invite route 只限當次
 session 且不寫入設定。`disabled`／`offline` 會先阻擋該服務的所有遠端來源。Pinning
-`writeEnabled` 逐 provider 明確授權且預設 `false`，不得從 listing 推導。`about`（關於）顯示
+`writeEnabled` 逐 provider 明確授權且預設 `false`，不得從 listing 推導；`providerId` 與網址都相同的手動設定合併為一個候選，任一筆啟用寫入即可寫入。`about`（關於）顯示
 版本 6 欄位（[版本規範.md](../版本規範.md) / [versioning.md](versioning.md)）+ license + 治理事件，純讀取。
 手動 `turn:`／`turns:` entry 可用 `turnCredentialRef` 引用 TURN secret；實際 username／credential
 只存在 active profile 的 `network-authority` sealed domain，匯出一般設定、community registry、log

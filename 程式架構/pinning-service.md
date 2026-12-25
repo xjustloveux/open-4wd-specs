@@ -101,12 +101,13 @@ GET／POST 回應逐 request 回顯同一 origin，preflight 只允許 GET／POS
 client 只有在 507 body 同時符合 exact shape、`error:'QUOTA_EXCEEDED'` 與上述封閉 reason
 時才保留 `PinningHttpError.reason`；未知、畸形或超過 64 KiB 的 error body 一律只留下
 `code:'quota-exceeded'`，不暴露上游 body。403 只在 body 恰為 `{ error:'DMCA_TAKEN_DOWN' }` 時對應
-`code:'dmca-taken-down'`，恰為 `{ error:'BLACKLISTED' }` 時對應 `code:'blacklisted'`，其餘 403 為 `code:'forbidden'`
-（[interfaces.md §7](interfaces.md)）。其他 HTTP status 不讀取錯誤 body。
+`code:'dmca-taken-down'`，恰為 `{ error:'BLACKLISTED' }` 時對應 `code:'blacklisted'`，其餘 403 為 `code:'forbidden'`。
+422 的 body 恰為 `{ error:'INVALID_WORK' }` 時對應 `code:'invalid-work'`，其餘 422 為 `code:'http-error'`。
+503 的 body 恰為 `{ error:'WORK_RETIRED' }` 時對應 `code:'work-retired'`，其餘 503 為 `code:'http-error'`。各代碼見 [interfaces.md §7](interfaces.md)。
 
 ### 2.1 客戶端的保存請求佇列
 
-主站的 `src/pinning/ugc-preservation.ts` 在作品上傳成功、本客戶端成功寫入 `reason: 'unretire'` 的
+主站的 `src/pinning/ugc-preservation.ts` 在作品上傳成功、上傳事件已寫入而無法確認帳本結果、本客戶端成功寫入 `reason: 'unretire'` 的
 `UgcMaintenanceEvent`、或作者手動要求保存未退役的作品後，對玩家選定且啟用寫入的每個節點送出 `/pin`：
 
 - **佇列**：請求以作品 CID 為鍵存放在目前身分的 `ugc-preservation` sealed domain（[key-manager.md §5.1](key-manager.md)），
@@ -117,12 +118,12 @@ client 只有在 507 body 同時符合 exact shape、`error:'QUOTA_EXCEEDED'` �
   相同、且每個節點都沒有結果時，沿用進行中的請求。
 - **作品狀態變更**：帳本收到事件或全量重建後，重新判定佇列中的作品。紀錄帶有退役與否及退役順序標記；與目前狀態不同時，各節點
   的進度重新開始——已保存的作品退役後回到待送出，取消退役後立即送出。
-- **送出前檢查**：黑名單內或已退役的作品不送出，至多 6 小時後或作品狀態變更時再檢查一次；節點須通過寫入閘門
+- **送出前檢查**：帳本沒有紀錄、黑名單內或已退役的作品不送出，至多 6 小時後或作品狀態變更時再檢查一次；節點須通過寫入閘門
   （[interfaces.md §7](interfaces.md)）。`sizeHintBytes` 由作品 CID 讀出整件作品後計算（[資料系統.md](../資料系統.md) 〔LEDGER-R-128〕），取作品根區塊與內容所有區塊的位元組數總和，不計重複區塊。
   `/pin` 的逾時為 150 秒，長於節點取得內容的 120 秒時限。
 - **結果**：成功記為 `saved`。`blacklisted`、`dmca-taken-down` 與 `invalid-work`（作品不合格，或與節點的帳本紀錄不同）記為 `refused` 並結束該節點的請求，
   保存狀態顯示拒絕與原因，重新要求保存時再送；DMCA 下架結束後由作者手動要求。其餘失敗維持 `pending`，
-  第 n 次失敗後等 1 分鐘 × 2^(n−1)、至多 6 小時再補送；包括節點不可寫入、本機暫時取不到完整內容，以及 507 的各個 `reason`。
+  第 n 次失敗後等 1 分鐘 × 2^(n−1)、至多 6 小時再補送；包括節點不可寫入、本機暫時取不到完整內容、`work-retired`（節點的帳本把作品記為退役），以及 507 的各個 `reason`。
 
 狀態只反映節點最近一次的回覆，不保證節點持續保存。
 

@@ -4201,6 +4201,16 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261226-01-檢查點保留讀者需要的近期比賽.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本",
+        "信譽仲裁",
+        "經濟"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -11903,6 +11913,14 @@
       "to": "程式架構/ui-frontend.md"
     },
     {
+      "from": "decisions/D-20261226-01-檢查點保留讀者需要的近期比賽.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261226-01-檢查點保留讀者需要的近期比賽.md",
+      "to": "資料系統.md"
+    },
+    {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20260428-01-初始企劃骨架與模組化規格基線.md"
     },
@@ -13876,6 +13894,10 @@
     },
     {
       "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261226-01-檢查點保留讀者需要的近期比賽.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
       "to": "decisions/README.md"
     },
     {
@@ -15089,6 +15111,10 @@
     {
       "from": "流程/治理事件.md",
       "to": "程式架構/ledger-admission.md"
+    },
+    {
+      "from": "流程/治理事件.md",
+      "to": "程式架構/ledger-checkpoint.md"
     },
     {
       "from": "流程/治理事件.md",

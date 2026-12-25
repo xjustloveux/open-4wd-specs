@@ -26,7 +26,7 @@ slug: null
 | [版本部署](#版本部署19-檔) | 25 | 5 | 1 | 2 | 3 | 15 | 7 | — | 10 | 6 | 5 | 8 |
 | [資安](#資安6-檔) | 11 | 2 | 5 | 1 | 4 | 9 | 4 | 6 | — | 1 | 2 | 1 |
 | [前端主題](#前端主題43-檔) | 10 | 4 | 13 | 2 | 23 | 9 | 0 | 20 | 3 | — | 0 | 15 |
-| [治理營運](#治理營運5-檔) | 9 | 2 | 1 | 1 | 2 | 0 | 0 | 7 | 1 | 0 | — | 0 |
+| [治理營運](#治理營運5-檔) | 10 | 2 | 1 | 1 | 2 | 0 | 0 | 7 | 1 | 0 | — | 0 |
 | [跨域](#跨域16-檔) | 20 | 6 | 24 | 2 | 16 | 42 | 13 | 31 | 13 | 31 | 1 | — |
 
 ## 共識帳本（11 檔）
@@ -45,7 +45,7 @@ slug: null
 | [程式架構/程式流程/ledger.md](程式架構/程式流程/ledger.md) | impl-flow | 程式級流程圖：Checkpoint／Partition／Sync |
 | [資料系統.md](資料系統.md) | canon | ledger／IPFS／canonical 序列化／治理事件 |
 
-決策檔 95 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 96 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ### 共識帳本依賴圖（1/2）
 
@@ -140,7 +140,7 @@ flowchart TB
 | [算式表.md](算式表.md) | registry | 物理／武器／經濟／信譽各核心算式 |
 | [經濟系統.md](經濟系統.md) | canon | 四層分潤、虛擬貨幣、通膨控制 |
 
-決策檔 21 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 22 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ```mermaid
 flowchart TB
@@ -599,7 +599,7 @@ flowchart TB
 | [程式架構/moderation.md](程式架構/moderation.md) | impl | 檢舉／純仲裁（隨機抽選＋加權）／黑名單×經濟 |
 | [程式架構/reputation.md](程式架構/reputation.md) | impl | 玩家信譽純 derive（來源事件→delta／新手保護／API） |
 
-決策檔 26 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 27 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ```mermaid
 flowchart TB

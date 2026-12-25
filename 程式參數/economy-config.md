@@ -104,7 +104,7 @@ interface EconomyConfig {
 | `upload_costs.metadata_update_minor` | 0 | presentation metadata update current 免費 |
 | `expansion_costs.vehicle_slot_minor` | 1000 | 車位擴充 burn |
 | `sponsorship.min_amount_minor` | 1 | 贊助 burn 下限 |
-| `hot_match_quarters` | 2 | recentMatches 保留窗 |
+| `hot_match_quarters` | 2 | recentMatches 依 quarter 保留的季數；完整保留範圍見 [ledger-checkpoint.md 第 2 節](../程式架構/ledger-checkpoint.md) |
 | `ugc_lifecycle.candidate_no_use_ms` | 7_776_000_000 | 90 天；初估 |
 | `ugc_lifecycle.candidate_low_rating_threshold_x100` | 300 | 初估 |
 | `ugc_lifecycle.candidate_low_rating_no_use_ms` | 5_184_000_000 | 60 天；初估 |

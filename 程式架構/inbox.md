@@ -179,6 +179,9 @@ Unlock、provider 設定或 watch target 改變會立即觸發更新；使用者
 manual retry 可略過該 provider 的時間 backoff，但仍要求 online 與 visible。App 關閉、背景、
 offline 或未解鎖時不輪詢。
 
+個別 retry 的對象是已探索到的 provider 時只更新它的項目；整個來源的失敗與沒有探索到 provider 的失敗重新探索全部來源。
+錯誤代碼是 `module-load-failed` 時，dmca 分頁以說明與「重新載入頁面」取代重試。沒有案件而有失敗時只顯示失敗，不顯示收件匣是空的。
+
 ## 7. DMCA 顯示與 action 矩陣
 
 | `legalStatus` | Bucket | UI action |
