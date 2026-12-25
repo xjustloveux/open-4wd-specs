@@ -256,19 +256,11 @@ function computeMatchSettlement(
           continue;
         const amount = computeRoyaltyForUgc(ratingOf(cid), factorX100, config); // 算式表 §14/§15
         if (amount > 0n) {
-          // 節點血緣的祖先 CID 也先解析成各自的血緣節點
-          const nodeLineage = (derived.ugc.forkLineage.get(nodeCid) ?? []).map(
-            (ancestor) => resolveLineageNode(ancestor, derived.assetVersion),
-          );
-          const lineage =
-            nodeLineage.length === 0
-              ? derived.ugc.forkLineage
-              : new Map(derived.ugc.forkLineage).set(nodeCid, nodeLineage);
           royalties.push(
             ...computeRoyaltyShares(
               nodeCid,
               amount,
-              lineage,
+              derived.ugc.forkLineage, // 值都是血緣節點（ugc-fork.md §1）
               authors,
               config.revShare,
             ).map((share) => ({
@@ -305,37 +297,36 @@ function computeRoyaltyShares(
   authors,
   revShare,
 ): Omit<RoyaltyShare, "triggerPlayer">[] {
-  const lineage = forkLineage.get(cid) ?? []; // 至多 revShare.maxDepth − 1 = 3 筆 [parent, grandparent, great-grandparent]
-  const shares = [
-    {
-      recipient: authors.get(cid)!,
-      amount: (totalAmount * BigInt(revShare.currentTierPct)) / 100n,
-      sourceCid: cid,
-      forkLineageDepth: 0,
-    },
+  const currentAuthor = authors.get(cid);
+  if (currentAuthor === undefined) return [];
+  const { origin, ancestors, unpaid } = forkLineage.get(cid) ?? { origin: cid, ancestors: [], unpaid: [] };
+  const tiers = [
+    { depth: 0, layer: origin === cid ? undefined : origin, pct: revShare.shapeOriginTierPct }, // 第 0 層外形作者
+    { depth: 1, layer: ancestors[0], pct: revShare.parentTierPct },
+    { depth: 2, layer: ancestors[1], pct: revShare.grandparentTierPct },
+    { depth: 3, layer: ancestors[2], pct: revShare.greatGrandparentTierPct },
   ];
-  const tiers = [revShare.parentTierPct, revShare.grandparentTierPct, revShare.greatGrandparentTierPct];
-  tiers.forEach((pct, index) => {
-    const recipient = lineage[index] && authors.get(lineage[index]);
-    if (recipient)
-      shares.push({
-        recipient,
-        amount: (totalAmount * BigInt(pct)) / 100n,
-        sourceCid: cid,
-        forkLineageDepth: index + 1,
-      });
+  const sources = tiers.flatMap(({ depth, layer, pct }) => {
+    const recipient = layer === undefined || unpaid.includes(layer) ? undefined : authors.get(layer);
+    const amount = (totalAmount * BigInt(pct)) / 100n;
+    return recipient === undefined ? [] : [{ recipient, amount, sourceCid: cid, forkLineageDepth: depth }];
   });
-  const residual = totalAmount - shares.reduce((s, x) => s + x.amount, 0n);
-  if (residual > 0n) shares[0].amount += residual; // 缺層份額（無 parent / grandparent / great-grandparent）與整除殘留皆歸當前作者——原創作品實拿 100%（無公共池，經濟系統 §8.1）
-  return shares.filter((share) => share.amount > 0n); // bigint 整除為 0 的層不列入 fold 重算的結算結果
+  // 當前創作者得總額減去上列各份：缺層、不收款的層與整除殘留都在其中（無公共池，經濟系統 §8.1）
+  const current = {
+    recipient: currentAuthor,
+    amount: sources.reduce((left, share) => left - share.amount, totalAmount),
+    sourceCid: cid,
+    forkLineageDepth: 0,
+  };
+  return [current, ...sources].filter((share) => share.amount > 0n); // 整除為 0 的份額不列入 fold 重算的結算結果
 }
 ```
 
-> **〔ECON-R-049〕** 分潤跟血緣、與祖先可用性狀態正交（退役 / 黑名單 / unusable / yanked 的祖先仍照分；見 [版權.md §3.4](../版權.md)）。
+> **〔ECON-R-049〕** 分潤依上傳時寫下的外形層血緣。來源層的作品在衍生作品上鏈之後退役 / 黑名單 / unusable / yanked 時照分；衍生作品上傳時已判抄的層不收款（見 [版權.md §3.4](../版權.md)）。
 
 ### 整除截斷尾數抹零
 
-`computeMatchPrize` / `computeRoyaltyForUgc` 一律 bigint 整除，截斷的小數**抹零消失**（不發、不累 `monthMinted`、不另存滯留池）；三層拆分後金額為 0 的 share 也不列入 fold 重算的結算結果。每一筆整除截斷的尾數不足 1 minor。
+`computeMatchPrize` / `computeRoyaltyForUgc` 一律 bigint 整除，截斷的小數**抹零消失**（不發、不累 `monthMinted`、不另存滯留池）；依外形層拆分後金額為 0 的 share 也不列入 fold 重算的結算結果。每一筆整除截斷的尾數不足 1 minor。
 
 ## 5. 消耗入口 builder
 
@@ -391,4 +382,4 @@ async function processSponsor(
 
 治理 `ConfigUpdateEvent` 可調；**完整 `EconomyConfig` 介面 + 預設值以 [economy-config.md §17](../程式參數/economy-config.md#17-economy-configorbitdb-動態治理) 為單一 authority**（政策參數 + 經濟值群組全含；`economy_config_version` = `epoch`）。本檔鑄幣 / 結算邏輯引用的經濟值群組:
 
-- **〔ECON-R-051〕** `month_soft_cap_minor`／`month_hard_cap_minor`、`match_prize`（base_amount、rank_multipliers、min_player_count 3、combo 24/5、player_prized_matches_per_day 20）、`creator_royalty`（base_per_use、dedup；niche 乘子＝固定公式）、`revShare`（70/15/10/5、maxDepth 4）、`upload_costs`（part 50／track 500／metadata 0）、`expansion_costs`、`sponsorship`、`hot_match_quarters`、`ugc_lifecycle`、`forkDetection` 與 `governanceSigners`。完整 current shape 與預設值只以 [economy-config.md §17](../程式參數/economy-config.md#17-economy-configorbitdb-動態治理) 為 authority；**newcomer／reputation 群組不在 config**（累積型 derive 消費值＝protocol 常數）。
+- **〔ECON-R-051〕** `month_soft_cap_minor`／`month_hard_cap_minor`、`match_prize`（base_amount、rank_multipliers、min_player_count 3、combo 24/5、player_prized_matches_per_day 20）、`creator_royalty`（base_per_use、dedup；niche 乘子＝固定公式）、`revShare`（70/15/10/5、第 0 層外形作者 15、maxDepth 4）、`upload_costs`（part 50／track 500／metadata 0）、`expansion_costs`、`sponsorship`、`hot_match_quarters`、`ugc_lifecycle`、`forkDetection` 與 `governanceSigners`。完整 current shape 與預設值只以 [economy-config.md §17](../程式參數/economy-config.md#17-economy-configorbitdb-動態治理) 為 authority；**newcomer／reputation 群組不在 config**（累積型 derive 消費值＝protocol 常數）。

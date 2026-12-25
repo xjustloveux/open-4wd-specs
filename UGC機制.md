@@ -232,7 +232,7 @@ quota 限制。可選立即取回或稍後取回；名單存在但 canonical byt
 ```text
 原作 CID:A
   ├─ Fork 1（CID:B，parent=A）   創作者 X
-  │   ├─ Fork 1.1（CID:C，parent=B，血緣=[B,A]）  創作者 Y
+  │   ├─ Fork 1.1（CID:C，parent=B）  創作者 Y
   └─ Fork 2（CID:D，parent=A）   創作者 Z
 ```
 
@@ -241,7 +241,7 @@ quota 限制。可選立即取回或稍後取回；名單存在但 canonical byt
 - `childCid: CID` / `parentCid: CID`（直接父節點；**無 ancestors 欄**）
 - 衍生創作者簽章
 
-> **血緣 ＝fold derive、事件自報不可信**：royalty 血緣（`[parent, grandparent, great-grandparent]` 至多 3 筆，由近到遠；深度 1 只有 `[parent]`）由 `UgcUploadEvent.metadata.parentCid` 的 parent 邊在 fold 端推導（`forkLineage`）——不吃事件自報的血緣串。**血緣三層、分潤四層**：四層分潤 = 本人 70 / parent 15 / grandparent 10 / great-grandparent 5，本人即 record 自身，故 derived record 只需往上三代即可一筆算清全部 royalty 收受者（無需再抓父節點 record）。更深的血緣（great-grandparent 再往上的作品）非 royalty 對象，要瀏覽族譜時靠 `parent` 邊逐跳上溯重建（見 [資料系統.md §4 ForkTreeDerivedState](資料系統.md)）。
+> **血緣由 fold 推導**：血緣紀錄 `forkLineage` 記作品的第 0 層外形原始作品與往上至多 3 個外形層（由近到遠），由 `UgcUploadEvent.metadata` 的 `parentCid` 與自報外形指紋、以及 parent 的血緣紀錄推導；事件沒有血緣串欄位。外形層的定義與四層分潤的角色見 [版權.md §3](版權.md)，一筆紀錄即可算清全部 royalty 收受者。完整族譜靠 `parent` 邊逐跳上溯重建（見 [資料系統.md §4 ForkTreeDerivedState](資料系統.md)）；詳情頁的衍生來源是 `metadata.parentCid` 的直接 parent。
 
 ### 5.3 Fork 約束
 

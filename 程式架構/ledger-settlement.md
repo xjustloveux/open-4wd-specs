@@ -97,7 +97,7 @@ interface RoyaltyShare {
   triggerPlayer: PeerId; // 實際觸發本筆分潤的完賽者；fold 依此更新（sourceCid 所屬血緣節點, player）去重錨
   amount: bigint;
   sourceCid: CID;
-  forkLineageDepth: 0 | 1 | 2 | 3;
+  forkLineageDepth: 0 | 1 | 2 | 3; // 外形層；第 0 層至多兩筆：當前創作者在前，外形作者在後
 }
 interface MatchParticipantLoadout {
   peerId: PeerId;

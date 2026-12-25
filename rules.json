@@ -410,7 +410,7 @@
       "anchor": {
         "file": "經濟系統.md",
         "line": 175,
-        "excerpt": "每筆 royalty 拆 4 層（依 fork 衍生樹）："
+        "excerpt": "每筆 royalty 依外形層（[版權.md §3.1](版權.md)）拆 4 層："
       },
       "refs": []
     },
@@ -455,7 +455,7 @@
       "anchor": {
         "file": "經濟系統.md",
         "line": 190,
-        "excerpt": "缺層份額（無 parent / grandparent / great-grandparent）與整除殘留一律**歸當前創作者**——原創（無血緣）作品實拿 1"
+        "excerpt": "缺層份額、上傳時標示為不收款的層的份額與整除殘留一律**歸當前創作者**——原創（無血緣）作品實拿 100%（無公共池機制；[程式架構/economy.md §"
       },
       "refs": []
     },
@@ -474,7 +474,7 @@
       "anchor": {
         "file": "經濟系統.md",
         "line": 196,
-        "excerpt": "- 版本後繼邊**不新增分潤層、不算衍生**（fork 樹深度與四層比例不受影響）。"
+        "excerpt": "- 版本後繼邊**不新增分潤層、不算衍生**（外形層與四層比例不受影響）。"
       },
       "refs": []
     },
@@ -688,7 +688,7 @@
       },
       "anchor": {
         "file": "算式表.md",
-        "line": 728,
+        "line": 729,
         "excerpt": "UGC 評分投票權重依投票者信譽分成 0.5、1.0、1.5 三級："
       },
       "refs": []
@@ -707,7 +707,7 @@
       },
       "anchor": {
         "file": "算式表.md",
-        "line": 738,
+        "line": 739,
         "excerpt": "UGC 評分依票數選用隱式 fallback、Bayesian 拉中性或明確票均值："
       },
       "refs": []
@@ -726,7 +726,7 @@
       },
       "anchor": {
         "file": "算式表.md",
-        "line": 756,
+        "line": 757,
         "excerpt": "**隱式 fallback（整數查表）**：浮點 `log10` 跨硬體不一致會炸毀 consensus derive，故隱式評分採整數查表："
       },
       "refs": []
@@ -966,7 +966,7 @@
       },
       "anchor": {
         "file": "程式架構/economy.md",
-        "line": 295,
+        "line": 287,
         "excerpt": "`MatchResultEvent` 只承載可驗證的 match facts，不承載 wire settlement。完賽者在簽章前驗證 match facts"
       },
       "refs": [
@@ -990,8 +990,8 @@
       },
       "anchor": {
         "file": "程式架構/economy.md",
-        "line": 334,
-        "excerpt": "> 分潤跟血緣、與祖先可用性狀態正交（退役 / 黑名單 / unusable / yanked 的祖先仍照分；見 [版權.md §3.4](../版權.md)）"
+        "line": 325,
+        "excerpt": "> 分潤依上傳時寫下的外形層血緣。來源層的作品在衍生作品上鏈之後退役 / 黑名單 / unusable / yanked 時照分；衍生作品上傳時已判抄的層不收款"
       },
       "refs": []
     },
@@ -1009,7 +1009,7 @@
       },
       "anchor": {
         "file": "程式架構/economy.md",
-        "line": 378,
+        "line": 369,
         "excerpt": "`addBalance` / `subBalance`（ReadonlyMap 不可變更新）、`appendRecentMatchCombo`（24h 視窗過濾"
       },
       "refs": []
@@ -1028,7 +1028,7 @@
       },
       "anchor": {
         "file": "程式架構/economy.md",
-        "line": 394,
+        "line": 385,
         "excerpt": "- `month_soft_cap_minor`／`month_hard_cap_minor`、`match_prize`（base_amount、rank_m"
       },
       "refs": []
@@ -1047,7 +1047,7 @@
       },
       "anchor": {
         "file": "算式表.md",
-        "line": 782,
+        "line": 783,
         "excerpt": "8 人 FFA 用 TrueSkill 成對近似多人更新（μ, σ 演化）。**rating 屬共識 derive**（`MatchDerivedState`、"
       },
       "refs": []
@@ -1068,7 +1068,7 @@
       },
       "anchor": {
         "file": "程式架構/economy.md",
-        "line": 380,
+        "line": 371,
         "excerpt": "月流水與創作者收益是 fold 時同步維護的衍生讀模型，不得在 provider 掃描 raw log 重建：`monthlyFlowsByMonth: Map"
       },
       "refs": [
@@ -1227,7 +1227,7 @@
       "refs": [
         {
           "file": "流程/治理事件.md",
-          "line": 163
+          "line": 167
         }
       ]
     },
@@ -1357,7 +1357,7 @@
       "anchor": {
         "file": "資料系統.md",
         "line": 157,
-        "excerpt": "- fork record 的 `parent` / `ancestors` 釘**具體 CID**；解析 royalty 收受者與 fork 樹位置時，先把該"
+        "excerpt": "- 作品紀錄的 `metadata.parentCid` 釘**具體 CID**；推導血緣與 fork 樹位置時，先把該 CID 經 `AssetVersion"
       },
       "refs": []
     },
@@ -2319,7 +2319,7 @@
         },
         {
           "file": "資料系統.md",
-          "line": 387
+          "line": 388
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
@@ -2990,7 +2990,7 @@
       "refs": [
         {
           "file": "程式架構/anti-piracy.md",
-          "line": 142
+          "line": 149
         }
       ]
     },
@@ -3757,7 +3757,7 @@
       },
       "anchor": {
         "file": "資料系統.md",
-        "line": 393,
+        "line": 394,
         "excerpt": "3. 建新 OrbitDB log（**新位址**：由新鏈的目標簽署者、網路標籤、加 1 的世代與證明的 commitment 算出，步驟見本節末「新位址的產生"
       },
       "refs": [
@@ -4405,7 +4405,7 @@
         },
         {
           "file": "資料系統.md",
-          "line": 393
+          "line": 394
         }
       ]
     },
@@ -5177,7 +5177,7 @@
         },
         {
           "file": "資料系統.md",
-          "line": 454
+          "line": 455
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
@@ -5261,11 +5261,11 @@
         },
         {
           "file": "資料系統.md",
-          "line": 449
+          "line": 450
         },
         {
           "file": "資料系統.md",
-          "line": 452
+          "line": 453
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
@@ -5377,7 +5377,7 @@
         },
         {
           "file": "資料系統.md",
-          "line": 394
+          "line": 395
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
@@ -5673,7 +5673,7 @@
         },
         {
           "file": "版權.md",
-          "line": 142
+          "line": 153
         },
         {
           "file": "程式參數/protocol.md",
@@ -5709,7 +5709,7 @@
         },
         {
           "file": "程式架構/ugc-fork.md",
-          "line": 230
+          "line": 242
         },
         {
           "file": "資料系統.md",
@@ -5777,7 +5777,7 @@
       "refs": [
         {
           "file": "算式表.md",
-          "line": 692
+          "line": 693
         },
         {
           "file": "資料系統.md",
@@ -5966,7 +5966,7 @@
         },
         {
           "file": "算式表.md",
-          "line": 706
+          "line": 707
         }
       ]
     },
@@ -6730,7 +6730,7 @@
       "anchor": {
         "file": "程式架構/moderation.md",
         "line": 454,
-        "excerpt": "| A 黑名單後 B 仍被使用 | B 的 royalty 照舊（A 作者 15%，其餘歸 B 作者，即使 A 在黑名單）                   "
+        "excerpt": "| A 黑名單後 B 被使用   | B 的 royalty 照上傳時的血緣紀錄拆分（A 作者 15%，其餘歸 B 作者）                   "
       },
       "refs": []
     },
@@ -6748,7 +6748,7 @@
       },
       "anchor": {
         "file": "程式架構/moderation.md",
-        "line": 462,
+        "line": 463,
         "excerpt": "`canUseUgc` 必須分別以 `blacklisted` 或 `retired` 原因拒絕不可用內容，且不承載 UI 文案："
       },
       "refs": []
@@ -6767,7 +6767,7 @@
       },
       "anchor": {
         "file": "程式架構/moderation.md",
-        "line": 528,
+        "line": 529,
         "excerpt": "| 復活 | 不能（事件溯源）                   | 可（付續租費 → `UgcMaintenanceEvent`）         |"
       },
       "refs": []
@@ -7057,7 +7057,7 @@
       },
       "anchor": {
         "file": "版權.md",
-        "line": 122,
+        "line": 134,
         "excerpt": "修改幅度 < 10% 拒收（避免「微改重發」洗 royalty）。"
       },
       "refs": []
@@ -7076,7 +7076,7 @@
       },
       "anchor": {
         "file": "版權.md",
-        "line": 177,
+        "line": 188,
         "excerpt": "相似度依下表分流："
       },
       "refs": []
@@ -7095,7 +7095,7 @@
       },
       "anchor": {
         "file": "版權.md",
-        "line": 299,
+        "line": 310,
         "excerpt": "既得權益的單一政策是歷史 royalty 不回收；retire、仲裁下架與 similarity-pending 都只影響後續"
       },
       "refs": []
@@ -7114,7 +7114,7 @@
       },
       "anchor": {
         "file": "程式架構/anti-piracy.md",
-        "line": 137,
+        "line": 144,
         "excerpt": "similarity-pending 必須限制同一上傳者的同時待審量與判抄安全港使用次數，並依作品狀態分層相似度處置。"
       },
       "refs": []

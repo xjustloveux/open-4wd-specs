@@ -55,7 +55,7 @@ interface MonthlyEconomyFlow {
 
 interface UgcDerivedState {
   ugcRecords: ReadonlyMap<CID, UgcRecord>;
-  forkLineage: ReadonlyMap<CID, ReadonlyArray<CID>>; // 至多 3 筆 [parent, grandparent, great-grandparent]（見 資料系統 §4 / §4.1）
+  forkLineage: ReadonlyMap<CID, ForkLineage>; // 衍生作品 → { origin, ancestors, unpaid }；原創沒有項目（ugc-fork.md §1、資料系統 §4.1）
   ugcUsageStats: ReadonlyMap<CID, UgcUsageStat>;
   ugcSponsorStats: ReadonlyMap<CID, UgcSponsorStat>; // 血緣節點 → 贊助累計（經濟系統 §9.1）
   similarityPending: ReadonlyMap<CID, readonly CID[]>; // 灰區上傳待審：作品 → 事件簽署的相似宣告清單（保留事件中的順序，非空、不重複、不含作品自身）；經濟隔離見 anti-piracy.md §5.1
@@ -122,7 +122,7 @@ interface ColdMatchPartition {
 
 **狀態塊解碼的作品紀錄**：`ugc.ugcRecords` 每筆紀錄的鍵必須等於紀錄的 `cid`，`cid` 必須等於以 `author` 與 `content` 算出的作品 CID（[資料系統.md](../資料系統.md) 〔LEDGER-R-127〕）；任一筆不符時解碼失敗，這個狀態塊不被接受，處置與上一段相同。
 
-**狀態塊解碼的血緣與經濟設定**：`ugc.forkLineage` 每件作品的值必須是至多 3 筆的字串陣列；`economyConfig` 必須符合 `EconomyConfig` 的欄位結構（`isEconomyConfigShape`）與 `revShare` 不變式（`validateEconomyConfig`：四層總和為 100、`maxDepth` 為 4）。不符時解碼失敗，這個狀態塊不被接受，處置與「狀態塊解碼的治理簽署者名單」相同。
+**狀態塊解碼的血緣與經濟設定**：`ugc.forkLineage` 每件作品的值必須恰含 `origin`、`ancestors` 與 `unpaid`：`ancestors` 至多 3 筆；第 0 層（`origin` 不是作品自身時）與 `ancestors` 合起來至少一筆、彼此不重複、不含作品自身；`unpaid` 是這些層依原順序的子集。`economyConfig` 必須符合 `EconomyConfig` 的欄位結構（`isEconomyConfigShape`）與 `revShare` 不變式（`validateEconomyConfig`：四層總和為 100、`maxDepth` 為 4、`shapeOriginTierPct` 不大於 `currentTierPct`）。不符時解碼失敗，這個狀態塊不被接受，處置與「狀態塊解碼的治理簽署者名單」相同。
 
 ### 子型別（重點）
 

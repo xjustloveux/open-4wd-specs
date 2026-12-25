@@ -4115,6 +4115,32 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權",
+        "共識帳本"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-08-外形層分潤.md",
+      "type": "decision",
+      "domain": [
+        "經濟",
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-09-相似度比對未完成的提示.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -11522,6 +11548,10 @@
     },
     {
       "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md",
+      "to": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md"
+    },
+    {
+      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md",
       "to": "版權.md"
     },
     {
@@ -11547,6 +11577,14 @@
     {
       "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
       "to": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md"
+    },
+    {
+      "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "to": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md"
+    },
+    {
+      "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "to": "decisions/D-20261225-08-外形層分潤.md"
     },
     {
       "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
@@ -11635,6 +11673,70 @@
     {
       "from": "decisions/D-20261225-06-作品不合格時結束保存請求.md",
       "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md",
+      "to": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md"
+    },
+    {
+      "from": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md",
+      "to": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md"
+    },
+    {
+      "from": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md",
+      "to": "版權.md"
+    },
+    {
+      "from": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md",
+      "to": "程式架構/anti-piracy.md"
+    },
+    {
+      "from": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md",
+      "to": "程式架構/ugc-fork.md"
+    },
+    {
+      "from": "decisions/D-20261225-08-外形層分潤.md",
+      "to": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md"
+    },
+    {
+      "from": "decisions/D-20261225-08-外形層分潤.md",
+      "to": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md"
+    },
+    {
+      "from": "decisions/D-20261225-08-外形層分潤.md",
+      "to": "版權.md"
+    },
+    {
+      "from": "decisions/D-20261225-08-外形層分潤.md",
+      "to": "程式參數/economy-config.md"
+    },
+    {
+      "from": "decisions/D-20261225-08-外形層分潤.md",
+      "to": "程式架構/economy.md"
+    },
+    {
+      "from": "decisions/D-20261225-08-外形層分潤.md",
+      "to": "算式表.md"
+    },
+    {
+      "from": "decisions/D-20261225-08-外形層分潤.md",
+      "to": "經濟系統.md"
+    },
+    {
+      "from": "decisions/D-20261225-09-相似度比對未完成的提示.md",
+      "to": "流程/UGC上傳.md"
+    },
+    {
+      "from": "decisions/D-20261225-09-相似度比對未完成的提示.md",
+      "to": "版權.md"
+    },
+    {
+      "from": "decisions/D-20261225-09-相似度比對未完成的提示.md",
+      "to": "程式架構/anti-piracy.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -13570,6 +13672,18 @@
     },
     {
       "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-08-外形層分潤.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-09-相似度比對未完成的提示.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
       "to": "decisions/README.md"
     },
     {
@@ -15199,6 +15313,10 @@
     {
       "from": "程式參數/economy-config.md",
       "to": "版本規範.md"
+    },
+    {
+      "from": "程式參數/economy-config.md",
+      "to": "版權.md"
     },
     {
       "from": "程式參數/economy-config.md",

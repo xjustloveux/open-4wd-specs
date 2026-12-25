@@ -40,10 +40,13 @@ graph TB
 ```mermaid
 flowchart TD
     Upload([Mesh 上傳]) --> Compute[計算 Fingerprint]
-    Compute --> Verify[取得候選完整 GLB 並重算]
-    Verify --> Exempt[排除衍生豁免的作品<br/>parent、ancestors 與同內容作品]
-    Exempt --> Classify[classifySimilarity]
+    Compute --> Exempt[依來源外形層排除豁免的作品]
+    Exempt --> Verify[取得候選完整 GLB 並重算]
+    Verify --> Classify[classifySimilarity]
     Classify --> Result{分類}
+    Result -->|沒有命中而有候選沒有結論| Incomplete[提示未比對完成<br/>重試或確認後送出]
+    Incomplete -->|重試| Verify
+    Incomplete -->|確認| Copyright
     Result -->|完全相同的活躍作品| RejectExact[拒收<br/>可 fork]
     Result -->|活躍對象硬擋| Reject[拒收<br/>可 fork 或檢舉命中對象]
     Result -->|灰區或已判抄對象| Pending[選擇 upload-pending]

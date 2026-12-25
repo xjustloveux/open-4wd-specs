@@ -78,14 +78,16 @@ function findSimilar(
 
 `isCondemned` 指作品視為判抄作品：作品所屬血緣節點的任一版本，或它的外形原始作品所屬節點的任一版本在仲裁黑名單。活躍作品指 `isCondemned` 為否的作品。外形指紋相同與 ≥90% 適用同一分層：命中的作品都視為判抄作品時進 `arbitrate`，內容 CID 相同的作品與已驗證的命中全部列入宣告；候選依自報 primary 與是否判抄分組驗證，同組以一件已驗證的作品代表（見「索引實體」；[§5.1](#51-similarity-pending灰區立即上鏈經濟隔離)）。
 
-**外形血緣**（`src/anti-piracy/shape-lineage.ts`）：`ShapeLineage` 由一份帳本狀態回答作品的外形原始作品、是否視為判抄作品，以及是否為某作品之下的衍生作品；提交端的分類與收件端的宣告驗證都用它。外形取血緣節點首個版本紀錄的自報 `meshFingerprint`，定義見 [版權.md §5.3](../版權.md)。走過的節點記下答案，一次上傳的走訪總量不超過作品數的常數倍。
+**外形血緣**（`src/anti-piracy/shape-lineage.ts`）：`ShapeLineage` 由一份帳本狀態回答作品的外形原始作品（讀 `forkLineage` 的 `origin`，[ugc-fork.md §1](ugc-fork.md)）、是否視為判抄作品，以及是否為某作品之下的衍生作品（沿 `metadata.parentCid` 上溯）；提交端的分類與收件端的宣告驗證都用它。外形層的定義見 [版權.md §3.1](../版權.md)。走過的節點記下答案，一次上傳的走訪總量不超過作品數的常數倍。
 
-**比對範圍**：`comparisonScopeOf(state, upload)` 逐一檢視帳本內的作品，依序套用：
+**比對範圍**：`comparisonScopeOf(state, { content, metadata })` 逐一檢視帳本內的作品，依序套用。來源層由 `sourceLayersOf` 決定：本次外形與 parent 相同時是第 0 至 3 層，不同時是第 1 至 3 層；外形原始作品已判抄的來源層不提供豁免。
 
-1. `coveredCids`（`validateDeclaredFork` 回傳的 parent、grandparent 與 great-grandparent，與 `forkLineage` 記下的血緣相同）與內容 CID 和其中任一件相同的作品列入 `exempt`；`coveredCids` 中外形原始作品已判抄的作品照常比對。
-2. 其餘作品的內容 CID 與本次上傳相同時列入 `sameContent`，視為 100，不必取回 GLB。
-3. 外形原始作品屬於第 1 項的作品列入 `exempt`；該外形原始作品已判抄時照常比對。
-4. 本次外形與 parent 相同時，parent 的外形原始作品之下的衍生作品列入 `exempt`，不限代數與外形；該外形原始作品本身照常比對，它已判抄時整項不適用。
+1. 內容 CID 與本次上傳相同的作品列入 `sameContent`，視為 100，不必取回 GLB；來源作品與祖先也適用。
+2. 外形原始作品屬於來源層的作品列入 `exempt`。
+3. 內容 CID 與第 2 項任一件相同的作品列入 `exempt`；以這些同檔作品為外形原始作品的作品也列入，該外形原始作品已判抄時照常比對。
+4. 本次外形與 parent 相同時，第 0 層外形原始作品之下的衍生作品列入 `exempt`，不限代數與外形；該外形原始作品已判抄時整項不適用。
+
+外形原始作品已判抄的來源層，層內的作品只由第 4 項列入 `exempt`。
 
 原創（`parentCid` 為 null）的 `exempt` 為空。`exempt` 的作品不參與分類，也不列入宣告。
 
@@ -98,8 +100,11 @@ function findSimilar(
 ```typescript
 async function handleUpload(file, user, copyright, asFork, parentCid): Promise<UploadResult> {
   const fp = await physics.computeMeshFingerprint(...);
-  const scope = comparisonScopeOf(state, { fingerprint: fp.value, fingerprintVersion: FINGERPRINT_VERSION, content, parentCid, coveredCids });   // §3 比對範圍
+  const scope = comparisonScopeOf(state, { content, metadata });   // §3 比對範圍；metadata 含 parentCid 與本次外形指紋
+  const settled = await verifyCandidates(fp.value, scope);         // 候選是否全部得出結論
   const r = findSimilar(fp.value, FINGERPRINT_VERSION, index, scope);
+  if (r.type === 'pass' && !settled)                               // 沒有命中而有候選沒有結論
+    return warn({ message: '部分作品尚未比對完成', options: ['retry', 'confirm', 'cancel'] });
   switch (r.type) {
     case 'exact-match': return error('與既存作品外形指紋相同，請走 fork');   // 完全相同的作品中至少一件為活躍作品
     case 'reject':      // ≥90%：任一 match 為活躍作品 → 拒收（無獨立申訴案型）
@@ -112,7 +117,9 @@ async function handleUpload(file, user, copyright, asFork, parentCid): Promise<U
 }
 ```
 
-拒收訊息以目前語系顯示，列出命中作品的 CID。`searchUploadSimilarity`（`src/editor/pipeline/upload-similarity.ts`）在拒收時另以三個對象重做衍生資格檢查與同一組比對，依序為 parent 的外形原始作品、命中作品的外形原始作品、命中作品本身；第一件通過資格、結果不是拒收，而且候選都已有驗證結論的作品，在訊息中列為可衍生的來源。三個對象都不符合時，訊息只列出命中作品。
+拒收訊息以目前語系顯示，列出命中作品的 CID。`searchUploadSimilarity`（`src/editor/pipeline/upload-similarity.ts`）在拒收時另以其他衍生來源重做同一組比對：依序查命中作品所在的各外形層，再查與本次上傳外形相同的作品所在的各層。由同層任一件衍生的來源層都相同，所以每層只比對一件，外形原始作品通過衍生資格時取它，不通過時取同層其他作品（CID 字典序）中第一件通過的。第一件結果不是拒收，而且候選都已有驗證結論的作品，在訊息中列為可衍生的來源；都不符合時，訊息只列出命中作品。
+
+**比對未完成的提示**：比對範圍內的候選有任何一件沒有得出結論（取不到、壞檔、超過每次驗證件數，或沒有提供候選驗證），而且結果是 `pass` 時，`searchUploadSimilarity` 的結果帶 `incomplete`，`submitToChain` 在寫入區塊與事件之前回 `errors.submit.similarity-incomplete`。編輯器以目前語系顯示「部分作品尚未比對完成」與三個選項：重試以同樣的內容再比對一次；確認以 `confirmIncompleteSearch` 送出；取消回到發布對話框。結果有命中時依命中結果處理，不出現這個提示。比對、排隊取件與送出進行期間，對話框顯示進行中的提示。
 
 > mesh 指紋（防複製）與 ugc-fork 的**物理指紋**（fork 判定）是兩套獨立機制：前者比幾何外觀、後者比物理行為（質量 / 重心 / 慣量）。
 
