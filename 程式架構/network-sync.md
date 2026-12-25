@@ -183,7 +183,7 @@ class StateBuffer {
 
 每 `SNAPSHOT_INTERVAL_FRAMES`（120 frame、2 秒）各 peer 廣播 SHA-256 state hash，計票取多數；連續 `DESYNC_STRIKE_LIMIT`（3）次不一致才升級為 persistent-desync（防假陽性；常數見 [network.md §8](../程式參數/network.md#8-networksync網路同步)）。
 
-**只對已確定狀態計票**（issue 001092）：checksum 幀 f 步進完成時只記「暫定 hash」，不廣播；回滾重播經過 f 時一律以重播後狀態覆寫暫定 hash。每幀步進後檢查：f 已確定＝下一次 drain 已不可能再收進任何 ≤ f 的輸入——受理窗外（`< current − ROLLBACK_FRAME_BUFFER_DEFAULT`）的幀必然丟棄，窗內每一幀則須已收齊全部 roster 的真值（不含預測；frame < D 的隱含空輸入幀視同已收齊）。確定後才把暫定 hash 轉為本地票、廣播並供 `resolveChecksum` 使用；所有 peer 套同一規則，因此誠實 peer 的票必定基於同一組輸入。回滾目標落在 StateBuffer 窗外時暫定 hash 作廢；catch-up 載入快照後舊時間線的暫定 hash 全數清除、不得廣播。確定最晚發生在 f + R + 1（R＝`ROLLBACK_FRAME_BUFFER_DEFAULT`），小於等待容差 `PEER_DESYNC_TOLERANCE_FRAMES`（30），所以裁定時點（f + 30）不變。確定判定只依受理窗 R 與已收真值，不依賴固定延遲。
+**只對已確定狀態計票**：checksum 幀 f 步進完成時只記「暫定 hash」，不廣播；回滾重播經過 f 時一律以重播後狀態覆寫暫定 hash。每幀步進後檢查：f 已確定＝下一次 drain 已不可能再收進任何 ≤ f 的輸入——受理窗外（`< current − ROLLBACK_FRAME_BUFFER_DEFAULT`）的幀必然丟棄，窗內每一幀則須已收齊全部 roster 的真值（不含預測；frame < D 的隱含空輸入幀視同已收齊）。確定後才把暫定 hash 轉為本地票、廣播並供 `resolveChecksum` 使用；所有 peer 套同一規則，因此誠實 peer 的票必定基於同一組輸入。回滾目標落在 StateBuffer 窗外時暫定 hash 作廢；catch-up 載入快照後舊時間線的暫定 hash 全數清除、不得廣播。確定最晚發生在 f + R + 1（R＝`ROLLBACK_FRAME_BUFFER_DEFAULT`），小於等待容差 `PEER_DESYNC_TOLERANCE_FRAMES`（30），所以裁定時點（f + 30）不變。確定判定只依受理窗 R 與已收真值，不依賴固定延遲。
 
 **越窗期間不投票**（三人以上，[D-20261030-05](../decisions/D-20261030-05-越窗卡頓改走catch-up.md)）：本機自判越窗（[§7.5](#75-幀時鐘偏移與落後端快進)）時，本機狀態已知與全場不同。自判定起到 catch-up 對齊並結束分 tick 追趕為止，本機不記暫定 hash、不廣播 checksum 票；判定時尚未確定的暫定 hash 一併丟棄，不轉為正式票。他人的票照常收下，本機沒有正式票的輪次不做本機裁定，連續失配計數不變。這次 catch-up 成功（對齊並結束追趕）時清除本機的連續失配計數（`consecutiveDesyncs` 歸零）：越窗期間的 strike 來自已知的輸入遺失，不是持續分歧的證據。重連或 lead > 2×`STATE_BUFFER_MAX_FRAMES` 觸發的 catch-up 不歸零（[§7.1](#71-state-catch-up重連後對齊) 第 5 步）。catch-up 失敗或放棄、且嚴格多數 lead 已回到 ≤ D＋R 時恢復投票，strike 規則照舊。
 
@@ -255,7 +255,7 @@ type ChecksumResult =
 
 ### 4.1 已確定步進串流
 
-引擎另以 `onSettled` 依幀序發出**已確定步進記錄**，消費端（race-session）的回合共識錨、觀戰 checkpoint、觀戰 fallback 公開狀態與回合終局只吃這條串流，不讀 live 步的預測輸出（issue 001094、001095、001101）：
+引擎另以 `onSettled` 依幀序發出**已確定步進記錄**，消費端（race-session）的回合共識錨、觀戰 checkpoint、觀戰 fallback 公開狀態與回合終局只吃這條串流，不讀 live 步的預測輸出：
 
 - **幀號約定**：記錄 N＝已步進 N 次後的狀態（即 frame N 步進前），附該步的物理輸出與擷取的附帶資料（各車進度、致毀統計）；記錄 N 在 frame N−1 已確定後才發出。checksum 幀 f 的 hash 則是步進 f 之後的狀態，兩者差一。
 - 每幀恰發一次；回滾重播覆寫尚未發出的記錄。對齊 checkpoint 幀（`SNAPSHOT_INTERVAL_FRAMES` 的倍數）的記錄附 `{ hash, snapshot }`：hash 為該狀態的 state hash，snapshot 與該幀的對齊存檔共用。
@@ -512,7 +512,7 @@ UTF-8 ≤256 bytes、Ed25519 public key 恰 32 bytes 且通過身分公鑰檢查
 （burst 2）的 per-sender quota；至少一條 control link 可寫才回報送出成功。完整 domain schema、
 spectator 原簽章 relay 與 HUD 見 [race-messages.md](race-messages.md)。
 
-### 6.1 應用層分段（issue 001093）
+### 6.1 應用層分段
 
 單一 RTCDataChannel 訊息受 SCTP 協商的 `maxMessageSize` 限制（Chromium 262,144 B），catch-up
 `sync-response` 與觀戰 replay checkpoint 遠大於此。race、control 與 spectator 三條通道共用
@@ -595,7 +595,7 @@ async function tryReconnect(disconnectedPeer: PeerId): Promise<boolean> {
    - **重送**：sync-response 同步送出回 false、拋例外，或非同步回執 `delivered:false`（[§6](#6-datachannel-二進位序列化)）時，responder 保留 offer 並登記重送：第一次在下一步、之後每隔 `SYNC_RESPONSE_RESEND_SPACING_STEPS` 步，在收訊開頭重跑同一請求的應答流程（重建日誌、重新簽章），最多 `SYNC_RESPONSE_RESEND_LIMIT` 次（[network.md §8.2](../程式參數/network.md#82-networklocal-policy本機處置政策)）。requester 不在 roster、offer 已過期或被取代，或 cooldown 已成立即放棄；同一 drain 對同一 peer 只應答一次，新到的同 peer 請求取代待重送者、次數重計。重送成功才刪 offer 並進 cooldown。不新增 wire（重送的是同型 sync-response），requester 不必等逾時換人。
    - offer TTL 與 sync-response 冷卻以 responder 的模擬幀計；responder 自己正在追趕（第 6 步）時這些計時會提早到期，只會少回應、不會回錯。
 4. requester 的傳輸層先驗外層簽章，驗過即對模擬端送內部訊息 `sync-response-arrived`（非 wire；保證入佇列），引擎以該步作為到達步：逾時自此起算（第 2 步），日誌驗簽耗時不計入 RTT。接著逐筆以原發送者公鑰驗日誌：
-   - **傳輸進度心跳**：sync-response 分段傳輸期間（[§6.1](#61-應用層分段issue-001093)），index 0 開頭對上現行 correlation 的訊息每收到一段，傳輸層對模擬端送內部訊息 `sync-response-receiving`（非 wire、保證入佇列；兩次 drain 之間每個 provider 至多一則；correlation 取消或被取代後不再產生），引擎只認目前 pending、尚未到達的同一 correlation，據此順延逾時（第 2 步）。段內容未驗簽，但來源由 DataChannel 綁定；可順延的總長以 `SYNC_RESPONSE_TRANSFER_MAX_STEPS` 封頂。
+   - **傳輸進度心跳**：sync-response 分段傳輸期間（[§6.1](#61-應用層分段)），index 0 開頭對上現行 correlation 的訊息每收到一段，傳輸層對模擬端送內部訊息 `sync-response-receiving`（非 wire、保證入佇列；兩次 drain 之間每個 provider 至多一則；correlation 取消或被取代後不再產生），引擎只認目前 pending、尚未到達的同一 correlation，據此順延逾時（第 2 步）。段內容未驗簽，但來源由 DataChannel 綁定；可順延的總長以 `SYNC_RESPONSE_TRANSFER_MAX_STEPS` 封頂。
    - **傳輸時間**：到達通知附本機量得的傳輸時間 `transferMs`（§6.1 的估計值；未分段時省略＝0）。引擎換算成固定步數 round(`transferMs` × `FIXED_FRAMERATE_HZ` ÷ 1000)，再以「送出請求到到達」經過的步數封頂，記為傳輸步數；`rttFrames`＝到達步 − 送出請求步 − 傳輸步數。傳輸時間是 provider 送出快照之後、live peers 照常前進的時間，改以順延 front 計入（第 5 步），不灌進 RTT。量測只在接收端進行，wire 不變；幀號以既有的固定步時鐘對齊（[§7.5](#75-幀時鐘偏移與落後端快進)）。
    - **快取跳過**：已驗過的 `(peer, frame, digest, signature)` 記在已驗快取（live 路徑驗過的遠端 input、本機簽出的 input、先前驗過的日誌條目；同 `(peer, frame)` 只保留首筆），日誌條目 digest 與簽章逐位元組相同即跳過驗簽，差一 byte 即照常驗簽。快取以已見最大幀 − `SYNC_INPUT_LOG_MAX_SPAN_FRAMES` − 2×`STATE_BUFFER_MAX_FRAMES` 修剪，不收超過本機最近簽出幀＋`CATCH_UP_MAX_ADVANCE_FRAMES`＋2×`STATE_BUFFER_MAX_FRAMES` 的條目。快取只省驗簽成本，不影響任何判定。
    - **本機輸入比對**：本機簽出 input 時即寫入快取，日誌中的本機條目因此以逐位元組比對取代驗簽。
@@ -623,7 +623,7 @@ async function tryReconnect(disconnectedPeer: PeerId): Promise<boolean> {
    - **背景恢復**（[D-20261029-04](../decisions/D-20261029-04-catch-up追趕期限驗簽心跳與背景恢復.md)）：追趕中切到背景再回前景時，T 加上隱藏期間換算的幀數後距本機超過 `CATCH_UP_MAX_ADVANCE_FRAMES` 即走不可恢復 lag（§7.2）。隱藏不超過 `CHASE_SUSPENSION_MAX_FRAMES`（24 幀，推導見 [network.md §8.2](../程式參數/network.md#82-networklocal-policy本機處置政策)）時 T 加上隱藏幀數、繼續追趕；無進展期限記錄的最小差距同步加上隱藏幀數，差距因隱藏加大不會被誤判為停滯。更長時，隱藏期間不 drain，傳輸層每 peer 已驗佇列（`VERIFIED_QUEUE_MAX_MESSAGES_PER_PEER`）可能已丟棄較新的 live input，只延長 T 會以預測模擬被丟棄的幀而與全場分歧；因此結束追趕，改以自動 catch-up 重新對齊。自動 catch-up 冷卻中不立即發起，由 §7.2 的落後觀測在冷卻結束後發起。
    - **時基**：requester 端的 RTT、probe 與快照逾時、追趕無進展期限、自動 catch-up 冷卻（`CATCH_UP_PROBE_REPLACE_AFTER_FRAMES` 步；本機自判越窗發起者不受此限）都以本機 step 數計（只由 step 遞增，追趕幀與載入跳號不計）。快進追加步（§7.5）也走 step，同樣計入（[D-20261029-04](../decisions/D-20261029-04-catch-up追趕期限驗簽心跳與背景恢復.md)）；probe 階段不暫停快進，該階段的逾時與重送牆鐘長度可能略短，probe 會重試，功能無害。
 
-**驗簽器**（issue 001118，[D-20261029-03](../decisions/D-20261029-03-catch-up分tick追趕與落後端快進.md)）：回合訊息（input、checksum、四種 catch-up 訊息與日誌條目）在主執行緒以非同步 Ed25519 驗簽器驗證，不移入 Worker（[§5.1](#51-執行緒配置模擬-worker)）。環境支援 Ed25519 WebCrypto 時先以 `crypto.subtle.verify` 驗，WebCrypto 接受且簽章 S < L 才採用；拒絕或拋錯一律以 noble（`@noble/curves`，RFC 8032 嚴格模式，[D-20261030-02](../decisions/D-20261030-02-Ed25519改RFC8032嚴格驗簽.md)）複核，以 noble 結果為最終判定。WebCrypto 為 cofactorless 方程式，且不一定拒小階或非正規編碼的公鑰（Node 實測會接受），所以只有通過身分公鑰檢查的公鑰才交 WebCrypto，其餘直接由 noble 判定；回合公鑰在 `key` 宣告入口已拒收這類公鑰。在此前提下接受集合與 noble 相同，各瀏覽器判定一致：以 001118 的語意對照語料（2518 筆）在嚴格模式重跑，最終判定逐筆與 noble 相同，noble 只接受 1000 筆合法簽章；Node 的原生 WebCrypto 另接受 14 筆小階或非正規編碼公鑰的簽章，這些公鑰都被身分公鑰檢查擋下、不會走 WebCrypto。支援偵測以固定向量進行：RFC 8032 合法向量必須接受，竄改簽章、竄改訊息與 S＋L 三個負向向量必須拒絕；任一不符、拋錯或逾時即整個環境改用 noble。單筆 WebCrypto 超過 `SIGNATURE_VERIFY_TIMEOUT_MS` 未完成時，該筆改由 noble 判定，該回合的驗簽器之後一律改用 noble。CryptoKey 依公鑰快取（import 失敗不快取）。Chromium 的 WebCrypto Ed25519 在呼叫執行緒同步執行，所以日誌仍須分片（第 4 步）。非同步驗簽下每則收件依到達順序取得交付位置，只交出最前面一則未完成者之前的已完成前綴，驗簽失敗者不占位；sync-response 例外見第 4 步。簽章格式與 digest 不變。
+**驗簽器**（[D-20261029-03](../decisions/D-20261029-03-catch-up分tick追趕與落後端快進.md)）：回合訊息（input、checksum、四種 catch-up 訊息與日誌條目）在主執行緒以非同步 Ed25519 驗簽器驗證，不移入 Worker（[§5.1](#51-執行緒配置模擬-worker)）。環境支援 Ed25519 WebCrypto 時先以 `crypto.subtle.verify` 驗，WebCrypto 接受且簽章 S < L 才採用；拒絕或拋錯一律以 noble（`@noble/curves`，RFC 8032 嚴格模式，[D-20261030-02](../decisions/D-20261030-02-Ed25519改RFC8032嚴格驗簽.md)）複核，以 noble 結果為最終判定。WebCrypto 為 cofactorless 方程式，且不一定拒小階或非正規編碼的公鑰（Node 實測會接受），所以只有通過身分公鑰檢查的公鑰才交 WebCrypto，其餘直接由 noble 判定；回合公鑰在 `key` 宣告入口已拒收這類公鑰。在此前提下接受集合與 noble 相同，各瀏覽器判定一致：以語意對照語料（2518 筆）在嚴格模式重跑，最終判定逐筆與 noble 相同，noble 只接受 1000 筆合法簽章；Node 的原生 WebCrypto 另接受 14 筆小階或非正規編碼公鑰的簽章，這些公鑰都被身分公鑰檢查擋下、不會走 WebCrypto。支援偵測以固定向量進行：RFC 8032 合法向量必須接受，竄改簽章、竄改訊息與 S＋L 三個負向向量必須拒絕；任一不符、拋錯或逾時即整個環境改用 noble。單筆 WebCrypto 超過 `SIGNATURE_VERIFY_TIMEOUT_MS` 未完成時，該筆改由 noble 判定，該回合的驗簽器之後一律改用 noble。CryptoKey 依公鑰快取（import 失敗不快取）。Chromium 的 WebCrypto Ed25519 在呼叫執行緒同步執行，所以日誌仍須分片（第 4 步）。非同步驗簽下每則收件依到達順序取得交付位置，只交出最前面一則未完成者之前的已完成前綴，驗簽失敗者不占位；sync-response 例外見第 4 步。簽章格式與 digest 不變。
 
 八人 mesh 驗證：一人凍結斷線 300 tick 後 catch-up，對齊當下 live peers 已超過 F+D+R；catch-up 後單向延遲 1..6 幀抖動時，12 個 seed 在對齊後約 1800 幀內每輪 checksum 八票逐位元一致、無 desync。
 
@@ -634,9 +634,9 @@ async function tryReconnect(disconnectedPeer: PeerId): Promise<boolean> {
 - 傳輸時間只在接收端量測：第一段自身的傳輸時間以其後各段的平均速率外推（sync-response 以 16 KiB 分段，外推部分很短），頻寬在傳輸中劇烈變動時估計仍可能偏差；未分段（≤ 16 KiB）的回應不量測。偏差使順延後的 front 越界時只換 voter，不影響其他 peer。
 - 反覆短暫切換：catch-up 進行中（probe、快照請求或暫無參考保留）每次回到前景都取消並重新發起（§7.2），即使只隱藏一幀；反覆短暫切到背景再切回，可能讓 catch-up 一直無法完成，最後由持續落後以 lag 退出。
 - 追趕沒有絕對總上限：無進展期限只在差距連續 `PERSISTENT_LAG_DEMOTE_FRAMES` 個正常 step 沒縮小時觸發，差距每創新低即重新起算，慢但持續推進的裝置最壞可在追趕中停留約「初始差距 × `PERSISTENT_LAG_DEMOTE_FRAMES`」步，期間無法操作。追趕中不擔任 provider（第 6 步），3 人場時另兩人中任一人追趕，第三人的 catch-up probe 就湊不到 quorum（需兩張遠端票），要等追趕結束；等待超過持續落後門檻時，第三人在 probe 失敗後以 lag 退出。
-- 日誌只來自單一 provider、不經 quorum 背書：簽章防偽造；`front` 依第 5 步夾限後，日誌內容不完整只會讓恢復端與全場分歧並由 checksum strike 自我退出，不影響其他 peer；回應延遲使 RTT 估計偏大時同樣只影響恢復端（issue 001107）。
-- 前緣估計誤差只剩超前誤差：落後誤差由 §7.5 快進回收；catch-up 高估前緣時恢復端領先全場，本機不暫停步進、不修正，超過容忍即由 checksum strike 自我驅逐（issue 001104，[D-20261029-03](../decisions/D-20261029-03-catch-up分tick追趕與落後端快進.md)）。
-- catch-up 後單向延遲抖動只保證 1..6 幀（上段驗證）；抖動上限等於 D＋R（1..8）時容忍裕度為 0，偏移 ±1 幀即分歧——超前時恢復端單獨被驅逐，低估時誠實 peer 之間可能 tied。根本解需以 wire 交換 frame advantage（issue 001127）。
+- 日誌只來自單一 provider、不經 quorum 背書：簽章防偽造；`front` 依第 5 步夾限後，日誌內容不完整只會讓恢復端與全場分歧並由 checksum strike 自我退出，不影響其他 peer；回應延遲使 RTT 估計偏大時同樣只影響恢復端。
+- 前緣估計誤差只剩超前誤差：落後誤差由 §7.5 快進回收；catch-up 高估前緣時恢復端領先全場，本機不暫停步進、不修正，超過容忍即由 checksum strike 自我驅逐（[D-20261029-03](../decisions/D-20261029-03-catch-up分tick追趕與落後端快進.md)）。
+- catch-up 後單向延遲抖動只保證 1..6 幀（上段驗證）；抖動上限等於 D＋R（1..8）時容忍裕度為 0，偏移 ±1 幀即分歧——超前時恢復端單獨被驅逐，低估時誠實 peer 之間可能 tied。根本解需以 wire 交換 frame advantage。
 
 **Fail-closed**：所有 offer/target/hash/snapshot/inputLog 關聯欄位均納入 Race Sign Key digest。無共同同值 offer、cache quota/TTL 超限、無足夠遠端票（含 2 人場）或所有 voters 均失敗，一律維持原狀。所有 catch-up 類型與大型 snapshot 一律使用真 unicast。
 
@@ -648,7 +648,7 @@ async function tryReconnect(disconnectedPeer: PeerId): Promise<boolean> {
 
 ### 7.3 持續落後自我驅逐
 
-裝置或網路持續跟不上的 peer 由自己退出，不拖住全房（issue 001040，[D-20261028-03](../decisions/D-20261028-03-輸入延遲有界回滾與模擬Worker.md)）：
+裝置或網路持續跟不上的 peer 由自己退出，不拖住全房（[D-20261028-03](../decisions/D-20261028-03-輸入延遲有界回滾與模擬Worker.md)）：
 
 - **最近 lead**：每個遠端以最近觀測到的模擬進度幀（input 幀扣 D、checksum 幀原樣，同 peer 取最大）減本機目前幀。對端停送時此值隨本機前進遞減，斷線者不會被當成持續領先；與 §7.2 的最大 lead 統計分開。
 - **判定**：每個本機幀評估一次。嚴格過半遠端（`floor(遠端數/2)+1`）**且**至少兩名遠端的最近 lead > R 時累計，任一幀不成立即歸零；連續達 `PERSISTENT_LAG_DEMOTE_FRAMES`（300 幀、5 秒，[network.md §8.2](../程式參數/network.md#82-networklocal-policy本機處置政策)）即單次通知 `onPersistentDesync('lag')`。已升級不可恢復 lag 時不再評估。
@@ -660,7 +660,7 @@ async function tryReconnect(disconnectedPeer: PeerId): Promise<boolean> {
 
 ### 7.4 主動離場（流內 leave）
 
-玩家主動離場時，離場本身必須落在已簽輸入流的確定幀上，所有 peer 才會在同一幀把該車視為退出（issue 001117，[D-20261029-01](../decisions/D-20261029-01-回合終局一致性.md)）：
+玩家主動離場時，離場本身必須落在已簽輸入流的確定幀上，所有 peer 才會在同一幀把該車視為退出（[D-20261029-01](../decisions/D-20261029-01-回合終局一致性.md)）：
 
 - **適用範圍**：只有使用者主動 abort、且 match 回合已 GO 尚未終局時才走流內 leave。回合之間、GO 前、local-test、`failSession`、分割作廢、賽前取消與自我驅逐都不等 flush，直接走傳輸層離場；對端記為斷線。比賽正常結束（結算定稿後）的收攤，送出 control `leave` 後先等 control 通道的送出緩衝清空、關閉 race 與 control 通道，等 control 通道關閉完成後才關閉連線，兩段合計上限 `RACE_MESH_LEAVE_FLUSH_MAX_MS`（500 ms）；等待期間不交付收件、不發出離場。
 - **送出**：主執行緒送 `leave-round` 給模擬端，`RaceLoop.requestLeave` 讓下一步的本機輸入只含 leave，之後恆為空輸入。leave 的排程幀＝該步實際模擬幀＋D；catch-up 載入後進入分 tick 追趕時，載入當步與追趕期間的步不排程本機輸入，leave 保留到追趕結束後第一個真正排程的步，排程幀＝追趕結束時的幀＋D（[§7.1](#71-state-catch-up重連後對齊) 第 6 步），與技能輸入同樣廣播與簽章。
@@ -674,7 +674,7 @@ async function tryReconnect(disconnectedPeer: PeerId): Promise<boolean> {
 
 ### 7.5 幀時鐘偏移與落後端快進
 
-本節是幀時鐘偏移回收的**單一權威**；常數值見 [network.md §8.2](../程式參數/network.md#82-networklocal-policy本機處置政策)。peer 因卡頓（固定步達 `MAX_SUBSTEPS` 時丟棄累積時間）或 catch-up 低估前緣而落後時，若不回收，偏移會持續吃掉 (D+R)×T 的延遲容忍（issue 001104，[D-20261029-03](../decisions/D-20261029-03-catch-up分tick追趕與落後端快進.md)）。回收只改本機步進節奏，不改 wire、快照或 hash。
+本節是幀時鐘偏移回收的**單一權威**；常數值見 [network.md §8.2](../程式參數/network.md#82-networklocal-policy本機處置政策)。peer 因卡頓（固定步達 `MAX_SUBSTEPS` 時丟棄累積時間）或 catch-up 低估前緣而落後時，若不回收，偏移會持續吃掉 (D+R)×T 的延遲容忍（[D-20261029-03](../decisions/D-20261029-03-catch-up分tick追趕與落後端快進.md)）。回收只改本機步進節奏，不改 wire、快照或 hash。
 
 - **lead 口徑**：沿用 [§7.3](#73-持續落後自我驅逐) 的最近 lead（各遠端最近觀測進度：input 幀扣 D、checksum 幀原樣，同 peer 取最大），以最近一步收訊時的幀計，與持續落後判定同口徑。`quorumLead`＝各遠端 lead 的第 k 大值（k＝floor(遠端數/2)+1，至少 k 名遠端的 lead ≥ 此值）；觀測數 < k 時視為無值，少數 peer 自簽灌高的幀號不影響結果。
 - **快進上界**：三人以上為 D＋R，超過即改走下方「越窗卡頓轉 catch-up」、不快進（[D-20261030-05](../decisions/D-20261030-05-越窗卡頓改走catch-up.md)）；兩人場為 2×`STATE_BUFFER_MAX_FRAMES`，超過屬 [§7.2](#72-背景分頁造成的本機落後) 的 catch-up 範圍（兩人場實際無法 catch-up）。
@@ -690,7 +690,7 @@ async function tryReconnect(disconnectedPeer: PeerId): Promise<boolean> {
   - **解除**：暫停持續到 catch-up 對齊並結束分 tick 追趕，之後照常排程，排程幀＝追趕結束時的幀＋D。catch-up 未發起或失敗後，`quorumLead` 回到 ≤ D＋R（或無值）才恢復排程與投票；仍 > D＋R 則立即重新發起。
   - **checksum**：判定起到對齊並結束追趕不投票、丟棄暫定 hash；成功時清除本機 strike（[§4](#4-checksum-去同步偵測)）。
   - **兩人場維持現行行為**：probe 需 floor(全名單／2)＋1 張遠端票，兩人場只有一名遠端，且不接受唯一對手未經交叉背書的快照（§7.2），catch-up 無法進行；越窗時本機不改變輸入、checksum 與快進行為（快進上界仍為 2×`STATE_BUFFER_MAX_FRAMES`），仍可能因 checksum 分歧而結束。
-- **限制**：lead 以遠端自簽進度計，恆比真實進度舊約一個單程延遲 L。偵測條件不含 L，所以 `quorumLead` ≤ D＋R 但 `quorumLead`＋2L > D＋R 時偵測不到，輸入照樣越窗，由 checksum strike 處置。同理，快進停在 `CLOCK_FAST_FORWARD_STOP_LEAD_FRAMES` 會殘留真實落後約 L；2L > D＋R 時落後端之後的輸入到達他人時都已過舊。自判越窗的 catch-up 雖不受本機冷卻限制，responder 對同一 requester 在 `CATCH_UP_PROBE_REPLACE_AFTER_FRAMES` 幀內的新 probe 與 `SYNC_REQUEST_COOLDOWN_FRAMES` 內的快照請求仍不回應，連續卡頓的第二次 catch-up 可能要等這段時間後的重試才完成，期間本機無法操作。根本解需以 wire 交換 frame advantage（issue 001127）。
+- **限制**：lead 以遠端自簽進度計，恆比真實進度舊約一個單程延遲 L。偵測條件不含 L，所以 `quorumLead` ≤ D＋R 但 `quorumLead`＋2L > D＋R 時偵測不到，輸入照樣越窗，由 checksum strike 處置。同理，快進停在 `CLOCK_FAST_FORWARD_STOP_LEAD_FRAMES` 會殘留真實落後約 L；2L > D＋R 時落後端之後的輸入到達他人時都已過舊。自判越窗的 catch-up 雖不受本機冷卻限制，responder 對同一 requester 在 `CATCH_UP_PROBE_REPLACE_AFTER_FRAMES` 幀內的新 probe 與 `SYNC_REQUEST_COOLDOWN_FRAMES` 內的快照請求仍不回應，連續卡頓的第二次 catch-up 可能要等這段時間後的重試才完成，期間本機無法操作。根本解需以 wire 交換 frame advantage。
 
 ### 異常斷線後
 
@@ -722,7 +722,7 @@ async function tryReconnect(disconnectedPeer: PeerId): Promise<boolean> {
 
 **只報告的診斷指標**（各自一個基準 ID 或診斷輸出）：world step、`engine.step`、`saveState`、`loadOwnState`、`loadState`（完整驗證，catch-up 與觀戰用）、`stateHash`、snapshot bytes、bounded-step 拒絕幀比例與試算數分佈、Rapier profiler 分項。
 
-**catch-up 效能閘**（issue 001108，[D-20261029-03](../decisions/D-20261029-03-catch-up分tick追趕與落後端快進.md)；不設產品目標，基準 ID 與閘規則見 [testing.md §8](testing.md)）：
+**catch-up 效能閘**（[D-20261029-03](../decisions/D-20261029-03-catch-up分tick追趕與落後端快進.md)；不設產品目標，基準 ID 與閘規則見 [testing.md §8](testing.md)）：
 
 - `catch-up-worst`：catch-up 最壞總工作量＝完整驗證載入外來快照＋冷快取驗簽 `SYNC_INPUT_LOG_MAX_ENTRIES` 筆日誌（與產品同一 digest 與驗簽器，[§7.1](#71-state-catch-up重連後對齊)）＋重播 `SYNC_INPUT_LOG_MAX_SPAN_FRAMES` 幀。產品路徑把驗簽分片、追趕分 tick，此值是總和而非單一 tick 的頓挫。
 - `catch-up-chase-tick-max`：以真實 `RaceLoop` 分 tick 追趕 `SYNC_INPUT_LOG_MAX_SPAN_FRAMES` 幀，每個 tick 扣掉該 tick 最後一個追趕步的實測耗時後 ≤ `CATCH_UP_CHASE_TICK_BUDGET_MS`＋`engine.step` 的 P95。此式表達「每個追趕步開始前，本 tick 已耗時不超過預算」；直接以 tick 最大值比較時，落在預算邊界的那一步碰上 GC 尖峰就會誤判。
@@ -745,4 +745,4 @@ async function tryReconnect(disconnectedPeer: PeerId): Promise<boolean> {
 | Desync 假陽性         | 只對已確定狀態計票（§4）＋連續 3 次不一致才升級 |
 | 大訊息超過 SCTP 單訊息上限 | 應用層分段與每 peer 有界重組（§6.1）       |
 | 持續跟不上的 peer     | 持續落後自我驅逐 `lag-evicted`（§7.3）；裝置未達 L0 顯示效能警告（§8） |
-| 幀時鐘偏移與 catch-up 卡頓 | 落後端快進回收穩態偏移（§7.5）；catch-up 分 tick 追趕、驗簽快取與分片、`front` 夾限（§7.1）；`catch-up-worst` 回歸閘與單 tick 追趕斷言（§8）；1..8 抖動已知限制（issue 001127） |
+| 幀時鐘偏移與 catch-up 卡頓 | 落後端快進回收穩態偏移（§7.5）；catch-up 分 tick 追趕、驗簽快取與分片、`front` 夾限（§7.1）；`catch-up-worst` 回歸閘與單 tick 追趕斷言（§8）；1..8 抖動已知限制（§7.1） |

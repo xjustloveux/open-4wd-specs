@@ -388,8 +388,8 @@ halted 時行程不退出，持續提供健康端點：`/healthz` 仍回 200，`
 `config-export` 在同步閘通過後讀 `DerivedState.economyConfig`，輸出 `epoch + 1` 的範本：`signedAt`、`signers` 依
 [程式參數/economy-config.md](../程式參數/economy-config.md) 第 17.3 節留空，其餘欄位沿用目前值；`--out` 以新建方式寫檔，已存在回 5。
 
-**〔GSIGN-R-007〕** `config-update` 只在目前簽署者恰為一位、且就是本節點時寫入：簽署者不是恰好一位回退出碼 5 並說明多人收簽由
-issue 001539 實作；本節點不是那位簽署者回 5。新設定依序檢查結構（`isEconomyConfigShape`）、`signedAt` 為 0 且 `signers`
+**〔GSIGN-R-007〕** `config-update` 只在目前簽署者恰為一位、且就是本節點時寫入：簽署者不是恰好一位回退出碼 5 並說明需要多人收簽、
+本工具只支援一位簽署者；本節點不是那位簽署者回 5。新設定依序檢查結構（`isEconomyConfigShape`）、`signedAt` 為 0 且 `signers`
 為空、revShare 不變式（四層總和為 100、`maxDepth` 為 4、`shapeOriginTierPct` 不大於 `currentTierPct`）、新簽署者集合合法（N=1 或 N≥3）、epoch 連號、確有變更；前四項不符屬設定錯誤（3），後兩項屬前置
 條件（5）。另需 `--rationale`（UTF-8 不超過 4096 bytes）、沒有 halt，以及確認字串
 `config-update <prev>-><epoch> <設定檔原始 bytes 的 SHA-256 前 16 hex>`。
@@ -477,25 +477,24 @@ digest，不打 latest。映像與部署細節見 [部署資訊/open-4wd-signer.
   全網第一個簽署工具以 `--allow-genesis-start` 一次性起步（第 8 節）。
 - 工具執行中不自動重新同步：落後追不上時由操作者停掉實例後執行 `resync`；唯一簽署者發現網路上有本機沒有、只能由本金鑰簽出的
   檢查點時 halt（第 9 節），不丟棄本機資料。
-- 內容區塊沒有 GC，資料目錄隨帳本成長（issue 001548）。
-- 同步層對遺失的 heads 更新沒有保證時效的補送；工具只對自己有票的本體以 heads 重送緩解（issue 001549）。
+- 內容區塊沒有 GC，資料目錄隨帳本成長。
+- 同步層對遺失的 heads 更新沒有保證時效的補送；工具只對自己有票的本體以 heads 重送緩解。
 - 提案者寫入鎖定後、寫出提案前中斷時，下一次 `proposeCheckpoint()` 由內容塊取回同一本體重送；本體塊取不到時主迴圈維持等待並記錄
-  `locked-without-votable-candidate`（issue 001544）。
-- 切面的硬上限也滿時提案與投票事件寫不進，工具以 `cut-full` 退避（issue 001563）；保留額度在三位以上簽署者時的限制見
-  [ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-110〕（issue 001566）。
+  `locked-without-votable-candidate`。
+- 切面的硬上限也滿時提案與投票事件寫不進，工具以 `cut-full` 退避；保留額度在三位以上簽署者時的限制見
+  [ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-110〕。
 - 定稿公告待送出清單中最舊一筆的憑證在本機取不到時，帳本每輪都停在那一筆，`pendingAnnouncement` 不會自行清空，
   `lastErrorCode` 一直是 `certificate-unavailable`；這只在本機儲存遺失時出現，出口是停掉實例後執行 `resync`（第 8.1 節），清空時
   一併清除待送出清單。清單滿 24 筆後新的定稿以 `announcement-backlog-full` 被拒，工具退避、不 halt。帳本在衝突隔離中時停送，
   `lastErrorCode` 為 `conflict-quarantine`。
 - 帳本的採納背景重掃不反映在 `/status`（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-041〕）。
 - 只有一個瀏覽器加簽署工具的拓撲下，開房的房間公告因 rooms topic 沒有其他訂閱者而失敗；工具只訂閱帳本 topic，不改變這個
-  限制（issue 001550）。
+  限制。
 - 部署到 private-playtest 或 public 的 pinning 節點必須執行 vendored 帳本接受檢查點控制事件、並套用檢查點切面與時鐘規則
   （[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-045〕、〔LEDGER-R-107〕、〔LEDGER-R-108〕）的版本
   （[pinning-service.md](pinning-service.md) 第 7 節）；不符合這項條件的 pinning 節點會拒收工具寫出的事件，並保留、交換孤兒 heads。
-- 以空位址（動態 genesis）啟動時，暫時開庫會在內容區塊與 keystore 多留一個不簽任何條目的 Orbit identity；數量隨空位址啟動次數增加
-  （併 issue 001548 觀察）。
-- 簽署者多於一位時無法 `config-update`，直到多人收簽落地（issue 001539）。
+- 以空位址（動態 genesis）啟動時，暫時開庫會在內容區塊與 keystore 多留一個不簽任何條目的 Orbit identity；數量隨空位址啟動次數增加。
+- 簽署者多於一位時無法 `config-update`：這時的設定更新需要多人收簽，本工具不提供。
 
 ## 18. 跨模組對接
 

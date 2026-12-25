@@ -125,7 +125,7 @@ harness 直接改寫的原生設定不再被每幀存檔覆寫。
 
 `takeSnapshot` 是純讀取：拍不拍快照不改變之後的原生狀態。collider 或剛體啟停（零件損毀、退役、
 場地實體破壞、彈丸停用、流體 zone 啟停）以及載入新 body 時，當下就重算受影響剛體的質量快取，使快取
-恆為重算的不動點；繞過世界 API 留下的待重算快取不是合法狀態，restore 驗證拒收（issue 001046）。
+恆為重算的不動點；繞過世界 API 留下的待重算快取不是合法狀態，restore 驗證拒收。
 
 場地地面 piece 的鬼索引屬於 trimesh 形狀，隨 Rapier snapshot 一起序列化，還原後的擬法線與 live
 world 相同；拓樸鍵只計可碰撞三角，鬼三角不計入。piece group 不進 snapshot：驗證通過的還原世界
@@ -427,7 +427,7 @@ region；region 以材質字串的 UTF-16 碼元序、再以 source node index �
   runtime 不重判。單顆 piece 同樣焊接、正規化排序，canonical key 不變，piece group 照常派發（單一
   成員）。manifest 列出的節點若不是 DFS 首見的同名 solid 節點，載入失敗（fail closed）。
 - **邊界邊旗標**（牆段）：邊界邊，包含條帶兩端的真開口邊，一律夾成唯一鄰面法線，跨段縫不產生
-  假稜。代價是牆末端也被當成內部邊，車沿牆滑出牆端時留有約 1 mm 的穿入尾巴（issue 001048）。
+  假稜。代價是牆末端也被當成內部邊，車沿牆滑出牆端時留有約 1 mm 的穿入尾巴。
 - **鬼三角**（地面塊）：鬼三角只參與擬法線計算，不進 BVH、接觸或拓樸鍵，讓塊邊界取得真鄰面法線、
   可容許任意曲面。鬼一環只收共享邊三角，塊角頂點的擬法線與整片網格略有差異（曲面上的
   point-containment 微差）。鬼三角不用於牆段：用在牆上會抬車。
@@ -449,7 +449,7 @@ region；region 以材質字串的 UTF-16 碼元序、再以 source node index �
   group。kernel 對「同一動態 collider × 同一固定 body × 同一非 0 group」的多顆 collider 合併
   manifold，成為一個 solver cluster（leader＝有 manifold 的最小 handle piece），等同拆分前單顆
   trimesh 的 per-pair clustering；否則同一接觸平面在縫上成為兩個冗餘約束，能力邊界的起步會卡死。
-  group 0 行為與未分組逐位元相同；leader 換手時的 warm start 是近似（issue 001049）。
+  group 0 行為與未分組逐位元相同；leader 換手時的 warm start 是近似。
 - **聚合語意**：damage、wear ledger 與材質診斷以 canonical key 聚合，多個 piece 即一個 region。
   碰撞 started 事件以（trackId, canonical key）聚合：依原生事件順序維護每組的接觸配對數（某配對本幀
   第一個事件為 stopped＝幀初已接觸、計入起始值），只有計數 0→1 的 started 才發出，同一配對同幀先
@@ -515,11 +515,11 @@ generic 路徑不變。門檻 0.01 與正反平均是 kernel 內固定規則，�
 與 restore 皆驗證，差異原子拒絕。
 
 本規則只消除點序造成、與世界朝向相關的偏差。非圓輪（方、六角、星形等）的接地點隨滾動變化，偏航屬造型
-本身的混沌，不保證改善；起步四向偏差另由 issue 001085 處理。
+本身的混沌，不保證改善；起步四向偏差不在本規則的範圍。
 
 ### 2.10 回合終局欄位與流內離場
 
-`RaceProgress` 保存三個回合終局用的已雜湊欄位（issue 001117、001115），讓終局只由已確定、可快照的模擬狀態決定。三者都是 StepOutput.frame 語意（該步步進後的幀號），未發生時為 `null`：
+`RaceProgress` 保存三個回合終局用的已雜湊欄位，讓終局只由已確定、可快照的模擬狀態決定。三者都是 StepOutput.frame 語意（該步步進後的幀號），未發生時為 `null`：
 
 | 欄位 | 寫入規則 |
 |---|---|
@@ -613,7 +613,7 @@ fn mesh_volume_signed(triangles: &[Triangle]) -> f64 {
 | 賽道進度                 | checkpoint 與 KillZone 使用 chassis COM segment-AABB；RPn 使用 authored surface frame 的正向 segment-plane crossing；`routeProgressUm` 保存 checkpoint 約束下單調不退的 route arc-length；`finishArmed`／previous COM／量化進度／完賽幀進 current SavedState 與 hash；流內離場凍結與回合終局欄位見 §2.10 | [零件與共用介面.md §5.4](../建模參數/零件與共用介面.md#5-empty-node-命名約定) |
 | 流體 deploy zone         | 場地 authored sensor 與 fluid projectile 首次合法場地接觸啟用的預配置圓形 sensor 共用 canonical zone key；同 zone／part 多 collider 去重，grip／sticky 取最強，burn／freeze／corrosive 依 distinct zone 疊加；source peer、anchor 與 in-flight／deployed／retired 進 current SavedState | [算式表 §6.4·§8](../算式表.md)  |
 
-**磁力的已知限制**（issue 001430）：持續的磁力小於靜摩擦上限時，壓在地面上的車會緩慢爬移，但回報的速度接近 0（量測：40 公克鋼方塊車、10 N 磁源在 0.3 公尺處、重力 -9.81；第 60 到 240 幀爬移約每秒 0.005 到 0.009 公尺，同時回報約每秒 1.6e-7 到 3.0e-7 公尺；爬移隨車被吸近而加速，第 480 幀約每秒 0.04 公尺，回報約每秒 1.1e-4 公尺）；無接觸時回報速度與實際位移一致。回合失能滑行窗的低速判定看的是回報速度，所以這種爬移不算移動中。
+**磁力的已知限制**：持續的磁力小於靜摩擦上限時，壓在地面上的車會緩慢爬移，但回報的速度接近 0（量測：40 公克鋼方塊車、10 N 磁源在 0.3 公尺處、重力 -9.81；第 60 到 240 幀爬移約每秒 0.005 到 0.009 公尺，同時回報約每秒 1.6e-7 到 3.0e-7 公尺；爬移隨車被吸近而加速，第 480 幀約每秒 0.04 公尺，回報約每秒 1.1e-4 公尺）；無接觸時回報速度與實際位移一致。回合失能滑行窗的低速判定看的是回報速度，所以這種爬移不算移動中。
 
 每回合載入該回合的車 + 場地 = 全新世界,以「車輛回合初始狀態」開始（fatigue 0、temperature = 場地環境溫、broken false、battery 滿、彈藥滿）；回合獨立、不共享 runtime 狀態（換新車 + 新世界的自然結果、非 reset 流程，回合數可變 N）見 [算式表 §11](../算式表.md)。
 

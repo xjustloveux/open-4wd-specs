@@ -1222,7 +1222,7 @@
       "anchor": {
         "file": "程式架構/governance-signer.md",
         "line": 391,
-        "excerpt": "`config-update` 只在目前簽署者恰為一位、且就是本節點時寫入：簽署者不是恰好一位回退出碼 5 並說明多人收簽由"
+        "excerpt": "`config-update` 只在目前簽署者恰為一位、且就是本節點時寫入：簽署者不是恰好一位回退出碼 5 並說明需要多人收簽、"
       },
       "refs": [
         {

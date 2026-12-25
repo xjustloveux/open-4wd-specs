@@ -25,7 +25,7 @@ slug: null
 | `SNAPSHOT_INTERVAL_FRAMES`                           | 120        | 2 秒                                                                                                                                         |
 | `SNAPSHOT_CHECKSUM_BYTES`                            | 32         | SHA-256                                                                                                                                      |
 | `MAX_INPUT_EVENTS_PER_FRAME`                         | 4          | chip 技能槽上限；同 skill 每幀至多一筆                                                                                                       |
-| `SYNC_SNAPSHOT_MAX_BYTES`                            | 4_194_304 | catch-up 單包上限（4 MiB）：快照＋輸入日誌合計；offer 候選快照須 ≤ 本值減 `SYNC_INPUT_LOG_MAX_BYTES`；不可變形狀以登錄參照寫入快照後公版三場八車最大 1,170,176 B（27.9%，snowy-heavy8 960 幀）（[D-20261028-02](../decisions/D-20261028-02-靜態形狀登錄參照快照.md)），001091 的短期 8 MiB 已撤回 |
+| `SYNC_SNAPSHOT_MAX_BYTES`                            | 4_194_304 | catch-up 單包上限（4 MiB）：快照＋輸入日誌合計；offer 候選快照須 ≤ 本值減 `SYNC_INPUT_LOG_MAX_BYTES`；不可變形狀以登錄參照寫入快照後公版三場八車最大 1,170,176 B（27.9%，snowy-heavy8 960 幀）（[D-20261028-02](../decisions/D-20261028-02-靜態形狀登錄參照快照.md)） |
 | `RACE_MESSAGE_MAX_BYTES`                             | 4_194_688 | race raw packet 解碼前上限（snapshot 加 wire／PeerId／簽章裕度）                                                                             |
 | `INGRESS_INPUT_TOKEN_BUCKET_MESSAGES`                | 120        | 依 DataChannel 真 peer、跨 `drain()` 的 input burst token 容量；合法 60Hz 不得誤丟                                                           |
 | `INGRESS_INPUT_TOKEN_REFILL_PER_SECOND`              | 90         | input 持續補充率（tokens/s）；高於合法 60Hz，保留傳輸抖動裕度                                                                                |
@@ -84,7 +84,7 @@ slug: null
 | `DATA_CHANNEL_MESSAGE_SAFE_MAX_BYTES`                | 262_144    | 單訊息安全上限（Chromium 協商值）；實際上限＝min(協商值, 此值) |
 | `DATA_CHANNEL_FRAGMENT_HEADER_BYTES`                 | 21         | 分段框標頭：marker `0xff`＋messageId／index／count／totalLength／fragmentBytes 各 u32 big-endian |
 | `DATA_CHANNEL_FRAGMENT_MIN_PAYLOAD_BYTES`            | 16_384     | 多段訊息每段（末段除外）最小酬載；限制單訊息段數與標頭放大，協商上限容不下時整筆不送 |
-| `DATA_CHANNEL_REASSEMBLY_TIMEOUT_MS`                 | 5_000      | 未完成重組的逾時：control 與 spectator 自首段起；race 自最近一段起（閒置），另受推導常數 `RACE_REASSEMBLY_MAX_DURATION_MS` 總上限（[network-sync.md §6.1](../程式架構/network-sync.md#61-應用層分段issue-001093)）；＝`CATCH_UP_REQUEST_TIMEOUT_FRAMES` 換算毫秒（不變式） |
+| `DATA_CHANNEL_REASSEMBLY_TIMEOUT_MS`                 | 5_000      | 未完成重組的逾時：control 與 spectator 自首段起；race 自最近一段起（閒置），另受推導常數 `RACE_REASSEMBLY_MAX_DURATION_MS` 總上限（[network-sync.md §6.1](../程式架構/network-sync.md#61-應用層分段)）；＝`CATCH_UP_REQUEST_TIMEOUT_FRAMES` 換算毫秒（不變式） |
 | `DATA_CHANNEL_SEND_BUFFER_MAX_BYTES`                 | 16_777_216 | 多段訊息送第一段前 `bufferedAmount`＋全部段長的上限（Chromium 送出佇列 16 MiB 即關通道）；超量整筆不送 |
 | `RACE_REASSEMBLY_MAX_BYTES_PER_PEER`                 | 4_259_840  | race 通道每 peer 未完成重組位元組上限＝`VERIFIED_QUEUE_MAX_BYTES_PER_PEER`（≥ `RACE_MESSAGE_MAX_BYTES`） |
 | `CONTROL_REASSEMBLY_MAX_BYTES_PER_PEER`              | 327_680    | control 通道每 peer 未完成重組位元組上限＝`CONTROL_INGRESS_TOKEN_BUCKET_BYTES` |
@@ -125,7 +125,7 @@ slug: null
 | `PERSISTENT_LAG_DEMOTE_FRAMES` | 300 | 嚴格過半且至少兩名遠端的最近 lead > R 連續達此幀數（5 秒）即自我驅逐 `lag-evicted`（不自動以觀戰者重新加入，[network-sync.md §7.3](../程式架構/network-sync.md)）；同值也是 catch-up 追趕的無進展期限：追趕差距連續此數個正常 step 沒有縮小即同樣以 `lag-evicted` 自我退出（[network-sync.md §7.1](../程式架構/network-sync.md#71-state-catch-up重連後對齊) 第 6 步）；不變式：> `STATE_BUFFER_MAX_FRAMES` × 2 |
 | `SPECTATOR_REPLAY_RESYNC_LIMIT` | 3 | 觀戰 replay checksum 失配時允許連續重求 checkpoint 的次數；第 4 次連續失配才降級為精簡 fallback，成功對帳一次即歸零（[spectator.md §3](../程式架構/spectator.md)）；不變式：≥ 1 |
 | `CLOCK_FAST_FORWARD_MAX_EXTRA_STEPS` | 2 | 落後端快進：每個 render tick 在固定步之外最多追加的步數；嚴格多數 lead 在 (R, 上界] 時啟動，上界三人以上為 D＋R、兩人場為 2×`STATE_BUFFER_MAX_FRAMES`（規則見 [network-sync.md §7.5](../程式架構/network-sync.md#75-幀時鐘偏移與落後端快進)）；不變式：1 ≤ 值 ≤ `MAX_SUBSTEPS` |
-| `CLOCK_FAST_FORWARD_STOP_LEAD_FRAMES` | 0 | 落後端快進的停止點：嚴格多數遠端 lead ≤ 此值即停止；比「lead ≤ R」多留裕度（[network-sync.md §7.5](../程式架構/network-sync.md#75-幀時鐘偏移與落後端快進)，已知限制 issue 001127）；不變式：< `ROLLBACK_FRAME_BUFFER_DEFAULT` |
+| `CLOCK_FAST_FORWARD_STOP_LEAD_FRAMES` | 0 | 落後端快進的停止點：嚴格多數遠端 lead ≤ 此值即停止；比「lead ≤ R」多留裕度（[network-sync.md §7.5](../程式架構/network-sync.md#75-幀時鐘偏移與落後端快進)）；不變式：< `ROLLBACK_FRAME_BUFFER_DEFAULT` |
 | `CATCH_UP_CHASE_TICK_BUDGET_MS` | 10 | catch-up 分 tick 追趕：每個 render tick 推進追趕幀的牆鐘預算（毫秒，自 tick 開始計、含本 tick 固定步耗時；至少一幀；[network-sync.md §7.1](../程式架構/network-sync.md#71-state-catch-up重連後對齊) 第 6 步）；不變式：0 < 值 < 1000 / `FIXED_FRAMERATE_HZ` |
 | `SYNC_RESPONSE_RESEND_LIMIT` | 2 | catch-up responder 對未交給通道的 sync-response 自動重送同一 request 的次數上限（[network-sync.md §7.1](../程式架構/network-sync.md#71-state-catch-up重連後對齊) 第 3 步）；不變式：≥ 1 |
 | `CATCH_UP_MAX_OBSERVED_AHEAD_FRAMES` | 24 | catch-up 參考幀的觀測上限：只採計不超過本機 current＋`CATCH_UP_MAX_ADVANCE_FRAMES`＋此值（現值 current＋900＋24）的遠端觀測；以可 catch-up 的最大前跳為基準再加一個未來窗——只用 current＋此值會讓落後超過約 32 幀的恢復端失去所有觀測（[network-sync.md §7.1](../程式架構/network-sync.md#71-state-catch-up重連後對齊) 第 5 步）；不變式：D+R ≤ 值 ≤ `STATE_BUFFER_MAX_FRAMES` × 2 |
@@ -144,7 +144,7 @@ slug: null
 | `CACHE_AHEAD_LIMIT_FRAMES` | `network-sync/race-transport` | `CATCH_UP_MAX_ADVANCE_FRAMES`＋`STATE_BUFFER_MAX_FRAMES` × 2 | 924 幀 | 已驗快取只收不超過本機最近簽出幀＋此值的 input，避免荒謬幀號把整個快取修剪掉 |
 | `CACHE_RETAIN_FRAMES` | `network-sync/race-transport` | `SYNC_INPUT_LOG_MAX_SPAN_FRAMES`＋`STATE_BUFFER_MAX_FRAMES` × 2 | 936 幀 | 已驗快取的保留跨度：以已見最大幀往回此值修剪 |
 | `SYNC_RESPONSE_TRANSFER_MAX_STEPS` | `network-sync/rollback-engine` | `CATCH_UP_OFFER_TTL_FRAMES` | 900 步 | 完整快照尚未到達時，傳輸進度心跳可順延快照請求逾時的總上限（自送出請求起算）；1.1 MB 級快照約需 0.6 Mbps、單包上限的快照約需 2.3 Mbps 才能在此內傳完；單一 provider 的傳輸拖延也以此封頂（[network-sync.md §7.1](../程式架構/network-sync.md#71-state-catch-up重連後對齊) 第 2 步） |
-| `RACE_REASSEMBLY_MAX_DURATION_MS` | `network-sync/mesh` | `CATCH_UP_OFFER_TTL_FRAMES` × 1000 ÷ `FIXED_FRAMERATE_HZ` | 15000 ms | race 通道單一分段訊息自首段起的重組總上限，與 `SYNC_RESPONSE_TRANSFER_MAX_STEPS` 同長；閒置逾時仍為 `DATA_CHANNEL_REASSEMBLY_TIMEOUT_MS`（[network-sync.md §6.1](../程式架構/network-sync.md#61-應用層分段issue-001093)） |
+| `RACE_REASSEMBLY_MAX_DURATION_MS` | `network-sync/mesh` | `CATCH_UP_OFFER_TTL_FRAMES` × 1000 ÷ `FIXED_FRAMERATE_HZ` | 15000 ms | race 通道單一分段訊息自首段起的重組總上限，與 `SYNC_RESPONSE_TRANSFER_MAX_STEPS` 同長；閒置逾時仍為 `DATA_CHANNEL_REASSEMBLY_TIMEOUT_MS`（[network-sync.md §6.1](../程式架構/network-sync.md#61-應用層分段)） |
 | `SYNC_RESPONSE_FRAGMENT_PAYLOAD_BYTES` | `network-sync/race-transport` | `DATA_CHANNEL_FRAGMENT_MIN_PAYLOAD_BYTES` | 16384 B | sync-response 的分段酬載上限：超過者即使單包放得下也分段，接收端從第一段到達起量測傳輸時間，第一段自身以外推補足，段愈小外推愈短 |
 | `RESYNC_TIMEOUT_MS` | `spectator/join` | 2 × `SNAPSHOT_INTERVAL_FRAMES` ÷ `FIXED_FRAMERATE_HZ` × 1000 | 4000 ms | 觀戰重求 checkpoint 的等待逾時，也是無進度看門狗的停滯門檻（[spectator.md §3](../程式架構/spectator.md)） |
 

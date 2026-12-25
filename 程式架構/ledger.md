@@ -276,7 +276,7 @@ const LRU_HEADS_LIMIT = 64;
 
 永久 log 的零成本合法形狀 ／business no-op 洪水已由 Admission v1 收斂：每個不同 final entry 都要對完整已簽 BaseEntry 支付固定 18–22 bits 工作量，proof、canonical bytes、CID、Orbit identity 與封閉事件 schema 全過後才可 durable write。配合 raw transport 四層 admission、stream pool/timeout、staged atomic commit/poison、128 MiB/12,000 entry quota、checkpoint-only eviction、checkpoint adoption queue/negative cache，攻擊者不能靠換 PeerId、換 topic、重送同一 proof 或送畸形資料取得免費永久寫入。
 
-**〔LEDGER-R-077〕** 這是**成本與損害上限**，不是絕對阻擋大型攻擊者：有足夠 CPU／ 裝置的攻擊者仍可為大量不同 entry 逐筆付費；本機 quota 滿載會 fail-closed，也不會神奇縮小全網歷史。檢查點切面的本機上限分為業務上限與硬上限，都同時計筆數與位元組，兩項硬上限各小於條目儲存對應的 quota：超過業務上限後業務 entry 被拒，檢查點提案與投票在兩者之間仍可寫入（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-110〕），定稿公告被拒時改由採納流程處理（〔LEDGER-R-046〕）；硬上限也滿時 fail-closed 的範圍包含檢查點控制事件（issue 001563），三位以上簽署者時保留額度的涵蓋範圍另有限制（issue 001566）。因此保留 transport global budgets、儲存 quota、checkpoint、事件 intrinsic authorization 與 reducer business idempotency；不得因已有 PoW 就移除任一層。若 public 後實測顯示成本不足，只能依 [流程/升版.md §8.4](../流程/升版.md) 推出新 scheme／manifest 與治理 checkpoint 遷移，不得把本機負載、牆鐘 rate limit 或 runtime 自動難度搬入同一 AC 造成 persistence 分叉。
+**〔LEDGER-R-077〕** 這是**成本與損害上限**，不是絕對阻擋大型攻擊者：有足夠 CPU／ 裝置的攻擊者仍可為大量不同 entry 逐筆付費；本機 quota 滿載會 fail-closed，也不會神奇縮小全網歷史。檢查點切面的本機上限分為業務上限與硬上限，都同時計筆數與位元組，兩項硬上限各小於條目儲存對應的 quota：超過業務上限後業務 entry 被拒，檢查點提案與投票在兩者之間仍可寫入（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-110〕），定稿公告被拒時改由採納流程處理（〔LEDGER-R-046〕）；硬上限也滿時 fail-closed 的範圍包含檢查點控制事件，三位以上簽署者時保留額度的涵蓋範圍另有限制。因此保留 transport global budgets、儲存 quota、checkpoint、事件 intrinsic authorization 與 reducer business idempotency；不得因已有 PoW 就移除任一層。若 public 後實測顯示成本不足，只能依 [流程/升版.md §8.4](../流程/升版.md) 推出新 scheme／manifest 與治理 checkpoint 遷移，不得把本機負載、牆鐘 rate limit 或 runtime 自動難度搬入同一 AC 造成 persistence 分叉。
 
 ## 11. LedgerApi
 
