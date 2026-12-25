@@ -65,6 +65,7 @@ slug: null
 | `PART_TRIANGLE_COUNT_MAX`                               | 100_000                                      | 單零件三角形上限                                                                                                                                                                                                                                                               |
 | `PART_COLLIDER_PROXY_COUNT_MAX` | 32 | 單零件節點數上限，也是單零件碰撞塊合計上限（PhysicsManifest 的硬上限；各類零件另有 `PART_COLLIDER_PIECE_MAX`） |
 | `PART_COLLIDER_PROXY_POINT_MAX`                         | 98                                           | 每塊凸包碰撞固定方向 support point 上限                                                                                                                                                                                                                                  |
+| `PART_COLLIDER_MIN_WIDTH_RATIO` | 0.0001 | 零件碰撞塊的凸包最小寬度與最大角點距離之比的下限；低於此值的薄片與細針由清單的結構檢查拒收（[零件與共用介面.md §4.2.1](../建模參數/零件與共用介面.md#421-共用-part-collider-proxies)） |
 | `PART_COLLIDER_COVERAGE_RATIO` | 0.03 | 零件碰撞覆蓋門檻的比例：門檻＝零件 AABB 對角線 × 此值，再夾在下兩列的上下限之間；規則見 [零件與共用介面.md §4.2.1](../建模參數/零件與共用介面.md#421-共用-part-collider-proxies) |
 | `PART_COLLIDER_COVERAGE_MIN_M` | 0.001 | 零件碰撞覆蓋門檻下限（m；1 mm） |
 | `PART_COLLIDER_COVERAGE_MAX_M` | 0.005 | 零件碰撞覆蓋門檻上限（m；5 mm）；也是碰撞塊的點可以超出零件 AABB 的各軸距離上限（清單驗證，超出即拒收） |

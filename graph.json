@@ -4150,6 +4150,49 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md",
+      "type": "decision",
+      "domain": [
+        "建模物理"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-12-pin列表的時限以收到資料的間隔計.md",
+      "type": "decision",
+      "domain": [
+        "版本部署"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-13-pin經Cluster回報與區塊確認後入帳.md",
+      "type": "decision",
+      "domain": [
+        "版本部署",
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-14-DMCA恢復前檢查仲裁黑名單.md",
+      "type": "decision",
+      "domain": [
+        "信譽仲裁",
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-15-退役期間的保存請求可補送.md",
+      "type": "decision",
+      "domain": [
+        "版本部署",
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -5510,6 +5553,10 @@
     {
       "from": "conformance/README.md",
       "to": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md"
+    },
+    {
+      "from": "conformance/README.md",
+      "to": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md"
     },
     {
       "from": "conformance/README.md",
@@ -10981,6 +11028,10 @@
     },
     {
       "from": "decisions/D-20261208-06-pinning對Cluster與Kubo的請求依操作分級設定時限.md",
+      "to": "decisions/D-20261225-12-pin列表的時限以收到資料的間隔計.md"
+    },
+    {
+      "from": "decisions/D-20261208-06-pinning對Cluster與Kubo的請求依操作分級設定時限.md",
       "to": "程式架構/pinning-service.md"
     },
     {
@@ -11785,6 +11836,54 @@
     },
     {
       "from": "decisions/D-20261225-10-作品pin記錄每位請求者.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md",
+      "to": "decisions/D-20261117-02-零件碰撞改為節點層兩層格式.md"
+    },
+    {
+      "from": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md",
+      "to": "decisions/D-20261118-01-零件碰撞塊改為作者資料與覆蓋規則.md"
+    },
+    {
+      "from": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md",
+      "to": "decisions/D-20261121-02-零件碰撞覆蓋與塊數上限改為准入條件.md"
+    },
+    {
+      "from": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md",
+      "to": "建模參數/零件與共用介面.md"
+    },
+    {
+      "from": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md",
+      "to": "程式參數/protocol.md"
+    },
+    {
+      "from": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md",
+      "to": "程式架構/physics-engine.md"
+    },
+    {
+      "from": "decisions/D-20261225-12-pin列表的時限以收到資料的間隔計.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "decisions/D-20261225-13-pin經Cluster回報與區塊確認後入帳.md",
+      "to": "程式架構/dmca.md"
+    },
+    {
+      "from": "decisions/D-20261225-13-pin經Cluster回報與區塊確認後入帳.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "decisions/D-20261225-14-DMCA恢復前檢查仲裁黑名單.md",
+      "to": "程式架構/dmca.md"
+    },
+    {
+      "from": "decisions/D-20261225-15-退役期間的保存請求可補送.md",
+      "to": "程式架構/dmca.md"
+    },
+    {
+      "from": "decisions/D-20261225-15-退役期間的保存請求可補送.md",
       "to": "程式架構/pinning-service.md"
     },
     {
@@ -13737,6 +13836,26 @@
     },
     {
       "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-12-pin列表的時限以收到資料的間隔計.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-13-pin經Cluster回報與區塊確認後入帳.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-14-DMCA恢復前檢查仲裁黑名單.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-15-退役期間的保存請求可補送.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
       "to": "decisions/README.md"
     },
     {
@@ -14182,6 +14301,10 @@
     {
       "from": "建模參數/零件與共用介面.md",
       "to": "decisions/D-20261122-01-准入逾時重試改為指數退避.md"
+    },
+    {
+      "from": "建模參數/零件與共用介面.md",
+      "to": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md"
     },
     {
       "from": "建模參數/零件與共用介面.md",
@@ -17422,6 +17545,10 @@
     {
       "from": "程式架構/physics-engine.md",
       "to": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md"
+    },
+    {
+      "from": "程式架構/physics-engine.md",
+      "to": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md"
     },
     {
       "from": "程式架構/physics-engine.md",

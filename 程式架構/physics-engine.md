@@ -281,12 +281,24 @@ worker：逾時與 worker 本身失敗是本機錯誤（`PhysicsManifestAdmissio
 
 每塊碰撞另由清單驗證（`validColliderPiece`）做結構檢查，嵌入與 admission 時都執行、不合即拒收：4 到 98 個有限的點；
 第一個點與另外某三個點張成的平行六面體，行列式絕對值大於 1e-12 m³（`hasPositiveHullVolume`；全部相同或共面的點
-不行）；且每個點落在零件 AABB（`geometry.aabbMinM`／`aabbMaxM`）各軸向外推 `PART_COLLIDER_COVERAGE_MAX_M` 的範圍內。
-這是結構規則，目的是拒絕無法構成凸包或離零件很遠的形狀。覆蓋量測另有預算
+不行）；建得出下述的凸包網格，凸包的最小寬度不低於最大角點距離乘以 `PART_COLLIDER_MIN_WIDTH_RATIO`
+（`admitsColliderHull`）；且每個點落在零件 AABB（`geometry.aabbMinM`／`aabbMaxM`）各軸向外推 `PART_COLLIDER_COVERAGE_MAX_M` 的範圍內。
+這是結構規則，目的是拒絕無法構成凸包、過薄過細或離零件很遠的形狀。武器物理資料的支撐點與作者碰撞塊也經 `admitsColliderHull` 檢查；
+場地 entity 的凸包只要求建得出凸包網格，不套用寬度比例。覆蓋量測另有預算
 `PART_COLLIDER_COVERAGE_EVALUATION_MAX`：量測裡次數隨輸入變動的迴圈都以運算次數記帳，超過即中止並記為不通過
 （[零件與共用介面.md §4.2.1](../建模參數/零件與共用介面.md#421-共用-part-collider-proxies)）；量測沒有做完時，依上段只是沒有記錄。
 覆蓋量測用的凸包三角面由本專案自帶的實作（`physics-manifest/quick-hull.ts`，以整數微米精確判定並合併共面的面）產生，不使用相依套件的實作；
-編輯器的拆塊、物理形狀檢視與線框用同一份。量測裡碰撞節點依節點名的 UTF-16 碼元順序走訪，與呼叫端給的順序無關。
+引擎的凸包碰撞體、編輯器的拆塊、物理形狀檢視與線框用同一份。量測裡碰撞節點依節點名的 UTF-16 碼元順序走訪，與呼叫端給的順序無關。
+
+**凸包碰撞體的建立**（[D-20261225-11](../decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md)）：零件、武器與場地 entity 的凸包碰撞體都由
+`physics-manifest/collider-hull.ts` 的 `colliderHullMesh` 取得頂點與三角面，再以 `ColliderDesc.convexMesh` 建立。這個函式把支撐點
+量化成整數微米、以自帶實作求凸包、只留角點，並把各面從第一個角點扇形切成三角面；角點換成單精度後有兩點重合、或量化後沒有體積時沒有
+網格。清單的結構檢查與編輯器的拆塊呼叫同一個函式，准入檢查的凸包就是引擎使用的凸包。
+
+- 引擎讀凸包角點（磁力的幾何中心、流體彈落點）與做接觸查詢時，使用建立時保存的這份網格，依 collider handle 索引。
+- 還原快照時，凸包以 `coStaticShapeWireBytes` 取出的完整原生內容核對，與建構期封存的內容逐位元相同才接受。
+- 碰撞體建立失敗時拋出的錯誤帶位置與 `cause`：零件為成員 ID、零件序號與節點名（作者碰撞塊再加塊序），場地 entity 為 entity 序號與節點名，
+  場地分塊為分塊序號與來源節點序號，流體區為流體區序號，entity 的流體區為 entity 序號與節點名。
 
 **節點層與質量**（[D-20261117-02](../decisions/D-20261117-02-零件碰撞改為節點層兩層格式.md)）：質量只在節點層。
 runtime 為每個節點的每塊碰撞建一顆 collider，這些零件節點 collider 一律以 `setDensity(0)` 建立、不帶質量

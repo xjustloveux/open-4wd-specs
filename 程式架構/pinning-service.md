@@ -29,8 +29,8 @@ app 為何必須是 TypeScript：檢查點事件走**帳本自身的 OrbitDB 複
 | ---------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /provider`                    | 節點能力描述        | UGC read/write、legal notice、counter-notice、transparency 各自分欄；指定代理人登記為營運者自聲明，`safe_harbor_eligibility` 固定 `not-asserted`；可附 UGC／legal／privacy／retention 四類公開政策 HTTPS URL                                                                    |
 | `GET /stats`                       | 節點狀態            | `node_id` / `version` / `uptime` / `total_pinned_count` / `total_size_bytes`（logical root bytes）/ `accepting_pins` / `quota_used_bytes` / `quota_limit_bytes`（Cluster roots 引用的唯一 block bytes）/ `available_space_bytes` / `ipfs_cluster_peers` / `last_sync_timestamp` |
-| `GET /api/ugc/<root>/blocks/<cid>` | 受控 UGC block 讀取 | `ugc_read` 啟用、root 未 deny、root 的內容不在 DMCA 下架期間、root 仍 pin 且 traversal index 包含 cid 才回 raw block；`ugc_read` 關閉＝403 `CAPABILITY_DISABLED`，路徑的 CID 不合格＝400 `INVALID_CID_PATH`，其餘 policy deny／missing＝404 `NOT_FOUND`；`Cache-Control: private, no-store`                                                                                                     |
-| `POST /pin`                        | pin 一件作品        | body＝SignedPayload（[§3](#3-簽章驗證與授權)）、payload `{ type:'pinning-pin', cid, category, sizeHintBytes }`；403 `CAPABILITY_DISABLED`（`ugc_write` 關閉）/ `SIG_INVALID` / `NOT_AUTHORIZED` / `BLACKLISTED` / `REPEAT_INFRINGER` / `DMCA_TAKEN_DOWN`、413 `PAYLOAD_TOO_LARGE`（請求本體）/ `PIN_LIMIT_EXCEEDED`（DAG 超過 `sizeHintBytes` 或結構、位元組上限）、422 `INVALID_WORK`（CID 不是一件合格的作品，或與帳本紀錄不同）、429 `RATE_LIMITED`、504 `PIN_TIMEOUT`（逾時，或取得 DAG、Cluster pin 失敗）、507 `QUOTA_EXCEEDED`                                                       |
+| `GET /api/ugc/<root>/blocks/<cid>` | 受控 UGC block 讀取 | `ugc_read` 啟用、root 未 deny、root 的內容不在 DMCA 下架期間、root 有 pin 且 traversal index 包含 cid 才回 raw block；`ugc_read` 關閉＝403 `CAPABILITY_DISABLED`，路徑的 CID 不合格＝400 `INVALID_CID_PATH`，其餘 policy deny、Kubo 回報區塊不在本機＝404 `NOT_FOUND`，其他 Kubo 錯誤＝503 `BLOCK_UNAVAILABLE`（可重試）；`Cache-Control: private, no-store`                                                                                                     |
+| `POST /pin`                        | pin 一件作品        | body＝SignedPayload（[§3](#3-簽章驗證與授權)）、payload `{ type:'pinning-pin', cid, category, sizeHintBytes }`；403 `CAPABILITY_DISABLED`（`ugc_write` 關閉）/ `SIG_INVALID` / `NOT_AUTHORIZED` / `BLACKLISTED` / `REPEAT_INFRINGER` / `DMCA_TAKEN_DOWN`、413 `PAYLOAD_TOO_LARGE`（請求本體）/ `PIN_LIMIT_EXCEEDED`（DAG 超過 `sizeHintBytes` 或結構、位元組上限）、422 `INVALID_WORK`（CID 不是一件合格的作品，或與帳本紀錄不同）、429 `RATE_LIMITED`、503 `WORK_RETIRED`（節點帳本記作品為退役，[§8](#8-p5ugc-退役自動-unpin)；可重送）、504 `PIN_TIMEOUT`（逾時，取得 DAG 或 Cluster pin 失敗，或 pin 沒有通過確認，[§6](#6-配額與-rate-limit)；可重送）、507 `QUOTA_EXCEEDED`                                                       |
 | `POST /unpin`                      | unpin 一個 CID      | body＝SignedPayload、payload `{ type:'pinning-unpin', cid }`；請求者取消自己那一筆，白名單成員取消整件（[§2.2](#22-請求者集合)）；403 `SIG_INVALID` / `NOT_AUTHORIZED`、429 `RATE_LIMITED`、504 `PIN_TIMEOUT`                                                                                                                                                                                  |
 
 `/pin`、`/unpin` payload 的 `cid` 必須是 CIDv1 的 canonical base32 字串、至多 256 字元，不限 codec 與雜湊；canonical 字串的
@@ -54,8 +54,8 @@ pin 即回 404。
 `/pin` 對內容在 DMCA 下架期間的作品（[dmca.md §5.1](dmca.md#51-下架期間的內容) 〔UGC-R-008〕）回 403 `{ error:'DMCA_TAKEN_DOWN' }`，不分 signer 與
 category。這項檢查在驗章、授權與 signer 限流之後，接在仲裁黑名單（`BLACKLISTED`）之後：Cluster 已有這個 CID 的 pin 記錄時，以記錄的
 `content`（沒有時為 CID 自身）檢查，排在加入請求者之前；沒有記錄時，在 in-flight reservation 之後讀出作品根區塊即以它的內容 CID 檢查，命中時
-不把區塊寫入 Kubo 並釋放 reservation，取得完整 DAG 之後、Cluster pin 之前再查一次。`cluster.pin`
-完成後、配額提交之前再查一次，命中時不入帳：寫入前 Cluster 沒有記錄時取消這次 pin、同步配額帳；已有記錄時把記錄寫回寫入前的內容，
+不把區塊寫入 Kubo 並釋放 reservation，取得完整 DAG 之後、Cluster pin 之前再查一次。pin
+通過確認（[§6](#6-配額與-rate-limit)）後、配額提交之前再查一次，命中時不入帳：寫入前 Cluster 沒有記錄時取消這次 pin、同步配額帳；已有記錄時把記錄寫回寫入前的內容，
 由下架流程取消。取消或寫回成功時回 403 `DMCA_TAKEN_DOWN`，沒有成功時回 504 `PIN_TIMEOUT`。
 
 公開簽章 API 的 `category` 是封閉詞彙：`'track' | 'part'`；未知值一律以 `SIG_INVALID`
@@ -132,7 +132,7 @@ client 只有在 507 body 同時符合 exact shape、`error:'QUOTA_EXCEEDED'` �
 signer，同一位只記一次；`source: 'auto'` 表示系統自動保存持有這筆 pin，可以與 `signers` 並存。Cluster 以 CID 為鍵整筆覆寫
 metadata，每次寫入都帶完整的集合。
 
-- **加入**：Cluster 記錄帶有 `content` 與 `logicalSizeBytes`、已入帳，而且 `signers` 沒有這位 signer 時，`/pin` 以記錄的
+- **加入**：Cluster 記錄帶有 `content` 與 `logicalSizeBytes`、已入帳、所連 peer 回報已 pin，而且 `signers` 沒有這位 signer 時，`/pin` 以記錄的
   `logicalSizeBytes` 檢查這位 signer 的配額，把他加在 `signers` 最後，不重新取得內容。記錄的 `logicalSizeBytes` 大於這次簽章的
   `sizeHintBytes` 時回 413 `PIN_LIMIT_EXCEEDED`；配額不足回 507 `QUOTA_EXCEEDED`。簽章、授權、限流、nonce、黑名單與 DMCA 下架期間
   的檢查和新作品相同。
@@ -147,8 +147,12 @@ metadata，每次寫入都帶完整的集合。
 - **系統自動保存**：檢查點 reconcile 自動 pin 的 CID 已有請求者時，保留 `signers` 與 `content`，`source` 為 `auto`、`category` 為自動
   pin 的類別。冷分區沒有被目前的狀態引用時解除自動保存：有請求者時 `source` 為 `api`，pin 維持；沒有時取消 pin。
 - **依序變更**：服務對同一 CID 的加入、取消、reconcile 與 DMCA 的變更依序進行，前一個結束後才輪到下一個；寫入新的 `signers` 之前重讀 Cluster 記錄。
+  等待 pin 完成的確認包含在內（[§6](#6-配額與-rate-limit)）：確認期間送到的取消與下架在確認結束後處理，至多等 120 秒。
 - **寫入結果不明**：對已有記錄的 pin 加入、重送或取消時逾時或 Cluster 失敗，回 504 `PIN_TIMEOUT`；那次 Cluster 請求結束後，配額帳
-  依 Cluster 當下的記錄更新。案卷沒有在時限內更新完或存檔失敗時，`/unpin` 同樣回 504。
+  依 Cluster 當下的記錄更新；這時讀不到 Cluster 的，帳目維持到下一次處理這個 CID。`/pin` 與請求者的 `/unpin` 處理已入帳的 CID 時，在變更順序內讀 Cluster
+  的記錄對齊帳目，再照一般流程處理：沒有記錄即移除帳目，有不帶等待確認標記的記錄即把計費的請求者換成記錄的 `signers`，請求本身被拒絕時也一樣。
+  對齊與配額帳重建相同，不判定上限：請求者的用量因此超過個人上限時照樣入帳，用量回到上限以內之前，他新的 `/pin` 以 507 拒絕。
+  有進行中的 reservation、或記錄帶等待確認的標記時帳目不動；Cluster 有記錄而沒有入帳的 CID 不在這裡入帳，由 `/pin` 的一般流程或重建處理。案卷沒有在時限內更新完或存檔失敗時，`/unpin` 同樣回 504。
   取消可能在回 504 之後才在背景生效。請求者重送時，取消已生效回 403 `NOT_AUTHORIZED`；請求還在 `signers` 或案卷裡時再次取消，
   成功回 200。白名單成員重送時再次取消整件。
 
@@ -204,9 +208,9 @@ block put Kubo（[§7](#7-訂閱帳本檢查點自動-pin)）。公版固定
 Peering；gateway 設 `NoFetch=true`，且不由 Docker host、Kubernetes Service 或 Ingress 公開。
 另行開放 public Kubo／generic Bitswap 的 deployment 不屬本 provider descriptor 的受控供應面。
 
-app 對 Cluster 與 Kubo 的每個請求從送出到讀取回應本體都在內建時限內：Kubo `block/stat` 10 秒、`block/put` 與
-`block/get` 30 秒、`repo/stat` 60 秒；Cluster 單筆操作（`pin`、`unpin`、單一 CID 的查詢）與 `peers` 30 秒、
-`GET /pins` 120 秒。時限不經設定調整。呼叫端帶有中止訊號時與時限合併，任一個先觸發就中止請求。時限到了即中止連線；
+app 對 Cluster 與 Kubo 的每個請求都有內建時限。從送出到讀完回應本體的總時限：Kubo `block/stat` 10 秒、`block/put` 與
+`block/get` 30 秒、`repo/stat` 60 秒；Cluster 單筆操作（`pin`、`unpin`、單一 CID 的查詢）與 `peers` 30 秒。`GET /pins` 的回應
+隨 pin 數成長，時限以間隔計：從送出，或從上一次收到回應資料起，連續 120 秒沒有收到資料。時限不經設定調整。呼叫端帶有中止訊號時與時限合併，任一個先觸發就中止請求。時限到了即中止連線；
 這時仍在等回應，或在讀取需要內容的回應本體時，以點名服務、操作與時限的錯誤失敗。不需要內容的回應本體（Cluster `pin`、
 `unpin` 的 2xx 回應、單一 CID 查詢的 404 回應與 Kubo `block/stat` 的回應）讀到結尾，狀態碼已到而本體在時限內讀不完時
 依狀態碼完成；其餘非 2xx 回應的本體在時限內讀不完時，以帶狀態碼的錯誤失敗。
@@ -252,7 +256,9 @@ physical 用量則以「目前所有 Cluster roots 引用的唯一 Kubo blocks�
 - pin、請求者集合與配額都以作品 CID 為鍵，每件作品各有一筆遞迴 pin。Kubo 的 GC 保留由任一個遞迴 pin 的根可達的區塊，因此兩件作品共用內容時，
   退役、進黑名單、DMCA 下架或請求者全部 `/unpin` 而取消其中一件的 pin 之後，另一件的 pin 涵蓋整份內容。
 - 沒有任何 pin 可達的區塊在營運者執行 Kubo GC（`ipfs repo gc`）時移除；公版部署範本不啟用自動 GC。GC 在沒有進行中的
-  pin（`/pin` 請求、檢查點 reconcile 的自動 pin 與 DMCA 恢復）時執行。
+  pin（`/pin` 請求、檢查點 reconcile 的自動 pin 與 DMCA 恢復）時執行：GC 移除進行中的 pin 的區塊時，`/pin` 回 504 `PIN_TIMEOUT`、
+  重送時重新取得內容；自動 pin 記為警告、由 reconcile 重試；DMCA 下架期間與恢復中的作品沒有 pin，它的區塊被移除後恢復結果為
+  `absent`（[dmca.md §5.3](dmca.md#53-恢復法律狀態與資源狀態)）。
 - per-signer 件數與容量使用完整 DAG 的 logical referenced bytes：一件作品計一筆，位元組數含作品根區塊，DAG 內重複的區塊計一次；
   兩件作品共用內容時各計完整的量。一件作品對 `signers` 的每一位各計一筆與完整的量，某一位取消後只退回他的那一份；
   系統自動保存不計任何 signer 的配額。加入或取消請求者不改變 provider-global 用量。
@@ -274,7 +280,7 @@ physical 用量則以「目前所有 Cluster roots 引用的唯一 Kubo blocks�
   替 repo metadata、未 pin cache 與 GC 保留 headroom。範本一致起點為 64 GiB < 80 GB < 100 Gi，
   不是容量保證；`StorageMax` 也不是 filesystem hard quota。
 
-Cluster pin 列表不可讀、任一 root 在 Kubo 的 DAG 不完整或量測失敗時，服務仍啟動但配額帳標成
+Cluster pin 列表不可讀、任一不帶等待確認標記的 root 在 Kubo 的 DAG 不完整或量測失敗時，服務照常啟動，配額帳標成
 不可用：新 pin／auto pin／restore reservation 一律 fail-closed，`accepting_pins=false`；unpin 與
 DMCA takedown 保持可用。配額帳只由完整重建恢復可用，不得以空帳本繼續收件。重建由 Cluster 與
 Kubo 完整重做一次，時機有三個：服務啟動時一次；啟動時那一次重建失敗、配額帳不可用期間，服務依 2 秒起
@@ -289,17 +295,44 @@ signer 身分限制（pin 與 unpin 各一個桶，只由已授權的請求扣�
 逾額皆回 429。
 
 `sizeHintBytes` 是簽章涵蓋的**正整數、完整 DAG logical bytes 硬上限**，不是可低報的估值。
-流程固定為：仲裁黑名單與既有 pin 記錄的 DMCA 下架期間檢查 → 同一 CID 有進行中的 reservation 時不分 signer 回 507 `in-flight` → 已保存的作品加入請求者（[§2.2](#22-請求者集合)，成立時到此結束）→ 以提案的最壞情況做 in-flight reservation（signer logical 為 `sizeHintBytes`，同一 signer 重送時只計超出配額帳中該 CID 已入帳 logical 的部分；physical 為
+流程固定為：仲裁黑名單與作品退役檢查 → 查 Cluster 的 pin 記錄，配額帳已入帳時依 [§2.2](#22-請求者集合) 重讀並對齊帳目 → 既有 pin 記錄的 DMCA 下架期間檢查 → 同一 CID 有進行中的 reservation 時不分 signer 回 507 `in-flight` → 已保存的作品加入請求者（[§2.2](#22-請求者集合)，成立時到此結束）→ 以提案的最壞情況做 in-flight reservation（signer logical 為 `sizeHintBytes`，同一 signer 重送時只計超出配額帳中該 CID 已入帳 logical 的部分；physical 為
 該 CID 的 Cluster pin metadata `logicalSizeBytes`（沒有記錄、或記錄缺 `logicalSizeBytes` 時為 0）加上 `sizeHintBytes`，provider-global 額度只計這個值
-超出配額帳中該 CID 已入帳 physical 的部分）→ 查 Cluster 時沒有這個 CID 的記錄、配額帳卻已入帳時，釋放 reservation、回 507 `in-flight`，不送 Cluster pin → 有界搬運（讀出作品根區塊即檢查內容的 DMCA 下架期間，完整取得後再查一次）→ 以
+超出配額帳中該 CID 已入帳 physical 的部分）→ 沒有通過確認的記錄、配額帳卻在上述重讀之後入帳或保有這個 CID 時，釋放 reservation、回 507 `in-flight`，不送 Cluster pin → 有界搬運（讀出作品根區塊即檢查內容的 DMCA 下架期間，完整取得後再查一次）→ 以
 `logicalDagBytes` 與完整 block 清單逐塊實量複查（實量的 logical 與依 CID 去重的 physical 都不得超過
-reservation）→ Cluster pin → 再查一次 DMCA 下架期間 → reservation 原子轉正式 metadata 與引用索引。不同 CID 的並行 reservation 會互相占額度；同 CID 同時只允許
+reservation）→ Cluster pin → 確認 pin 完成 → 再查一次 DMCA 下架期間 → reservation 原子轉正式 metadata 與引用索引。不同 CID 的並行 reservation 會互相占額度；同 CID 同時只允許
 一筆。超限、逾時、實量複查或 Cluster 失敗均不入帳並釋放 reservation；超限與實量複查失敗發生在送出 Cluster pin 之前，逾時與 Cluster 失敗依下述處理；
 先前已寫入但未 pin 的 Kubo blocks 只屬可由 repo GC 淘汰的 cache。
 Cluster pin 之後的 DMCA 複查命中時，依 [§2](#2-管理-api) 取消或寫回記錄、回應並釋放 reservation。
-逾時或 Cluster pin 失敗（兩者都回 504 `PIN_TIMEOUT`）時，若 Cluster pin 請求已經送出、且這個 CID 在寫入前沒有 pin 記錄，服務先回應，再等這個
-pin 請求結束後以 unpin 取消（Cluster 回 404 視為已取消）；這時配額帳已有這個 CID（例如重建完成時載入了 Cluster 上的這筆）就不取消。取消完成後同步配額帳，進行中的重建不載入這筆。這次請求不入帳，reservation 在這一步結束後才釋放，
-這段期間同一 CID 的 pin 以 507 `in-flight` 拒絕。寫入前已有記錄時不取消，配額帳依 Cluster 當下的記錄更新。取消失敗時只記警告。
+**確認 pin 完成**：Cluster 的 `POST /pins/{cid}` 寫入共享狀態即回應，由 tracker 請 Kubo 遞迴 pin；Kubo 完成 pin 之後，GC 保留它的區塊。
+服務每 250 毫秒以 `GET /pins/{cid}?local=true` 查所連 Cluster peer 的狀態，`peer_map` 至少一筆且全部為 `pinned` 時為已 pin；
+之後向 Kubo 以離線語意逐塊查詢完整 DAG 的每一塊，全部在本機才通過。第一次查詢的結果不是已 pin 時，開始等待之前先逐塊查詢一次。
+有區塊不在本機、查詢失敗或等到時限時沒有通過。`/pin` 的等待計入這次請求的整體時限；檢查點 reconcile 的自動 pin 與 DMCA 恢復
+每筆至多等 120 秒。三者都在通過之後才入帳；加入請求者時只查所連 peer 的狀態，回報 `pinned` 才加入，其餘走完整流程並等待確認。自動 pin 沒有通過時記為警告，
+依 [§7](#7-訂閱帳本檢查點自動-pin) 重試；DMCA 恢復沒有通過時依 [dmca.md §5.3](dmca.md#53-恢復法律狀態與資源狀態) 重試。
+等待期間持有這個 CID 的變更順序（[§2.2](#22-請求者集合)）：同一作品的 `/unpin`、退役、黑名單與 DMCA 下架的取消在確認結束後處理，上限為上述的 120 秒。
+
+確認以所連 peer 的本機狀態為準，因此這個 peer 必須保存每一筆 pin：`replication_factor_min`／`replication_factor_max` 為 `-1`
+（[§4](#4-ipfs-cluster-組態)），或分配結果固定包含這個 peer。分配到別的 peer 而本機狀態為 `remote` 的 pin 沒有通過確認。
+
+**等待確認的標記**：寫入前 Cluster 沒有這個 CID 的記錄時，pin 以 `unconfirmed` 為 `true` 的 metadata 寫入，通過確認後以 `unconfirmed` 為 `false` 的
+metadata 再寫入一次，之後入帳。讀取時只有值為 `true` 算帶標記，`false`、其他值與沒有這個欄位都是不帶標記。帶標記的記錄不算已保存：加入請求者、重送與自動 pin 都把它當成沒有記錄，不沿用它的 `signers`。
+寫入前已有通過確認的記錄時，直接以新的 metadata 寫入，不帶標記。每次寫入都送出 `signers`，沒有請求者時為空字串，讀取時視為沒有請求者。
+
+逾時、Cluster pin 失敗或沒有通過確認（都回 504 `PIN_TIMEOUT`）時，若 Cluster pin 請求已經送出、且這個 CID 在寫入前沒有 pin 記錄，服務先回應，再等這個
+pin 請求結束後以 unpin 取消（Cluster 回 404 視為已取消），並移除配額帳中的這個 CID；進行中的重建不載入這筆。自動 pin 以同一方式取消這次新建的記錄。這次請求不入帳，reservation 在這一步結束後才釋放，
+這段期間同一 CID 的 pin 以 507 `in-flight` 拒絕。寫入前已有記錄時不取消，配額帳依 Cluster 當下的記錄更新。取消失敗時記警告並登記這個 CID，
+由背景依 2 秒起每次加倍、上限 60 秒的間隔重試取消，沒有次數上限，全部取消後停止。
+
+**沒有完成的 pin 的取消**：取得這個 CID 的變更順序之後讀 Cluster 的記錄決定；有進行中的 reservation 時這一輪略過。
+
+- 記錄帶標記 → 取消，不看配額帳是否可用。寫入到確認結束全程持有變更順序，所以這時讀到的標記屬於沒有完成的 pin。
+- 記錄不帶標記、已入帳 → 這個 CID 已由後來的 pin 保存完成，維持 pin 並移除登記。
+- 記錄不帶標記、配額帳可用而沒有入帳 → `unconfirmed` 為 `false` 的寫入已生效而回錯誤，取消。
+- 記錄不帶標記、配額帳不可用 → 維持 pin 與登記，重建之後再判定。
+
+登記只在記憶體。配額帳重建列出 Cluster 的 pin 時，把帶標記的記錄登記並先取消一次，不量測也不載入；取消失敗的由背景重試，這次重建照常進行。
+服務在確認期間停止而留下的 pin 因此在下一次啟動時取消，它的區塊是否還在本機不影響重建。不帶標記的記錄都通過過確認，
+有區塊讀不到時不取消，這次重建失敗、依上述間隔重試。
 
 所有搬運（含 checkpoint reconcile）共用硬界：預設 logical bytes 2 GiB、
 4,096 blocks、graph depth 128、每 block 1,024 links、decoded IPLD container nesting 64；API
@@ -368,7 +401,7 @@ pinning 的定位：只採納與 pin，不提案、不投票、不定稿，`ledg
   或留有其他帳本的檢查點庫時，逐筆檢視全部條目；檢查點庫只有設定的這條帳本時不檢視，這種情形在啟動時帳本開啟失敗而失敗沒有
   固定分類時才檢視，找到時同樣以 `ledger-data-other-chain`、結束碼 3 結束、不清除任何資料，但那時資料目錄的儲存已經開啟過。
   判定本身做不完時：開帳本之前的這一次，服務回報 `ledger-data-undetermined`，在建立任何儲存之前以一般失敗（結束碼 1）結束、
-  不改動資料目錄。開帳本之前的判定做不完的情形是設定的這條帳本的檢查點庫或其上層 `checkpoints` 的路徑存在但不是目錄或讀不到路徑狀態，以及
+  不改動資料目錄。開帳本之前的判定做不完的情形是設定的這條帳本的檢查點庫或其上層 `checkpoints` 的路徑存在但不是目錄或讀不到路徑狀態、`checkpoints` 列不出內容，以及
   需要檢視條目時條目儲存的路徑存在但不是目錄、讀不到路徑狀態、開不起來或列舉失敗；開啟失敗之後的那一次，照帳本開啟的失敗回報。
 - **回應端**：帳本開啟後，服務回答其他節點的檢查點同步查詢（〔LEDGER-R-112〕）。
 - **同步監看與重新啟動到較新一代**：連線後同步監看定期與對等節點比對最新檢查點（〔LEDGER-R-118〕）。服務每 60 秒讀一次監看的
@@ -403,13 +436,23 @@ pinning 的定位：只採納與 pin，不提案、不投票、不定稿，`ledg
 block 進 kubo（CID 不變；raw 是 opaque leaf、dag-cbor 才解析 links，未知 codec fail-closed）→
 套用 §6 的 byte／block／depth／fan-out／IPLD nesting 硬界 → 共用 provider-global quota
 admission → cluster pin（metadata
-`source:'auto'`＋`logicalSizeBytes`）→ 成功後即時記帳。單筆搬運、配額或 cluster 失敗只記為警告、不中斷同一次
+`source:'auto'`＋`logicalSizeBytes`）→ 確認 pin 完成（[§6](#6-配額與-rate-limit)）→ 即時記帳。單筆搬運、配額、cluster 或確認失敗只記為警告、不中斷同一次
 reconcile 的其餘項目；有警告的一代不算完成，依上方「未完成時重試」再執行。冷分區清理以 Cluster 持久 pin 現況對目前 state 做全量差集，不依賴相鄰 checkpoint
 diff；所以 unpin 失敗的 orphan 仍留在下一輪候選，會持續重試。unpin 只在 Cluster 成功後釋放帳面用量。
+
+**一次 reconcile 的順序**：先取消退役（[§8](#8-p5ugc-退役自動-unpin)）、仲裁黑名單與 DMCA 下架期間（[§9](#9-下架與拒服務黑名單--dmca政策權威-dmcamd-5--moderationmd)）的 pin，
+再逐筆自動 pin，最後解除沒有被引用的冷分區；取消不等自動 pin 的確認。
+
+- 要檢查的 CID 由這一輪採用的檢查點狀態列出，條件是 Cluster 或配額帳還有它。是否取消以節點帳本目前的狀態決定：取得該 CID 的變更順序之後、
+  送出取消之前查詢，理由不成立時維持 pin。`/pin` 與 DMCA 恢復讀同一份目前的狀態，並在持有變更順序時入帳，因此取消退役之後回 200 的作品維持保存。
+- 取消回錯誤時記為警告，配額帳依 Cluster 當下的記錄更新，下一輪再處理 Cluster 或配額帳還有的 CID。
+- 自動 pin 的 CID 在 DMCA 下架期間或仲裁黑名單上時略過並記錄理由，不算警告。
+- Cluster 的 pin 列不出來時自動 pin 照常進行，這一輪以失敗結束並重試。
 
 ```ts
 async function onCheckpointAdopted(cp: LedgerCheckpoint): Promise<void> {
   const state = await fetchDerivedState(cp.derived_state_cid);
+  await unpinRefused(state); // 退役、仲裁黑名單、DMCA 下架期間
   // 每一筆 pinDag 的搬運、配額或 cluster 失敗記為這一次 reconcile 的警告，續 pin 其他項目
   await pinDag(cp.cid, "checkpoint");
   await pinDag(cp.derived_state_cid, "derived-state");
@@ -428,25 +471,29 @@ partition 線性增長，單 partition 容量受時間切片上限。
 
 ## 8. P5：UGC 退役自動 unpin
 
-同一 reconcile 迴圈，從 `DerivedState.ugc.ugcRecords` 掃 `retired: true` 的作品 CID → 自動 unpin 該作品的 pin（釋出沒有其他 pin 涵蓋的區塊的 global 配額）；單筆失敗 log 警告不中斷。
+同一 reconcile 迴圈，從 `DerivedState.ugc.ugcRecords` 掃 `retired: true` 的作品 CID → 自動 unpin 該作品的 pin（釋出沒有其他 pin 涵蓋的區塊的 global 配額）；取消前以節點帳本目前的狀態再確認一次退役（[§7](#7-訂閱帳本檢查點自動-pin)）；單筆失敗 log 警告不中斷。
 
-退役**非黑名單**：任何玩家若仍有 local cache 可重新 `/pin`（個人配額足夠即可）；生效的 `UgcMaintenanceEvent { reason: 'unretire' }`（(時戳, 事件鍵) 位置大於退役順序標記者，[ledger.md](ledger.md) LEDGER-R-070）使 `retired` 回到 false，reconcile 只 unpin `retired: true` 的紀錄；重新取得 pin 經 `/pin`，寫入該事件的客戶端會自動送出（[§2.1](#21-客戶端的保存請求佇列)）。reconcile 自動 pin 的對象只有檢查點本體、derived state、治理 signer set 與冷分區。退役 derive 規則（自動條件 + 手動 `UgcMaintenanceEvent reason:'retire'`）與執行邊界見 [ledger.md](ledger.md) · [moderation.md](moderation.md)。
+節點帳本目前的狀態記作品為 `retired: true` 時，任何人對它的 `/pin` 回 503 `{ error:'WORK_RETIRED' }`，排在仲裁黑名單的檢查之後，不寫入 Cluster、不計費。
+客戶端把這個回應當成可補送的失敗，依 [§2.1](#21-客戶端的保存請求佇列) 的間隔重送；取消退役的事件到達節點之後，同一請求照一般流程處理。DMCA 恢復遇到退役的作品時
+同樣不放回，取消退役之後由重試放回（[dmca.md §5.3](dmca.md#53-恢復法律狀態與資源狀態)）。
+
+退役**非黑名單**：取消退役之後可重新保存，持有內容的玩家都能送出 `/pin`（個人配額足夠即可）。生效的 `UgcMaintenanceEvent { reason: 'unretire' }`（(時戳, 事件鍵) 位置大於退役順序標記者，[ledger.md](ledger.md) LEDGER-R-070）使 `retired` 回到 false，reconcile 只 unpin `retired: true` 的紀錄；重新取得 pin 經 `/pin`，寫入該事件的客戶端會自動送出（[§2.1](#21-客戶端的保存請求佇列)）。reconcile 自動 pin 的對象只有檢查點本體、derived state、治理 signer set 與冷分區。退役 derive 規則（自動條件 + 手動 `UgcMaintenanceEvent reason:'retire'`）與執行邊界見 [ledger.md](ledger.md) · [moderation.md](moderation.md)。
 
 ## 9. 下架與拒服務（黑名單 / DMCA；政策權威 [dmca.md §5](dmca.md) / [moderation.md](moderation.md)）
 
 與 [§8](#8-p5ugc-退役自動-unpin) 同一檢查點訂閱迴圈，多掃兩類：
 
 - **仲裁黑名單 CID**（`DerivedState.moderation.blacklist`，[ledger-checkpoint.md §2](ledger-checkpoint.md)）→ 自動 unpin（同退役機制）；**拒絕重新 `/pin`**（與退役不同——黑名單 = 下架，退役可復活）。
-  黑名單以作品 CID 判定，只取消該作品的 pin。
+  黑名單以作品 CID 判定，只取消該作品的 pin；取消前以節點帳本目前的狀態再確認一次。
 - **DMCA 下架**：以內容 CID 判定，由各 provider 自己的 DMCA 處理流程取消保存該內容的全部作品 pin（notice 受理 → 下架，[dmca.md §5](dmca.md)）；案件不建立 client-wide 清單或全網 use-gate。
 - **DMCA 下架期間的內容與 reconcile**：reconcile 不 pin 下架期間的內容（見 [dmca.md §5.1](dmca.md#51-下架期間的內容)）；清理階段把
   Cluster 現況中保存這類內容的 pin 補進案卷後取消，並同步配額帳。
 - **DMCA 與 quota 同帳**：下架前把每筆作品 pin 原 category/source/signers 與 logical 計量存入 provider 私有案卷；
   每筆 Cluster unpin 成功才釋放 quota。恢復由排程器逐筆進行（[dmca.md §5.3](dmca.md#53-恢復法律狀態與資源狀態)）：重新驗完整
-  DAG 並量測，取得記錄變更權之後再查一次 Cluster 的 pin 記錄，以個人配額放得下的請求者保留配額，Cluster pin 完成、再以內容 CID
-  查一次下架集合之後才 commit，不建立缺 metadata 或零計量的恢復 pin。放不下的請求者在案卷等待，之後各自加入。
-  Cluster 已有帶大小與內容 CID、且已入帳的記錄時，恢復以加入請求者的方式進行（[§2.2](#22-請求者集合)），不讀內容。
-- **Repeat Infringer 拒服務**：可信上傳者（作品 pin 的 `signers` 第一位，[dmca.md §3](dmca.md)）為該 signer、狀態為 `taken_down` 的 DMCA notice 數達 `REPEAT_INFRINGER_THRESHOLD` → 拒 pin 該創作者新上傳。它是 **pinning 維運政策常數、非治理 config**；值只由 [protocol.md §5](../程式參數/protocol.md#5-protocolledger鏈與多簽) 定義，流程見 [dmca.md §5](dmca.md)。
+  DAG 並量測，取得記錄變更權之後再查一次 Cluster 的 pin 記錄，以個人配額放得下的請求者保留配額，確認 pin 完成（[§6](#6-配額與-rate-limit)）、再以內容 CID
+  查一次下架集合、以作品 CID 查一次仲裁黑名單與退役之後才 commit，不建立缺 metadata 或零計量的恢復 pin。放不下的請求者在案卷等待，之後各自加入。
+  Cluster 已有帶大小與內容 CID、已入帳且回報已 pin 的記錄時，恢復以加入請求者的方式進行（[§2.2](#22-請求者集合)），不讀內容。
+- **Repeat Infringer 拒服務**：可信上傳者（作品 pin 的 `signers` 第一位，[dmca.md §3](dmca.md)）為該 signer、狀態為 `taken_down` 的 DMCA notice 數達 `REPEAT_INFRINGER_THRESHOLD` → 拒 pin 該創作者新上傳。每個 `/pin` 請求依案卷當下的內容計數：notice 轉為或離開 `taken_down` 並存檔後，下一個請求即依新的計數判定。它是 **pinning 維運政策常數、非治理 config**；值只由 [protocol.md §5](../程式參數/protocol.md#5-protocolledger鏈與多簽) 定義，流程見 [dmca.md §5](dmca.md)。
 - **DMCA notice 後端 API（可選，`DMCA_ENABLE` 預設關）**：app 同行程掛 dmca-notices 受理 / publicView / admin 裁決（[dmca.md §2](dmca.md)；notices 存**節點本地 level 儲存**（app-pvc、可真刪除 ／ 歸檔抹除、絕不進 content-addressed 供應面——[dmca.md §3](dmca.md)）、email 確認關走 SMTP；**僅限單一實例掛載**（`replicas>1` 以 ingress 固定路由）；[../部署資訊.md §3.4](../部署資訊.md)）。
 
 ## 10. 可觀測性與告警

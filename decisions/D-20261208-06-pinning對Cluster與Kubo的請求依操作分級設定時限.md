@@ -14,6 +14,9 @@ deprecates: []
 
 # D-20261208-06｜pinning 對 Cluster 與 Kubo 的請求依操作分級設定時限
 
+> **2026-12-25 關聯追補**：`GET /pins` 的時限由 [D-20261225-12](D-20261225-12-pin列表的時限以收到資料的間隔計.md) 修訂為連續沒有收到
+> 回應資料的時間。
+
 ## 背景與驅動力
 
 pinning 的 app 以 HTTP 呼叫 Cluster 與 Kubo 的 API：管理 API 的 pin／unpin、checkpoint reconcile、DMCA 流程、配額帳重建與

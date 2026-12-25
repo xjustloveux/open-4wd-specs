@@ -79,9 +79,9 @@ flowchart TD
    記錄而缺少要放回的請求者時，記錄已入帳並帶大小與內容 CID 即以記錄的大小檢查個人配額後把他們加入，不需本機有內容，其餘的記錄以本機內容量測後加入，本機沒有內容時他們留在案卷等待；請求者齊全時沿用該記錄、轉 `restored`；恢復嘗試
    已寫入 Cluster 而配額帳沒有的記錄，經量測與配額保留後補入帳。沒有記錄時，本機 Kubo 有完整 DAG 才重新
    完整驗 CID/DAG、量測，以保存的 category／source 與放得下的請求者通過 quota reservation
-   後 re-pin，再確認內容不在其他案件的下架期間才提交 quota。Kubo 回報有塊
-   不在本機或內容不合格時轉 `absent`；案卷沒有保存該 CID 完整的 pin metadata，或請求已全部取消時轉 `unrestorable`，等任一
-   持有者依一般 exact-CID 流程補件，不建假 pin。配額拒絕、仍在其他案件的下架期間或其他未完成
+   後 re-pin，等 Cluster 回報已 pin 並逐塊確認都在本機，再確認內容不在其他案件的下架期間才提交 quota。Kubo 回報有塊
+   不在本機或內容不合格時轉 `absent`；作品在仲裁黑名單時轉 `unrestorable`、不放回；案卷沒有保存該 CID 完整的 pin metadata，或請求已全部取消時轉 `unrestorable`，等任一
+   持有者依一般 exact-CID 流程補件，不建假 pin。配額拒絕、在其他案件的下架期間、作品在退役期間或其他未完成
    的情形維持 `restoring`，依退避間隔重試，不影響其他筆，也不以零計量入帳。案件的 `resourceAvailability` 由各作品 pin
    彙總（[../程式架構/dmca.md §5.3](../程式架構/dmca.md#53-恢復法律狀態與資源狀態)）。
 8. **權利人期限內提起程序 → 攔停（hold）**——帶外路徑：可識別的美國聯邦法院或 Copyright

@@ -511,7 +511,7 @@ provider 在記憶體維護下架期間的內容 CID 集合，每個內容 CID �
 
 內容在集合內的作品，包括下架期間才上傳的作品：
 
-- **〔UGC-R-008〕** 管理 API 的 `/pin` 在仲裁黑名單（`BLACKLISTED`）的檢查之後回 403 `DMCA_TAKEN_DOWN`，不分 signer 與 category；`cluster.pin` 完成後、配額提交之前再查一次，命中時不入帳：
+- **〔UGC-R-008〕** 管理 API 的 `/pin` 在仲裁黑名單（`BLACKLISTED`）的檢查之後回 403 `DMCA_TAKEN_DOWN`，不分 signer 與 category；pin 通過確認後、配額提交之前再查一次，命中時不入帳：
   寫入前 Cluster 沒有記錄時取消這次 pin，已有記錄時寫回寫入前的內容、由下架流程取消（[pinning-service.md §2](pinning-service.md#2-管理-api)）。被拒的請求不記進案卷，解除之後由作者重新要求保存；
   複查命中而取消或寫回沒有成功時回 504 `PIN_TIMEOUT`，留下的 pin 由下架期間的巡檢或 reconcile 補進案卷後取消。
 - checkpoint reconcile 不 pin 這些內容；Cluster 現況中有保存這些內容的 pin 時，先重讀 Cluster 的記錄，補進擋住該內容的每一張案卷、記為
@@ -545,6 +545,10 @@ provider 在記憶體維護下架期間的內容 CID 集合，每個內容 CID �
 - 已結舊案的歸檔抹除。
 
 每個操作開始時重新讀取案卷，依當時的狀態判斷是否仍適用。
+
+寄信不占用案件的順序，信件寄送期間同一案件的其他操作照常進行：信箱確認與下架重試在案卷存檔、釋放順序之後寄送營運者通知。反通知向權利人的
+轉寄分三步：輪到案件時把嘗試次數存進案卷；釋放順序後寄出；再次輪到案件時重新讀取反通知，寫入結果與下一次重試的時刻。同一張反通知同時只有
+一次轉寄。
 
 取得順序固定：先輪到案件，再取得 CID 的記錄變更權；持有記錄變更權時不等待案件。取消因此分兩步：持有記錄變更權時登記取消、更新 Cluster 的
 記錄，釋放之後逐案更新案卷。登記期間，恢復嘗試不放回這位請求者，他自己對同一 CID 的 `/pin` 回 507 `in-flight`，新的下架不從其他案卷承接他；
@@ -581,7 +585,7 @@ provider 在記憶體維護下架期間的內容 CID 集合，每個內容 CID �
 | `restoring` | 法律阻擋已解除，恢復未完成；排程器在 `nextAttemptAt` 嘗試 | 否 |
 | `restored` | 已恢復供應。`repinned`：恢復嘗試完成入帳，包括把案卷的請求者併入 Cluster 既有的記錄；`already-pinned`：沿用 Cluster 上既有的 pin 記錄、不入帳（判定見下方第 4 至 7 步） | 有 `waiting` 時否，其餘是 |
 | `absent` | 無法由本機恢復：Kubo 回報有塊不在本機（`not-found-locally`），或內容不合格（`invalid-content`） | 是 |
-| `unrestorable` | 案卷沒有保存該 CID 完整的 pin metadata（`pin-metadata-missing`），或請求已全部取消（`requests-cancelled`） | 是 |
+| `unrestorable` | 案卷沒有保存該 CID 完整的 pin metadata（`pin-metadata-missing`）、請求已全部取消（`requests-cancelled`），或作品 CID 在仲裁黑名單（`blacklisted`） | 是 |
 
 ```typescript
 type DmcaCidResourceStatus = "withdrawn" | "restoring" | "restored" | "absent" | "unrestorable";
@@ -594,11 +598,12 @@ interface DmcaCidResource {
   retryReason?: // 有 nextAttemptAt 時，最近一次嘗試沒有完成的原因
     | "not-attempted" // 解除法律阻擋後、第一次嘗試之前
     | "blocked-by-other-notice" // 仍在其他 notice 的下架期間
+    | "work-retired" // 節點帳本記作品為退役
     | "pin-record-check-failed" // 查詢 Cluster 的 pin 記錄失敗
     | "pin-record-incomplete" // Cluster 的記錄沒有配額檢查要用的資料，本機也沒有完整的內容（判定見下方第 6 步）
     | "content-check-failed" // 從本機 Kubo 量測內容時發生「不在本機」以外的錯誤
     | "quota-rejected" // 有請求者的個人配額放不下，或配額保留被拒（判定見下方第 5 至 7 步）
-    | "pin-failed" // Cluster pin 或入帳失敗
+    | "pin-failed" // Cluster pin 失敗、沒有通過確認，或入帳失敗
     | "pin-cancel-failed"; // 量測確定無法由本機恢復，取消未入帳的 pin 失敗（判定見下方第 6 步）
   outcome?: // restored、absent 與 unrestorable 的結果
     | "repinned"
@@ -606,7 +611,8 @@ interface DmcaCidResource {
     | "not-found-locally"
     | "invalid-content"
     | "pin-metadata-missing"
-    | "requests-cancelled"; // 請求已全部取消
+    | "requests-cancelled" // 請求已全部取消
+    | "blacklisted"; // 作品 CID 在仲裁黑名單
 }
 type DmcaResourceAvailability = "withdrawn" | "restoring" | "available" | "partial" | "missing";
 ```
@@ -638,16 +644,19 @@ type DmcaResourceAvailability = "withdrawn" | "restoring" | "available" | "parti
 
 **一次恢復嘗試的判定順序**（CID 指這筆作品 pin 的 CID）：
 
-1. 案卷沒有保存該 CID 的 pin metadata → `unrestorable`（`pin-metadata-missing`）。
-2. 它的內容 CID 在下架集合內（有其他 notice 在下架期間）→ 維持 `restoring`（`blocked-by-other-notice`）。
+1. 案卷沒有保存該 CID 的 pin metadata → `unrestorable`（`pin-metadata-missing`）；該 CID 在仲裁黑名單 → `unrestorable`（`blacklisted`）。
+   `restored` 而有 `waiting` 的 pin 相同：轉為 `unrestorable`，等待中的請求者停止放回。
+2. 它的內容 CID 在下架集合內（有其他 notice 在下架期間）→ 維持 `restoring`（`blocked-by-other-notice`）；節點帳本記該作品為退役 → 維持
+   `restoring`（`work-retired`），不放回、不計費，取消退役之後由重試放回（[pinning-service.md §8](pinning-service.md#8-p5ugc-退役自動-unpin)）。
 3. 保存的 pin metadata 不完整 → `unrestorable`（`pin-metadata-missing`）。完整是指：`category` 為字串；`source` 為 `api` 或
    `auto`；`logicalSizeBytes` 為 0 以上的安全整數；`signers` 為字串陣列；`source` 為 `api` 時 `signers` 至少一位。
    這次要放回的請求者為 `waiting`，沒有 `waiting` 時為保存的 `signers`；兩者都扣除正在取消的（[§5.2](#52-同一案件的操作順序)）。扣除後沒有要放回的
    請求者而 `source` 為 `api`，或正在取消整件時，結束這次嘗試，案卷由取消更新。
 4. 查 Cluster 的 pin 記錄：查詢失敗 → 維持 `restoring`（`pin-record-check-failed`）；沒有記錄 → 往下判定；有記錄時依序取第一個成立者：
    - 配額帳沒有該 CID，記錄的 source、category 與案卷保存的相同，而且記錄的請求者都在案卷保存的請求者之中 → **未入帳**，往下判定。
+     配額帳沒有該 CID，記錄帶等待確認的標記或正等待背景取消（[pinning-service.md §6](pinning-service.md#6-配額與-rate-limit)）時同樣是未入帳，記錄的請求者不沿用。
    - 記錄的 `signers` 有要放回的全部請求者 → **已恢復**：`restored`（`already-pinned`），不入帳。
-   - 其餘 → **請求者不齊**，往下判定。記錄帶 `logicalSizeBytes` 與 `content`、且配額帳已有該 CID 時為**可直接加入**：和 `/pin` 加入請求者相同
+   - 其餘 → **請求者不齊**，往下判定。記錄帶 `logicalSizeBytes` 與 `content`、配額帳已有該 CID、且 Cluster 回報已 pin 時為**可直接加入**：和 `/pin` 加入請求者相同
      （[pinning-service.md §2.2](pinning-service.md#22-請求者集合)），以記錄的 `logicalSizeBytes` 檢查配額，不讀內容，略過第 5 步；第 6 步再查時記錄變成要量測的情形，才進行第 5 步。
 5. 從本機 Kubo 以離線語意讀取並量測完整 DAG，不從網路抓取：內容完整 → 往下判定；有塊不在本機（`not-found-locally`）或內容不合格
    （`invalid-content`）→ **本機沒有內容**，往下判定；其他錯誤 → 維持 `restoring`（`content-check-failed`）。本機沒有內容而同一 CID 已有進行中的
@@ -657,18 +666,20 @@ type DmcaResourceAvailability = "withdrawn" | "restoring" | "available" | "parti
    - 請求者不齊 → 維持 Cluster 的記錄，轉 `restored`（`already-pinned`），記錄缺少的請求者列入 `waiting`（`pin-record-incomplete`）。
    - 沒有記錄 → `absent`（`not-found-locally` 或 `invalid-content`）。
    - 未入帳 → 取得該 CID 的配額保留後取消該 CID 的 pin、同步配額帳，取消成功 → `absent`，取消失敗 → 維持 `restoring`（`pin-cancel-failed`）。這個保留
-     不計用量、不做容量判定，持有期間一般 `/pin` 與 reconcile 對同一 CID 回 `in-flight`；配額帳不可用、同一 CID 已有進行中的保留 → 維持
+     不計用量、不做容量判定，持有期間一般 `/pin` 與 reconcile 對同一 CID 回 `in-flight`；配額帳不可用時也能取得。同一 CID 已有進行中的保留 → 維持
      `restoring`（`quota-rejected`），不取消。
 7. 以量測結果（可直接加入時為記錄的 `logicalSizeBytes`）逐一檢查要放回的請求者的 pin 數與容量上限，請求者不齊時略過記錄已有的請求者；放不下的列入 `waiting`。請求者不齊而沒有人放得下
    → `restored`（`already-pinned`）；其餘情形 `source` 為 `api` 而沒有人放得下 → 維持 `restoring`（`quota-rejected`）。以放得下的請求者保留配額：配額帳
    不可用、同一 CID 已有進行中的保留，或超過 provider 全域容量上限 → 維持 `restoring`（`quota-rejected`）。
 8. 呼叫 Cluster pin，`signers` 為放得下的請求者與記錄已有、不在 `waiting` 的請求者，案卷保存的依保存的順序在前、記錄的其他請求者在後。沒有記錄時以
-   保存的 category、source 與量測的 logical、作品的內容 CID 寫入；有記錄時保留記錄的 category 與 source。未入帳而 `signers` 與記錄相同時不呼叫
-   Cluster pin。Cluster pin 失敗 → 維持 `restoring`（`pin-failed`）。
-9. 入帳之前再以內容 CID 查一次下架集合：命中 → 維持 `restoring`（`blocked-by-other-notice`）；請求者不齊時由擋住該內容的案件
-   取消整筆，其餘取消該 CID 的 pin、同步配額帳。
+   保存的 category、source 與量測的 logical、作品的內容 CID 寫入；有記錄時保留記錄的 category 與 source。以本機內容量測的，之後確認 pin 完成；沒有記錄或未入帳時依新的 pin 以 `unconfirmed` 為 `true` 寫入，通過後寫入 `false`（[pinning-service.md §6](pinning-service.md#6-配額與-rate-limit)）。Cluster pin 失敗或沒有通過確認 → 維持 `restoring`（`pin-failed`）；
+   請求者不齊時 pin 維持、配額帳依 Cluster 的記錄更新，其餘取消該 CID 的 pin、同步配額帳。
+9. 入帳之前再以內容 CID 查一次下架集合、以該 CID 查一次仲裁黑名單與節點帳本的退役：內容在下架集合 → 維持 `restoring`（`blocked-by-other-notice`）；該 CID 在
+   黑名單 → `unrestorable`（`blacklisted`）；作品退役 → 維持 `restoring`（`work-retired`）。請求者不齊時由擋住該內容的案件或 reconcile 的清理取消整筆，其餘取消該 CID 的 pin、同步配額帳。
 10. 入帳：成功 → `restored`（`repinned`）；失敗 → 維持 `restoring`（`pin-failed`）；請求者不齊時 pin 維持，其餘取消該 CID 的
     pin、同步配額帳。
+
+一次嘗試沒有完成、而該 CID 這時在仲裁黑名單時，結果為 `unrestorable`（`blacklisted`），重試到此結束。
 
 轉為 `restored` 而有 `waiting` 時，記下原因（個人配額放不下為 `quota-rejected`，第 6 步為 `pin-record-incomplete`）與下一次嘗試時刻。`restored` 的 pin 再次嘗試時，上述「維持 `restoring`」為維持
 `restored` 與 `waiting`，並記下該原因。

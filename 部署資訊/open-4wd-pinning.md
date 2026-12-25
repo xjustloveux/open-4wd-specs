@@ -420,7 +420,7 @@ pnpm ledger:resync -- --confirm "resync <chainId>"
 | 結束碼 | 意義 |
 | ------ | ---- |
 | 0      | 收到 SIGINT／SIGTERM，依序收攤後結束 |
-| 1      | 一般失敗；含以簽章鏈啟動失敗（例如時限內沒有來源回答）、以來源檢查點證明為起算點失敗（`ledger-initial-checkpoint-proof-unavailable`：開帳本時內容儲存交不出證明引用的某一塊，可重試；`ledger-initial-checkpoint-proof-rejected`：區塊都取得而證明驗不過，重新啟動結果相同）、資料目錄被另一個行程占用（`ledger-data-dir-in-use`）、開帳本之前判定資料目錄是否屬於另一條帳本的檢視做不完（`ledger-data-undetermined`：設定的這條帳本的檢查點庫或其上層 `checkpoints` 的路徑存在但不是目錄或讀不到路徑狀態，或需要檢視條目時條目儲存的路徑存在但不是目錄、讀不到路徑狀態、開不起來或列舉失敗；服務在建立任何儲存之前結束，不改動資料目錄） |
+| 1      | 一般失敗；含以簽章鏈啟動失敗（例如時限內沒有來源回答）、以來源檢查點證明為起算點失敗（`ledger-initial-checkpoint-proof-unavailable`：開帳本時內容儲存交不出證明引用的某一塊，可重試；`ledger-initial-checkpoint-proof-rejected`：區塊都取得而證明驗不過，重新啟動結果相同）、資料目錄被另一個行程占用（`ledger-data-dir-in-use`）、開帳本之前判定資料目錄是否屬於另一條帳本的檢視做不完（`ledger-data-undetermined`：設定的這條帳本的檢查點庫或其上層 `checkpoints` 的路徑存在但不是目錄或讀不到路徑狀態、`checkpoints` 列不出內容，或需要檢視條目時條目儲存的路徑存在但不是目錄、讀不到路徑狀態、開不起來或列舉失敗；服務在建立任何儲存之前結束，不改動資料目錄） |
 | 3      | 設定錯誤：缺必填設定，或設定值不合法而被設定載入拒絕；`LEDGER_DB_ADDRESS` 與信任根不符（`ledger-trust-root-mismatch`）；信任根不合格式而算不出位址（`ledger-address-uncomputable`）；世代與 `GENESIS_TIMESTAMP`、`LEDGER_INITIAL_CHECKPOINT_BUNDLE_PATH`、`LEDGER_INITIAL_CHECKPOINT_PROOF_COMMITMENT` 的對應不符（由設定載入拒絕）；來源檢查點證明的 bundle 讀不到或驗不過（`ledger-initial-checkpoint-bundle-invalid`）、bundle 描述的 commitment 與設定的不同（`ledger-initial-checkpoint-commitment-mismatch`）、目標簽署者與 `GOVERNANCE_SIGNERS` 不同（`ledger-initial-checkpoint-signers-mismatch`）、目標世代或來源網路標籤與設定的不同（`ledger-initial-checkpoint-target-mismatch`）；帳本節點回報來源位址與本帳本相同（`ledger-initial-checkpoint-source-same-ledger`）或 commitment 與信任根不同（`ledger-initial-checkpoint-trust-root-commitment-mismatch`）；帳本節點回報世代與來源檢查點證明不對應（`ledger-chain-generation-proof-mismatch`，服務的設定經設定載入核對後不會走到這一項）；資料目錄的條目屬於另一條帳本（`ledger-data-other-chain`，判定條件見 [程式架構/pinning-service.md §7](../程式架構/pinning-service.md#7-訂閱帳本檢查點自動-pin)） |
 | 4      | 本機帳本資料必須清空後重新同步（`ledger-resync-required`） |
 
@@ -433,12 +433,17 @@ pnpm ledger:resync -- --confirm "resync <chainId>"
 yaml 檔解析時的警告（例如未知標籤）以 process warning 輸出，內容只有警告代碼與行列位置，不含設定檔原文。
 
 `LISTEN_WS` 的每一項必須是 `/ip4` 或 `/ip6` 位址接 `/tcp/<埠>/ws`（服務監聽明文 WebSocket，TLS 由 ingress 或反向代理終止）、
-單獨的 `/p2p-circuit`，或一個本身不含 `/p2p-circuit` 的合法中繼位址（條件同 `BOOTSTRAP`）之後接 `/p2p-circuit`；`BOOTSTRAP`
-的每一項必須以 PeerId 可解析的 `/p2p/<PeerId>` 結尾，並含 `/ws`、`/wss` 或 `/p2p-circuit`；`BOOTSTRAP_PEER_PRIVKEY` 有設定時
+單獨的 `/p2p-circuit`，或一個中繼的直接位址之後接 `/p2p-circuit`；`BOOTSTRAP` 的每一項必須是直接位址，或一個中繼的直接位址之後接
+`/p2p-circuit/p2p/<PeerId>`。直接位址依序為主機（`/ip4`、`/ip6`、`/dns`、`/dns4` 或 `/dns6`）、可省略的 `/tcp/<埠>`、`/ws`、`/wss` 或
+`/tls/ws`（`/tls` 之後可帶 `/sni/<名稱>`）、`/p2p/<PeerId>`；每個 PeerId 都必須可以解析。`BOOTSTRAP_PEER_PRIVKEY` 有設定時
 必須是 Ed25519 私鑰的 protobuf base64；`DATA_DIR` 與 `DMCA_NOTICE_STORE` 指向的路徑已存在時必須是目錄、尚不存在時它最近的既有上層必須是目錄；
 `CLUSTER_API_URL` 與 `KUBO_API_URL` 必須是 http 或 https 網址，而且不得帶帳號或密碼（URL 的 userinfo；只帶帳號也算）、query
 或 fragment。不符合時都屬於設定錯誤（結束碼 3），訊息點名變數而不回顯內容。deploy workflow 要求 `BOOTSTRAP` 有值（服務本身
 容許留空），對它只核對字元（每一項以 `/p2p/` 接英數字結尾），位址結構與 PeerId 以服務啟動時的驗證為準。
+
+`CLUSTER_API_URL` 所連的 Cluster peer 必須保存每一筆 pin，`KUBO_API_URL` 必須是這個 peer 所用的 Kubo：入帳前的確認讀這個 peer 的本機狀態，
+並向這個 Kubo 逐塊查詢（[pinning-service.md §6](../程式架構/pinning-service.md#6-配額與-rate-limit)）。公版範本的複本數為 `-1`，每個 peer 都保存全部的 pin。
+複本數設為較小的值時，分配到別的 peer、本機狀態為 `remote` 的 pin 確認不了，`/pin` 回 504。等待確認期間，同一作品的取消與下架在確認結束後處理，至多等 120 秒。
 
 `BOOTSTRAP_PEER_PRIVKEY` 在位址與信任根的核對、來源檢查點證明 bundle 的驗證之後讀取；前兩段的其餘設定，以及世代與
 `GENESIS_TIMESTAMP`、`LEDGER_INITIAL_CHECKPOINT_BUNDLE_PATH`、`LEDGER_INITIAL_CHECKPOINT_PROOF_COMMITMENT` 的對應都由設定載入
@@ -532,7 +537,7 @@ deploy workflow 在渲染範本之前執行 `scripts/rebirth-follow.ts`：由 re
 | 鏈重生 | 部署流程停在跟隨步驟時，依工作摘要的代碼處理（[§4.1](#41-部署流程跟隨鏈重生)）；發布決定的名單由營運者審閱公告後，把 commitment 填入 `REBIRTH_CONFIRMED_COMMITMENTS` 再執行 |
 | 健康檢查 | 拉 `GET /stats`（pinned count / logical size / accepting pins / unique referenced block quota used+limit / Kubo available space / cluster peers / last_sync_timestamp）供 smoke 與低敏感度摘要；它不是 Prometheus metrics                |
 | 監控     | 選配 Prometheus 拉獨立 listener 的 `/metrics`；分開 Bitswap／Relay／Gateway／DHT-Gossip／storage／cluster／ledger／API／DMCA sweep，labels 不含 PeerId、IP、CID、RoomId、案件 id 或自由文字；磁碟水位達 `global_max_size_tb` 前告警       |
-| Kubo GC  | 公版範本不啟用自動 GC。營運者在沒有進行中的 pin（`/pin` 請求、檢查點 reconcile 的自動 pin 與 DMCA 恢復）時，於 Kubo 容器執行 `ipfs repo gc`，移除沒有任何 pin 可達的區塊（pinning-service.md [§6](../程式架構/pinning-service.md#6-配額與-rate-limit)） |
+| Kubo GC  | 公版範本不啟用自動 GC。營運者在沒有進行中的 pin（`/pin` 請求、檢查點 reconcile 的自動 pin 與 DMCA 恢復）時，於 Kubo 容器執行 `ipfs repo gc`，移除沒有任何 pin 可達的區塊。執行期間進行中的 `/pin` 可能回 504、由請求者重送；DMCA 下架期間與恢復中的作品沒有 pin，區塊被移除後恢復結果為 `absent`（pinning-service.md [§6](../程式架構/pinning-service.md#6-配額與-rate-limit)） |
 | 資料保全 | `cluster-pvc`＋`app-pvc` 快照頻率由營運者自訂（後者含帳本 replica 與 dmca-notices）；DMCA 開啟者另有**加密匯出指令**做異地副本（AES-GCM、存放自決、不內建寄信排程）。退場可預告並停止 registry 廣告，但不宣稱能確認全網副本或保證移交成功 |
 | 必須重新同步 | 服務以結束碼 4 停止且不清除資料；停止服務後執行 `pnpm ledger:resync`（需要逐字確認），再重新啟動（[§3.5](#35-帳本信任根上線順序重新同步與結束碼)）                                                                                |
 | 訂閱堵塞 | 檢查點 reconcile 的單筆失敗只記警告、不中斷同一次 reconcile 的其餘項目（pinning-service.md [§7](../程式架構/pinning-service.md#7-訂閱帳本檢查點自動-pin)）；reconcile 本身失敗或有任何一筆 pin、unpin 失敗時，服務對同一代重試（間隔由 2 秒起加倍、上限 60 秒、沒有次數上限），直到完成或有更新的一代取代；冷分區 orphan 以 Cluster 現況持久辨識，每次 reconcile 都會再嘗試 unpin；重新啟動服務也會對最新一代再 reconcile 一次。每次沒有完成的嘗試都留下一行摘要，原因（各筆警告或執行失敗的錯誤）只在與同一代上一次不同時輸出；同一代的摘要持續出現時，往前找到最近一次輸出的原因，依內容排除（Cluster／Kubo 是否就緒、配額是否已滿）。配額帳不可用時（例如服務啟動當下 Cluster 尚未就緒），服務依 2 秒起加倍、上限 60 秒的間隔自行重試重建，reconcile 的每次嘗試開始前也先重建；重建成功後管理 API 的 pin、restore 與 reconcile 的 pin 即恢復，重建成功之前 reconcile 照常執行、unpin 照常進行、新的 pin 被配額檢查拒絕 |
