@@ -4064,7 +4064,7 @@
       "summary": null
     },
     {
-      "id": "decisions/D-20261225-01-衍生豁免依外形原始作品與兩層血緣判定.md",
+      "id": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md",
       "type": "decision",
       "domain": [
         "UGC版權"
@@ -4085,6 +4085,32 @@
       "type": "decision",
       "domain": [
         "建模物理"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-04-待審通道由提交端收件端與fold共用判定.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權",
+        "共識帳本"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-05-帳本與作品快取各自記帳區塊引用.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本",
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-06-作品不合格時結束保存請求.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權"
       ],
       "summary": null
     },
@@ -6269,6 +6295,10 @@
     {
       "from": "decisions/D-20260703-05-灰區similarity-pending.md",
       "to": "decisions/D-20260708-07-antipiracy收件僅on-chain.md"
+    },
+    {
+      "from": "decisions/D-20260703-05-灰區similarity-pending.md",
+      "to": "decisions/D-20261225-04-待審通道由提交端收件端與fold共用判定.md"
     },
     {
       "from": "decisions/D-20260703-06-授權不可撤銷與AI條款.md",
@@ -11396,6 +11426,10 @@
     },
     {
       "from": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md",
+      "to": "decisions/D-20261225-05-帳本與作品快取各自記帳區塊引用.md"
+    },
+    {
+      "from": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md",
       "to": "程式架構/pwa-offline.md"
     },
     {
@@ -11413,6 +11447,10 @@
     {
       "from": "decisions/D-20261224-07-pinning以作品CID保存.md",
       "to": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md"
+    },
+    {
+      "from": "decisions/D-20261224-07-pinning以作品CID保存.md",
+      "to": "decisions/D-20261225-06-作品不合格時結束保存請求.md"
     },
     {
       "from": "decisions/D-20261224-07-pinning以作品CID保存.md",
@@ -11460,7 +11498,7 @@
     },
     {
       "from": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md",
-      "to": "decisions/D-20261225-01-衍生豁免依外形原始作品與兩層血緣判定.md"
+      "to": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md"
     },
     {
       "from": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md",
@@ -11475,27 +11513,27 @@
       "to": "程式架構/ugc-fork.md"
     },
     {
-      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與兩層血緣判定.md",
+      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md",
       "to": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md"
     },
     {
-      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與兩層血緣判定.md",
+      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md",
       "to": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md"
     },
     {
-      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與兩層血緣判定.md",
+      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md",
       "to": "版權.md"
     },
     {
-      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與兩層血緣判定.md",
+      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md",
       "to": "程式架構/anti-piracy.md"
     },
     {
-      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與兩層血緣判定.md",
+      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md",
       "to": "程式架構/moderation.md"
     },
     {
-      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與兩層血緣判定.md",
+      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md",
       "to": "程式架構/ugc-fork.md"
     },
     {
@@ -11508,7 +11546,7 @@
     },
     {
       "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
-      "to": "decisions/D-20261225-01-衍生豁免依外形原始作品與兩層血緣判定.md"
+      "to": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md"
     },
     {
       "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
@@ -11561,6 +11599,42 @@
     {
       "from": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md",
       "to": "算式表.md"
+    },
+    {
+      "from": "decisions/D-20261225-04-待審通道由提交端收件端與fold共用判定.md",
+      "to": "decisions/D-20260703-05-灰區similarity-pending.md"
+    },
+    {
+      "from": "decisions/D-20261225-04-待審通道由提交端收件端與fold共用判定.md",
+      "to": "流程/UGC上傳.md"
+    },
+    {
+      "from": "decisions/D-20261225-04-待審通道由提交端收件端與fold共用判定.md",
+      "to": "程式架構/anti-piracy.md"
+    },
+    {
+      "from": "decisions/D-20261225-04-待審通道由提交端收件端與fold共用判定.md",
+      "to": "程式架構/ledger.md"
+    },
+    {
+      "from": "decisions/D-20261225-05-帳本與作品快取各自記帳區塊引用.md",
+      "to": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md"
+    },
+    {
+      "from": "decisions/D-20261225-05-帳本與作品快取各自記帳區塊引用.md",
+      "to": "程式架構/pwa-offline.md"
+    },
+    {
+      "from": "decisions/D-20261225-06-作品不合格時結束保存請求.md",
+      "to": "decisions/D-20261224-07-pinning以作品CID保存.md"
+    },
+    {
+      "from": "decisions/D-20261225-06-作品不合格時結束保存請求.md",
+      "to": "程式架構/interfaces.md"
+    },
+    {
+      "from": "decisions/D-20261225-06-作品不合格時結束保存請求.md",
+      "to": "程式架構/pinning-service.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -13472,7 +13546,7 @@
     },
     {
       "from": "decisions/INDEX.md",
-      "to": "decisions/D-20261225-01-衍生豁免依外形原始作品與兩層血緣判定.md"
+      "to": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -13481,6 +13555,18 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-04-待審通道由提交端收件端與fold共用判定.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-05-帳本與作品快取各自記帳區塊引用.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-06-作品不合格時結束保存請求.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -15732,6 +15818,10 @@
     },
     {
       "from": "程式架構/anti-piracy.md",
+      "to": "流程/UGC上傳.md"
+    },
+    {
+      "from": "程式架構/anti-piracy.md",
       "to": "版權.md"
     },
     {
@@ -16549,6 +16639,10 @@
     {
       "from": "程式架構/ledger.md",
       "to": "流程/比賽進行.md"
+    },
+    {
+      "from": "程式架構/ledger.md",
+      "to": "程式架構/anti-piracy.md"
     },
     {
       "from": "程式架構/ledger.md",

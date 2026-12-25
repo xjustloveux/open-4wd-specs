@@ -2263,7 +2263,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 303
+          "line": 304
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -2478,7 +2478,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 303
+          "line": 304
         },
         {
           "file": "資料系統.md",
@@ -2987,7 +2987,12 @@
         "line": 140,
         "excerpt": "| `ugc-upload`（economy 費）                              | `cid` record 已存在＝已收過費、重"
       },
-      "refs": []
+      "refs": [
+        {
+          "file": "程式架構/anti-piracy.md",
+          "line": 142
+        }
+      ]
     },
     {
       "id": "LEDGER-R-062",
@@ -4074,7 +4079,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 280
+          "line": 281
         }
       ]
     },
@@ -4124,7 +4129,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 303
+          "line": 304
         },
         {
           "file": "資料系統.md",
@@ -4172,7 +4177,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 303
+          "line": 304
         }
       ]
     },
@@ -4444,7 +4449,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 341
+          "line": 342
         }
       ]
     },
@@ -4636,7 +4641,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 309
+          "line": 310
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -4720,7 +4725,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 309
+          "line": 310
         }
       ]
     },
@@ -4820,7 +4825,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 310
+          "line": 311
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -4912,7 +4917,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 345
+          "line": 346
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -5036,7 +5041,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 342
+          "line": 343
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -5248,7 +5253,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 296
+          "line": 297
         },
         {
           "file": "資料系統.md",
@@ -5360,11 +5365,11 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 313
+          "line": 314
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 324
+          "line": 325
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -5748,7 +5753,7 @@
         },
         {
           "file": "程式架構/pwa-offline.md",
-          "line": 547
+          "line": 551
         }
       ]
     },
@@ -7209,7 +7214,7 @@
       },
       "anchor": {
         "file": "程式架構/pinning-service.md",
-        "line": 254,
+        "line": 255,
         "excerpt": "超 `per_signer_max_pins`、per-signer logical 或 provider-global unique referenced b"
       },
       "refs": []

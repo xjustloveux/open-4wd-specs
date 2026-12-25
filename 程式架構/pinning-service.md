@@ -119,7 +119,8 @@ client 只有在 507 body 同時符合 exact shape、`error:'QUOTA_EXCEEDED'` �
 - **送出前檢查**：黑名單內或已退役的作品不送出，至多 6 小時後或作品狀態變更時再檢查一次；節點須通過寫入閘門
   （[interfaces.md §7](interfaces.md)）。`sizeHintBytes` 由作品 CID 讀出整件作品後計算（[資料系統.md](../資料系統.md) 〔LEDGER-R-128〕），取作品根區塊與內容所有區塊的位元組數總和，不計重複區塊。
   `/pin` 的逾時為 150 秒，長於節點取得內容的 120 秒時限。
-- **結果**：成功記為 `saved`。`blacklisted` 與 `dmca-taken-down` 記為 `refused` 並結束該節點的請求，重新要求保存時再送；DMCA 下架結束後由作者手動要求。其餘失敗維持 `pending`，
+- **結果**：成功記為 `saved`。`blacklisted`、`dmca-taken-down` 與 `invalid-work`（作品不合格，或與節點的帳本紀錄不同）記為 `refused` 並結束該節點的請求，
+  保存狀態顯示拒絕與原因，重新要求保存時再送；DMCA 下架結束後由作者手動要求。其餘失敗維持 `pending`，
   第 n 次失敗後等 1 分鐘 × 2^(n−1)、至多 6 小時再補送；包括節點不可寫入、本機暫時取不到完整內容，以及 507 的各個 `reason`。
 
 狀態只反映節點最近一次的回覆，不保證節點持續保存。

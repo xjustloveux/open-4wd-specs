@@ -418,7 +418,7 @@ function deriveGlobalPeerBlacklist(
 
 - **〔MOD-R-047〕** **案錨 = 含 `similarityMatches` 宣告的 `UgcUploadEvent`**（**在鏈上**；無 `ReportEvent`、無檢舉者、無 reporter delta）。fold 把作品 CID 與事件簽署的宣告清單記入 `similarityPending`，清單保留事件中的順序。抽籤、投票、結案與結果驗證依 [§5.1](#51-合格仲裁者)–[§5.6](#56-結果事件寫入與驗證permissionless--全網驗算)，案件 id 為 `upload:<cid>`。
 - **兩造** = 上傳者 ＋ 宣告清單中各作品的作者（抽籤時由狀態解析，[§5.1](#51-合格仲裁者)）。
-- **〔MOD-R-048〕** **結果**：`pass`（判抄）→ pending CID 寫 `BlacklistEvent` 下架、**不扣信譽**（灰區撞衫可能），並累積該上傳者的**安全港次數閘**（rolling 30 天 ≥ 3 → pending 通道暫停 30 天，[anti-piracy.md §5.1](anti-piracy.md)）；`reject`（判非抄）或**流局**（no-quorum）→ 解除 `similarity-pending`、經濟開始。**皆不進任何人準確率統計**。
+- **〔MOD-R-048〕** **結果**：`pass`（判抄）→ pending CID 寫 `BlacklistEvent` 下架、**不扣信譽**（灰區撞衫可能），並累積該上傳者的**安全港次數閘**（rolling 30 天內判抄 ≥ 3 次時 pending 通道暫停，窗內少於 3 次時恢復，[anti-piracy.md §5.1](anti-piracy.md)）；`reject`（判非抄）或**流局**（no-quorum）→ 解除 `similarity-pending`、經濟開始。**皆不進任何人準確率統計**。
 - pending 語意與經濟隔離見 [anti-piracy.md §5.1](anti-piracy.md)。
 
 **≥90 拒收無獨立申訴案型**——案錨必須在鏈上（被拒上傳不在 ledger，fold 解析不到上傳者與宣告）。**正主救濟路徑 = 組合既有機器**：① 標準檢舉命中對象（違反版權 → 仲裁下架 `BlacklistEvent`＋ 盜版者 −100）→ ② 再上傳——對「仲裁判抄下架品」的 ≥90 命中依 [anti-piracy.md §5.1](anti-piracy.md) 分層**降級 pending**（不硬擋）→ 走本節上傳期案（判非抄 / 流局 → 經濟開始）。外形指紋相同的命中適用同一分層；命中作品的外形原始作品已判抄時，該作品也視為判抄作品，正主只需讓外形原始作品下架，不必逐件檢舉外形指紋相同的衍生作品。正主可直接上傳自己的原檔：作品 CID 由作者與內容決定，正主的作品 CID 與已下架作品的 CID 不同，黑名單只作用於被判定的作品。Provider DMCA 案件不加入 similarity 比對對象或 client 全域 gate；其爭議只在同一 provider 的反通知流程處理（[dmca.md](dmca.md)）。

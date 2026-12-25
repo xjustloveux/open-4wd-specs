@@ -472,7 +472,7 @@ Bitswap 的 `createHeliaLight`，一次開啟 Ledger content blockstore 與 pin 
 settings 保存 `ugcContribution` 仍是純資料 action，永遠不建立或重試 authority。
 
 authenticated online generation 各自擁有 libp2p／Bitswap Helia、Orbit entry store 與 transport，
-但只以 non-owning adapter 借用 authority 的同一 blockstore／datastore／pin identity。borrowed
+但只以 non-owning adapter 借用 authority 的同一 blockstore／datastore，帳本的 pin 經 authority 提供的帳本 pin 操作寫入。borrowed
 adapter 沒有 owning `open`／`close`／`start`／`stop`；generation stop、logout、disconnect、reset
 與 reconnect 不關閉 content storage、pin state、local CID reader 或 LRU，新 generation 繼續借用
 同一 authority。
@@ -504,11 +504,15 @@ late close failure 也納入同一彙整。
 
 UGC 的 pin 以作品 CID 為根。快取的 Helia 登錄 dag-cbor codec。作品有 pin 根紀錄時，pin 直接成功，不檢查區塊；沒有時由
 作品根走訪到內容的全部區塊，任一區塊不在本機就在寫入引用紀錄之前失敗，全部區塊的引用紀錄寫入後才寫入 pin 根紀錄。
-快取以 Helia 的 pin 紀錄格式，為每個區塊記錄可達它的 pin 根的集合，引用數等於集合的成員數，
-集合為空時刪除紀錄；Helia 的 GC 與刪除檢查以紀錄是否存在決定保留。同一個根對一個區塊只計一次，與內容含幾個相同
-區塊、區塊位於第幾層無關。
+引用紀錄採 Helia 的 pin 紀錄格式，每個區塊一筆，內容為持有它的成員集合，引用數等於集合的成員數，
+集合為空時刪除紀錄；Helia 的 GC 與刪除檢查以紀錄是否存在決定保留。快取的成員是可達這個區塊的 pin 根；同一個根對一個區塊
+只計一次，與內容含幾個相同區塊、區塊位於第幾層無關。
 
-任一區塊由至少一件 pin 中的作品可達時，GC 保留它；沒有引用紀錄的 UGC 區塊由 GC 移除。內容相同或只共用部分
+帳本與快取共用引用紀錄，各自記帳：帳本持有的區塊以一個固定的帳本識別為成員，單塊持有，不走訪其他區塊。區塊的位元組相同時共用
+同一筆紀錄，任一方持有即保留；快取取消作品時只移除該作品的 pin 根，帳本的成員留著。帳本查詢區塊是否已持有時只看自己的
+成員；加入時，本機沒有的區塊先由線上世代取得，再於 origin lock 之內確認區塊在本機並更新紀錄，不在本機時失敗，不寫入紀錄。
+
+任一區塊由至少一件 pin 中的作品可達，或由帳本持有時，GC 保留它；沒有引用紀錄的區塊由 GC 移除。內容相同或只共用部分
 區塊的作品各自 pin、各自取消：取消其中一件並執行 GC 後，另一件的作品根與內容都保留。對已 pin 的作品再次 pin 不改變
 引用紀錄，只更新本機記帳的分類、大小與最近使用時間。資產庫的 pin 協調只納入作品根與內容區塊都在本機的作品。
 

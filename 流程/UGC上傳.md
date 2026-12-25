@@ -63,10 +63,18 @@ flowchart TD
 6. **出口 C：匯出可編輯 GLB**——完成 canonical finalizer 後才做非 canonical 轉換並下載；不產生 CID、不寫本機資產或 ledger。轉換失敗不下載部分檔；再次匯入時視為一般外部 GLB，重走 Stage 1–3。
 7. **完成**——CID 鎖死，GLB extras 與 admission metadata immutable。`UgcUploadEvent.presentation` 建立 revision 0，`presentationUpdatedAt` 取 upload 套用時的 canonical `state.derivedAt`；後續顯示名稱／描述／tags 由原作者在詳情頁另簽 `UgcMetadataUpdateEvent` 作 full replacement，不改 CID 或原 upload 簽章。只接受 exact CID 的下一 revision、並以事件套用時的 canonical `state.derivedAt` 計算至少 1 小時的成功更新間隔；live 以 `max(mirrorHead.derivedAt, event.timestamp)` 投影該 effective time，事件 `timestamp` 不直接作冷卻鐘。UI 採 single-flight，失敗保留表單；append 回傳不算成功，provider 必須等待 ledger 工作佇列、刷新 mirror，並確認權威 detail 已到目標 revision 才關閉表單。GLB 本身或結構性 metadata 必須走 fork 流程重新上鏈。完整界限見 [../UGC機制.md §4.4](../UGC機制.md#44-上鏈後可變欄位)。
 
+客戶端寫入 `ugc-upload` 後重讀帳本狀態確認結果，作品紀錄建立後才顯示上鏈成功並要求保存：
+
+- 待審通道不開放而紀錄沒有建立時，顯示件數上限或判抄暫停的原因。
+- 帳本對事件已有結果而沒有紀錄時，顯示帳本沒有採用這次上傳。
+- 帳本對事件沒有結果時，每秒重讀一次，至多讀 60 次；期限內沒有結果，或狀態讀不到時，顯示無法確認結果。
+
+這三種情形都不送出保存請求，也不寫 `UgcForkEvent`。
+
 作品上傳成功後，以及本客戶端成功寫入 `reason: 'unretire'` 的 `UgcMaintenanceEvent` 後，客戶端對玩家選定且已啟用寫入的
 每個 pinning provider 各發一次 `/pin`；只送玩家選擇的節點。送出的內容與已存在的作品相同時，只在該作品的作者是目前身分時
 才發出。請求先寫入目前身分的持久化佇列再送出，失敗的請求依退避時間自動補送，重新開啟頁面並以同一身分連線後從佇列接續；provider 以
-`403` 的 `BLACKLISTED` 或 `DMCA_TAKEN_DOWN` 拒絕時結束該 provider 的請求、不補送。有 provider 未收到請求、最近一次失敗或拒絕
+`403` 的 `BLACKLISTED`、`DMCA_TAKEN_DOWN` 或 `422` 的 `INVALID_WORK` 拒絕時結束該 provider 的請求、不補送，保存狀態顯示拒絕與原因。有 provider 未收到請求、最近一次失敗或拒絕
 保存時，作者可在維護區塊按「要求保存」，立即對每個已啟用寫入的 provider 各送一次；DMCA 下架結束後也由此重新要求。佇列與退避規則見
 [../程式架構/pinning-service.md §2.1](../程式架構/pinning-service.md#21-客戶端的保存請求佇列)。
 
@@ -137,7 +145,7 @@ reason 缺失或不在封閉集合時只顯示一般「所選節點配額不足�
 | `general` actuator 缺 `weapon_max_angle_deg`（或驅動 pivot / 驅動體總數超上限）     | 拒收                                                                                                                                                                                                                             |
 | `general` actuator payload 非 `mesh_node` / `chain` 二選一（缺 payload 或兩者並存） | 拒收                                                                                                                                                                                                                             |
 | mesh fingerprint 相似度 ≥ 90%                                                       | 拒收（反複製；含幾何完全相同，**僅對活躍作品**——仲裁下架對象任何 % 至多 pending；衍生作品的豁免範圍與判定順序見下列權威；訊息列出命中作品的 CID，能確定可由哪一件衍生時一併列出；Provider-scoped DMCA 不加入比對對象或全域 gate，[../版權.md §5.3](../版權.md) 對象分層；正主救濟＝先檢舉命中對象下架、再上傳降級 pending，[../程式架構/moderation.md §5.7](../程式架構/moderation.md)） |
-| mesh fingerprint 相似度 70–90%                                                      | 不拒收——可選**立即上鏈＋經濟隔離待審**（`similarity-pending`）或改走 fork（[../程式架構/anti-piracy.md §5.1](../程式架構/anti-piracy.md)）                                                                                       |
+| mesh fingerprint 相似度 70–90%                                                      | 不拒收——可選**立即上鏈＋經濟隔離待審**（`similarity-pending`）或改走 fork；本人的待審作品達上限，或三十天內判抄達上限時，不能選擇待審，送出時顯示原因（[../程式架構/anti-piracy.md §5.1](../程式架構/anti-piracy.md)）                                                                                       |
 | 宣告 fork 且 `parent` 是仲裁黑名單或 similarity-pending 待審作品                    | 拒收（Provider-scoped DMCA 不改 client parent 資格；重製正道 = 大幅修改後以原創上傳，[../版權.md §4](../版權.md)）                                                                                                                 |
 
 > **整車質量 / 整車 AABB** 屬組裝（loadout）層約束，在 [車輛組裝.md](../車輛組裝.md) 檢核，不在零件上鏈階段。
