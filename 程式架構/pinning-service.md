@@ -300,7 +300,7 @@ signer 身分限制（pin 與 unpin 各一個桶，只由已授權的請求扣�
 該 CID 的 Cluster pin metadata `logicalSizeBytes`（沒有記錄、或記錄缺 `logicalSizeBytes` 時為 0）加上 `sizeHintBytes`，provider-global 額度只計這個值
 超出配額帳中該 CID 已入帳 physical 的部分）→ 沒有通過確認的記錄、配額帳卻在上述重讀之後入帳或保有這個 CID 時，釋放 reservation、回 507 `in-flight`，不送 Cluster pin → 有界搬運（讀出作品根區塊即檢查內容的 DMCA 下架期間，完整取得後再查一次）→ 以
 `logicalDagBytes` 與完整 block 清單逐塊實量複查（實量的 logical 與依 CID 去重的 physical 都不得超過
-reservation）→ Cluster pin → 確認 pin 完成 → 再查一次 DMCA 下架期間 → reservation 原子轉正式 metadata 與引用索引。不同 CID 的並行 reservation 會互相占額度；同 CID 同時只允許
+reservation）→ 取得該 CID 的記錄變更權，再查一次仲裁黑名單、作品退役與 DMCA 下架期間 → Cluster pin → 確認 pin 完成 → 再查一次 DMCA 下架期間 → reservation 原子轉正式 metadata 與引用索引。不同 CID 的並行 reservation 會互相占額度；同 CID 同時只允許
 一筆。超限、逾時、實量複查或 Cluster 失敗均不入帳並釋放 reservation；超限與實量複查失敗發生在送出 Cluster pin 之前，逾時與 Cluster 失敗依下述處理；
 先前已寫入但未 pin 的 Kubo blocks 只屬可由 repo GC 淘汰的 cache。
 Cluster pin 之後的 DMCA 複查命中時，依 [§2](#2-管理-api) 取消或寫回記錄、回應並釋放 reservation。
@@ -475,6 +475,7 @@ partition 線性增長，單 partition 容量受時間切片上限。
 同一 reconcile 迴圈，從 `DerivedState.ugc.ugcRecords` 掃 `retired: true` 的作品 CID → 自動 unpin 該作品的 pin（釋出沒有其他 pin 涵蓋的區塊的 global 配額）；取消前以節點帳本目前的狀態再確認一次退役（[§7](#7-訂閱帳本檢查點自動-pin)）；單筆失敗 log 警告不中斷。
 
 節點帳本目前的狀態記作品為 `retired: true` 時，任何人對它的 `/pin` 回 503 `{ error:'WORK_RETIRED' }`，排在仲裁黑名單的檢查之後，不寫入 Cluster、不計費。
+請求送到時判定一次，取得該 CID 的記錄變更權之後、寫入 Cluster 之前再依當時的狀態判定一次；加入已保存作品的請求者時相同，仲裁黑名單也照這兩個時點判定。
 客戶端把這個回應當成可補送的失敗，依 [§2.1](#21-客戶端的保存請求佇列) 的間隔重送；取消退役的事件到達節點之後，同一請求照一般流程處理。DMCA 恢復遇到退役的作品時
 同樣不放回，取消退役之後由重試放回（[dmca.md §5.3](dmca.md#53-恢復法律狀態與資源狀態)）。
 

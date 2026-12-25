@@ -14786,6 +14786,10 @@
     },
     {
       "from": "流程/UGC上傳.md",
+      "to": "程式架構/ledger.md"
+    },
+    {
+      "from": "流程/UGC上傳.md",
       "to": "程式架構/moderation.md"
     },
     {
