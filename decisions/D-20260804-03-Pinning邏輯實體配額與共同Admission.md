@@ -21,6 +21,9 @@ deprecates: []
 > **2026-12-20 關聯追補**：上一則所述 pin metadata 的 `physicalSizeBytes` 已移除，metadata 只帶 `logicalSizeBytes`；physical 只從配額帳的
 > block 清單算出，見 [D-20261220-01](D-20261220-01-pin-metadata只帶logicalSizeBytes.md)。
 
+> **2026-12-25 關聯追補**：一件作品由多位 signer 要求保存時，每位各計一件與完整的 logical，provider 全域計一次，見
+> [D-20261225-10](D-20261225-10-作品pin記錄每位請求者.md)。
+
 ## 背景與驅動力
 
 Pinning 的 signer 配額、provider 全域容量、checkpoint reconcile 與即時 pin 流程原先共用單一

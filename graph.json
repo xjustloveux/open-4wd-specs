@@ -4141,6 +4141,15 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261225-10-作品pin記錄每位請求者.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權",
+        "版本部署"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -7497,6 +7506,10 @@
     {
       "from": "decisions/D-20260804-03-Pinning邏輯實體配額與共同Admission.md",
       "to": "decisions/D-20261220-01-pin-metadata只帶logicalSizeBytes.md"
+    },
+    {
+      "from": "decisions/D-20260804-03-Pinning邏輯實體配額與共同Admission.md",
+      "to": "decisions/D-20261225-10-作品pin記錄每位請求者.md"
     },
     {
       "from": "decisions/D-20260804-03-Pinning邏輯實體配額與共同Admission.md",
@@ -11068,6 +11081,10 @@
     },
     {
       "from": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md",
+      "to": "decisions/D-20261225-10-作品pin記錄每位請求者.md"
+    },
+    {
+      "from": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md",
       "to": "流程/DMCA.md"
     },
     {
@@ -11480,6 +11497,10 @@
     },
     {
       "from": "decisions/D-20261224-07-pinning以作品CID保存.md",
+      "to": "decisions/D-20261225-10-作品pin記錄每位請求者.md"
+    },
+    {
+      "from": "decisions/D-20261224-07-pinning以作品CID保存.md",
       "to": "程式架構/dmca.md"
     },
     {
@@ -11501,6 +11522,10 @@
     {
       "from": "decisions/D-20261224-08-DMCA以內容CID判定.md",
       "to": "decisions/D-20261224-07-pinning以作品CID保存.md"
+    },
+    {
+      "from": "decisions/D-20261224-08-DMCA以內容CID判定.md",
+      "to": "decisions/D-20261225-10-作品pin記錄每位請求者.md"
     },
     {
       "from": "decisions/D-20261224-08-DMCA以內容CID判定.md",
@@ -11737,6 +11762,30 @@
     {
       "from": "decisions/D-20261225-09-相似度比對未完成的提示.md",
       "to": "程式架構/anti-piracy.md"
+    },
+    {
+      "from": "decisions/D-20261225-10-作品pin記錄每位請求者.md",
+      "to": "decisions/D-20260804-03-Pinning邏輯實體配額與共同Admission.md"
+    },
+    {
+      "from": "decisions/D-20261225-10-作品pin記錄每位請求者.md",
+      "to": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md"
+    },
+    {
+      "from": "decisions/D-20261225-10-作品pin記錄每位請求者.md",
+      "to": "decisions/D-20261224-07-pinning以作品CID保存.md"
+    },
+    {
+      "from": "decisions/D-20261225-10-作品pin記錄每位請求者.md",
+      "to": "decisions/D-20261224-08-DMCA以內容CID判定.md"
+    },
+    {
+      "from": "decisions/D-20261225-10-作品pin記錄每位請求者.md",
+      "to": "程式架構/dmca.md"
+    },
+    {
+      "from": "decisions/D-20261225-10-作品pin記錄每位請求者.md",
+      "to": "程式架構/pinning-service.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -13681,6 +13730,10 @@
     {
       "from": "decisions/INDEX.md",
       "to": "decisions/D-20261225-09-相似度比對未完成的提示.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-10-作品pin記錄每位請求者.md"
     },
     {
       "from": "decisions/INDEX.md",

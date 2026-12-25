@@ -48,8 +48,9 @@ flowchart TD
    `DMCA_TAKEN_DOWN`，checkpoint
    reconcile 不 pin，UGC 讀取不供應（[../程式架構/dmca.md §5.1](../程式架構/dmca.md#51-下架期間的內容)）。
    再列舉保存該內容的全部作品 pin，從 provider pin metadata 保存各筆的可信 uploader PeerId 與恢復所需的最小
-   category/source/logical 計量，逐筆 unpin 並同步釋放 provider quota，再轉寄私有
-   維運信箱；不採信 claimant 自報 PeerId。
+   category/source/logical 計量與請求者，逐筆 unpin 並同步釋放 provider quota，再轉寄私有
+   維運信箱；不採信 claimant 自報 PeerId。下架期間請求者可以用 `/unpin` 取消自己那一筆：從案卷移除他，恢復時不放回；
+   白名單成員取消整件時，案卷裡該作品的請求者全部移除、不恢復。
 3. **失敗可重試**——unpin 失敗保持 `received`，內容 CID 留在下架期間的集合內，背景 sweep 重試；
    不得在副作用失敗時假報 `taken_down`。同一案件的確認信寄送時刻記錄、信箱確認、反通知的受理
    與身分裁決、營運者裁決、巡檢（下架重試、已下架案件的 Cluster 確認、自動恢復、反通知轉寄的
@@ -73,12 +74,13 @@ flowchart TD
    第 14 個工作日為最晚界線；週末與營運者設定的假日不計。
 7. **期限內未攔停 → 自動恢復**——背景 sweep 自第 13 個工作日起解除本 provider 的法律阻擋：
    案件轉 `restored_after_counter`、案卷記下的全部作品 pin 記為 `restoring` 並存檔後，解除下架期間的阻擋。各作品 pin
-   由恢復排程器以各自的作品 CID、擁有者與 metadata 逐一恢復：Cluster 已有該 CID 的 pin 記錄，且配額帳已有該 CID 或記錄的擁有者／
-   source／category 與保存的不同時，沿用該記錄、轉 `restored`；記錄與保存的相同而配額帳沒有
-   該 CID 時，經量測與配額保留後補入帳。沒有記錄時，本機 Kubo 有完整 DAG 才重新
-   完整驗 CID/DAG、量測，以保存的 category／source／signer 通過 signer/global quota reservation
-   後 re-pin，再確認內容不在其他案件的下架期間才提交 quota，該筆轉 `restored`。Kubo 回報有塊
-   不在本機或內容不合格時轉 `absent`，案卷沒有保存該 CID 完整的 pin metadata 時轉 `unrestorable`，等任一
+   由恢復排程器以各自的作品 CID、沒有取消的請求者與 metadata 逐一恢復，每位請求者的個人配額只決定他自己那一筆：
+   有一位放得下即恢復保存、該筆轉 `restored`，放不下的留在案卷依退避間隔再試，之後只處理他們。Cluster 已有該 CID 的 pin
+   記錄而缺少要放回的請求者時，記錄已入帳並帶大小與內容 CID 即以記錄的大小檢查個人配額後把他們加入，不需本機有內容，其餘的記錄以本機內容量測後加入，本機沒有內容時他們留在案卷等待；請求者齊全時沿用該記錄、轉 `restored`；恢復嘗試
+   已寫入 Cluster 而配額帳沒有的記錄，經量測與配額保留後補入帳。沒有記錄時，本機 Kubo 有完整 DAG 才重新
+   完整驗 CID/DAG、量測，以保存的 category／source 與放得下的請求者通過 quota reservation
+   後 re-pin，再確認內容不在其他案件的下架期間才提交 quota。Kubo 回報有塊
+   不在本機或內容不合格時轉 `absent`；案卷沒有保存該 CID 完整的 pin metadata，或請求已全部取消時轉 `unrestorable`，等任一
    持有者依一般 exact-CID 流程補件，不建假 pin。配額拒絕、仍在其他案件的下架期間或其他未完成
    的情形維持 `restoring`，依退避間隔重試，不影響其他筆，也不以零計量入帳。案件的 `resourceAvailability` 由各作品 pin
    彙總（[../程式架構/dmca.md §5.3](../程式架構/dmca.md#53-恢復法律狀態與資源狀態)）。

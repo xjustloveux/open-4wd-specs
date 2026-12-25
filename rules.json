@@ -2263,7 +2263,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 304
+          "line": 335
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -2478,7 +2478,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 304
+          "line": 335
         },
         {
           "file": "資料系統.md",
@@ -3662,7 +3662,7 @@
       "refs": [
         {
           "file": "程式架構/pinning-service.md",
-          "line": 73
+          "line": 74
         },
         {
           "file": "資料系統.md",
@@ -4079,7 +4079,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 281
+          "line": 312
         }
       ]
     },
@@ -4129,7 +4129,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 304
+          "line": 335
         },
         {
           "file": "資料系統.md",
@@ -4177,7 +4177,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 304
+          "line": 335
         }
       ]
     },
@@ -4449,7 +4449,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 342
+          "line": 373
         }
       ]
     },
@@ -4641,7 +4641,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 310
+          "line": 341
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -4653,7 +4653,7 @@
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
-          "line": 367
+          "line": 368
         },
         {
           "file": "部署資訊/部署實際值與初始拓撲.md",
@@ -4725,7 +4725,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 310
+          "line": 341
         }
       ]
     },
@@ -4825,7 +4825,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 311
+          "line": 342
         },
         {
           "file": "程式架構/程式流程/ledger.md",
@@ -4917,7 +4917,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 346
+          "line": 377
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -4929,7 +4929,7 @@
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
-          "line": 389
+          "line": 390
         }
       ]
     },
@@ -5041,7 +5041,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 343
+          "line": 374
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -5253,7 +5253,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 297
+          "line": 328
         },
         {
           "file": "資料系統.md",
@@ -5269,7 +5269,7 @@
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
-          "line": 282
+          "line": 283
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
@@ -5365,11 +5365,11 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 314
+          "line": 345
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 325
+          "line": 356
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -5381,7 +5381,7 @@
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
-          "line": 305
+          "line": 306
         },
         {
           "file": "部署資訊/open-4wd-signer.md",
@@ -5589,7 +5589,7 @@
         },
         {
           "file": "部署資訊/open-4wd-pinning.md",
-          "line": 262
+          "line": 263
         },
         {
           "file": "部署資訊/部署實際值與初始拓撲.md",
@@ -5749,7 +5749,7 @@
         },
         {
           "file": "程式架構/pinning-service.md",
-          "line": 120
+          "line": 121
         },
         {
           "file": "程式架構/pwa-offline.md",
@@ -7152,7 +7152,7 @@
       },
       "anchor": {
         "file": "程式架構/dmca.md",
-        "line": 500,
+        "line": 504,
         "excerpt": "- notice 的狀態為 `received`（信箱已確認、下架已開始，取消 pin 進行中或待 sweep 重試）或 `taken_down`（下架完成，含"
       },
       "refs": []
@@ -7171,7 +7171,7 @@
       },
       "anchor": {
         "file": "程式架構/dmca.md",
-        "line": 510,
+        "line": 514,
         "excerpt": "- 管理 API 的 `/pin` 在仲裁黑名單（`BLACKLISTED`）的檢查之後回 403 `DMCA_TAKEN_DOWN`，不分 signer 與 "
       },
       "refs": [
@@ -7195,7 +7195,7 @@
       },
       "anchor": {
         "file": "程式架構/dmca.md",
-        "line": 585,
+        "line": 618,
         "excerpt": "**彙總**：案件的 `resourceAvailability` 由案卷的每一筆作品 pin 與沒有任何作品 pin 的內容的資源狀態判定，收件匣 entry"
       },
       "refs": []
@@ -7214,7 +7214,7 @@
       },
       "anchor": {
         "file": "程式架構/pinning-service.md",
-        "line": 255,
+        "line": 286,
         "excerpt": "超 `per_signer_max_pins`、per-signer logical 或 provider-global unique referenced b"
       },
       "refs": []
