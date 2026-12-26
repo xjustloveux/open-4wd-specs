@@ -15,9 +15,9 @@ slug: null
 > **注意**：本檔「Checkpoint / 檢查點」一律指**帳本檢查點**（≠ [資料系統.md §6](../資料系統.md) 的回合共識錨）。
 > **事件命名以 [資料系統.md §3](../資料系統.md) 為準**；本檔只列 ledger 與跨模組入口必須共用的 current wire 結構，不另複製完整事件 union。
 
-**〔LEDGER-R-022〕** **部署身分**：`open4wd-ledger` 是只供明確 genesis 建立時使用的 database name，`LEDGER_DB_ADDRESS` 必須是該次建立後輸出的 exact OrbitDB address：`/orbitdb/<CIDv1-base58btc>`（CID 段為 canonical base58btc 字串，〔LEDGER-R-125〕），不得附加 database name 或其他 path segment；這個位址由部署的信任根（創世治理簽署者、網路標籤、世代）決定，可在建立之前算出，部署檢查會核對兩者相同（[ledger.md](ledger.md) 〔LEDGER-R-122〕）。private/public client 缺 address 必須 fail closed，不得以名稱自動建另一座 island；client 帶著 address 開帳本時，address 必須等於本機由信任根算出的位址，open 後還會逐項核對 address、name、database type、access-controller contract 與 manifest `meta`。實際填值與初期 1 signer 見 [../部署資訊/部署實際值與初始拓撲.md](../部署資訊/部署實際值與初始拓撲.md)；bootstrap 清單硬下限為 0，玩家選取 3 個獨立故障域只屬可用性建議，不是 ledger trust root 或 release gate。
+**〔LEDGER-R-022〕** **部署身分**：`open4wd-ledger` 是只供明確 genesis 建立時使用的 database name，`LEDGER_DB_ADDRESS` 必須是該次建立後輸出的 exact OrbitDB address：`/orbitdb/<CIDv1-base58btc>`（CID 段為 canonical base58btc 字串，〔LEDGER-R-125〕），不得附加 database name 或其他 path segment；這個位址由部署的信任根（創世治理簽署者、網路標籤、世代、來源檢查點證明的 commitment）決定，可在建立之前算出，部署檢查會核對兩者相同（[ledger.md](ledger.md) 〔LEDGER-R-122〕）。private/public client 缺 address 必須 fail closed，不得以名稱自動建另一座 island；client 帶著 address 開帳本時，address 必須等於本機由信任根算出的位址，open 後還會逐項核對 address、name、database type、access-controller contract 與 manifest `meta`。實際填值與初期 1 signer 見 [../部署資訊/部署實際值與初始拓撲.md](../部署資訊/部署實際值與初始拓撲.md)；bootstrap 清單硬下限為 0，玩家選取 3 個獨立故障域只屬可用性建議，不是 ledger trust root 或 release gate。
 
-**〔LEDGER-R-090〕** **一次性 genesis 邊界**：正式 `open4wd-ledger` 只能由 pinning repo 的獨立 one-shot operator 在專用持久 identity／空資料目錄中建立；正常 service 仍須提供 exact `LEDGER_DB_ADDRESS`，不可共用 command、flag 或缺值 fallback。Operator 的輸入帶部署的信任根（治理 signer、網路標籤、世代）：ordinary genesis 的世代必須是 1，rebirth 的世代必須大於 1。Operator 在任何 storage mutation 前驗證 listen、identity、release commit 與治理 signer（N=1 或 N>=3），並由信任根算出位址（[ledger.md](ledger.md) 〔LEDGER-R-122〕）；以名稱建立時帶入信任根，建立後核對產出的 address 等於算出的位址，再以該 address 重開核對，成功後才原子寫入不含 secret 的 receipt。Receipt 記錄 address、name、type、access contract、治理 signer、`networkLabel` 與 `chainGeneration`，`version` 為 1。Operator 寫入 receipt 之前已關閉它開的節點；其他節點開帳本時在本機由信任根自算 manifest（[ledger.md](ledger.md) 〔LEDGER-R-121〕），不向 genesis 節點取得。正常 pinning service 的資料目錄尚未決定起點時，以檢查點查詢決定起點（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-114〕）：來源有檢查點時由最新檢查點啟動；查詢結果為尚無檢查點、而且這一次啟動中沒有任何來源回報過檢查點時，以創世為起點開庫。它沒有創世例外，指找不到任何來源時不改以創世開庫：時限內沒有來源回答時不開帳本。世代大於 1 的帳本上，正常 pinning service 的設定帶來源檢查點證明的 bundle 路徑與 proof commitment，以驗過的切點狀態為起算點經同一套檢查點查詢決定起點；「以創世為起點」在這種帳本上指以切點狀態開庫（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-123〕、[pinning-service.md 第 7 節](pinning-service.md#7-訂閱帳本檢查點自動-pin)）。上線順序見 [部署實際值與初始拓撲 4.1 節](../部署資訊/部署實際值與初始拓撲.md)；決策見 [D-20260728-05](../decisions/D-20260728-05-Ledger-Genesis-Bring-up.md)、[D-20261202-03](../decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md) 與 [D-20261204-02](../decisions/D-20261204-02-鏈重生後的帳本以來源檢查點證明為起算點經簽章鏈啟動.md)。
+**〔LEDGER-R-090〕** **一次性 genesis 邊界**：正式 `open4wd-ledger` 只能由 pinning repo 的獨立 one-shot operator 在專用持久 identity／空資料目錄中建立；正常 service 仍須提供 exact `LEDGER_DB_ADDRESS`，不可共用 command、flag 或缺值 fallback。Operator 的輸入帶部署的信任根（治理 signer、網路標籤、世代）：ordinary genesis 的世代必須是 1；rebirth 的世代必須等於來源檢查點證明的目標世代、網路標籤必須等於來源鏈的標籤，信任根另含證明的 commitment。Operator 在任何 storage mutation 前驗證 listen、identity、release commit 與治理 signer（N=1 或 N>=3），並由信任根算出位址（[ledger.md](ledger.md) 〔LEDGER-R-122〕）；以名稱建立時帶入信任根，建立後核對產出的 address 等於算出的位址，再以該 address 重開核對，成功後才原子寫入不含 secret 的 receipt。Receipt 記錄 address、name、type、access contract、治理 signer、`networkLabel` 與 `chainGeneration`，`version` 為 1。Operator 寫入 receipt 之前已關閉它開的節點；其他節點開帳本時在本機由信任根自算 manifest（[ledger.md](ledger.md) 〔LEDGER-R-121〕），不向 genesis 節點取得。正常 pinning service 的資料目錄尚未決定起點時，以檢查點查詢決定起點（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-114〕）：來源有檢查點時由最新檢查點啟動；查詢結果為尚無檢查點、而且這一次啟動中沒有任何來源回報過檢查點時，以創世為起點開庫。它沒有創世例外，指找不到任何來源時不改以創世開庫：時限內沒有來源回答時不開帳本。世代大於 1 的帳本上，正常 pinning service 的設定帶來源檢查點證明的 bundle 路徑與 proof commitment，以驗過的起始狀態為起算點經同一套檢查點查詢決定起點；「以創世為起點」在這種帳本上指以起始狀態開庫（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-123〕、[pinning-service.md 第 7 節](pinning-service.md#7-訂閱帳本檢查點自動-pin)）。上線順序見 [部署實際值與初始拓撲 4.1 節](../部署資訊/部署實際值與初始拓撲.md)；決策見 [D-20260728-05](../decisions/D-20260728-05-Ledger-Genesis-Bring-up.md)、[D-20261202-03](../decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md) 與 [D-20261204-02](../decisions/D-20261204-02-鏈重生後的帳本以來源檢查點證明為起算點經簽章鏈啟動.md)。
 
 ## 1. BaseEvent 與簽章
 
@@ -33,8 +33,8 @@ interface BaseEvent {
 
 ### 1.0 事件目錄與 ledger 自有結構
 
-現行封閉設計目錄共 24 型別；其中 `asset-version-upgrade` 是未啟用保留案，故
-`LEDGER_EVENT_TYPES` persistence allowlist 實際接受 23 種。跨域事件的欄位權威仍由其責任模組
+現行封閉設計目錄共 23 型別；其中 `asset-version-upgrade` 是未啟用保留案，故
+`LEDGER_EVENT_TYPES` persistence allowlist 實際接受 22 種。跨域事件的欄位權威仍由其責任模組
 維護；下列列出 ledger／UGC／消耗入口必須共用的完整 current wire，避免流程文件各自抄一份：
 
 ```typescript
@@ -55,7 +55,8 @@ interface LedgerCheckpointCertificateEvent extends BaseEvent {
 }
 interface UgcUploadEvent extends BaseEvent {
   type: "ugc-upload";
-  cid: CID;
+  cid: CID; // 作品 CID：由 peerId 與 content 算出（LEDGER-R-127）
+  content: CID; // 內容 CID：GLB 的 canonical UnixFS root（raw 或 dag-pb）
   metadata: UGCMetadata; // immutable admission metadata；不含 name / description / tags
   presentation: UgcPresentationMetadata; // 初始 revision 0
   similarityMatches: CID[];
@@ -91,7 +92,8 @@ interface UgcSponsorBurnEvent extends BaseEvent {
 interface AssetVersionUpgradeEvent extends BaseEvent { // 未啟用、不得 persist
   type: "asset-version-upgrade";
   oldCid: CID;
-  newCid: CID;
+  newCid: CID; // 作品 CID：由 peerId 與 newContent 算出（LEDGER-R-127）
+  newContent: CID; // 新版 GLB 的內容 CID
   descriptorId: string;
   newMetadata: VersionedUGCMetadata;
 }
@@ -101,7 +103,7 @@ interface AssetVersionUpgradeEvent extends BaseEvent { // 未啟用、不得 per
 初始檢查點證明、部署值、條目儲存與准入事件日誌記下的條目 hash、檢查點相關的本機紀錄、本機資產庫）只接受 canonical 字串：
 字串必須逐字等於該 CID 的位元組以指定 multibase 編碼的標準寫法。multibase 只有兩種：
 
-- base32：`b` 前綴，其後只用 RFC 4648 base32 的小寫字母表（`a`–`z` 與 `2`–`7`），不補 `=`。內容 CID 使用這一種。
+- base32：`b` 前綴，其後只用 RFC 4648 base32 的小寫字母表（`a`–`z` 與 `2`–`7`），不補 `=`。塊 CID、作品 CID 與作品的內容 CID 使用這一種。
 - base58btc：CIDv1 為 `z` 前綴；CIDv0 為不帶前綴、以 `Qm` 開頭的字串。條目 hash 與帳本位址 `/orbitdb/<CID>`
   的 CID 段使用這一種。
 
@@ -112,11 +114,13 @@ canonical 字串之外，各類欄位對 CID 本身另有限制（「sha2-256」
 
 | 欄位 | multibase | CID 版本 | codec 與雜湊 |
 | --- | --- | --- | --- |
-| 檢查點的內容 CID：本體的 `previous_checkpoint_cid`、`derived_state_cid`、`signer_set_cid`、`next_signer_set_cid`；憑證的 `checkpoint_cid`；檢查點同步協定請求與回應中的檢查點 CID；簽章鏈驗證起算點的前一代 CID；初始檢查點證明的 `checkpointChainCids`、`checkpointCid`、`checkpointCertificateCids`、`initialStateCid`、`derivedStateCid`、`signerSetCid`，以及產生證明時輸入的 `checkpointCid`；檢查點庫控制紀錄的 `latest`、`effective`、`conflictEvidenceCid`、`journal`，公告待送出清單，讀取憑證與設定最新檢查點時指定的 CID，衝突證據紀錄的 `previousCheckpointCid`、`candidateCids` 與各已驗簽署者集合的 `checkpointCid`、`signerSetCid`；同步中標記；重新啟動到較新一代的待辦紀錄與目標；清空本機帳本時辨識的內容塊鍵 | base32 | 1 | dag-cbor、sha2-256 |
+| 檢查點的塊 CID：本體的 `previous_checkpoint_cid`、`authority_since`、`derived_state_cid`、`signer_set_cid`、`next_signer_set_cid`；憑證的 `checkpoint_cid`；檢查點同步協定請求與回應中的檢查點 CID；簽章鏈驗證起算點的前一代 CID；初始檢查點證明的 `checkpointCid`、`initialStateCid`、`derivedStateCid`、`signerSetCid`、`hops` 與重複簽署證據中各檢查點的 `checkpointCid`、`certificateCid`，以及證據的 `previousCheckpointCid`；產生證明時輸入的 `checkpointCid`；檢查點庫控制紀錄的 `latest`、`effective`、`conflictEvidenceCid`、`journal`，公告待送出清單，讀取憑證與設定最新檢查點時指定的 CID，衝突證據紀錄的 `previousCheckpointCid`、`candidateCids` 與各已驗簽署者集合的 `checkpointCid`、`signerSetCid`；同步中標記；重新啟動到較新一代的待辦紀錄與目標；清空本機帳本時辨識的內容塊鍵 | base32 | 1 | dag-cbor、sha2-256 |
 | 投票鎖定紀錄的 `previous`、`checkpoint` 與已釋放的本體 CID | base32 | 1 | 不限；字串至多 256 字元 |
 | 檢查點的條目 hash：本體的 `log_head_cids`，檢查點同步協定 `entries` 請求的 `have` 與游標 `after` 的 `hash` | base58btc | 1 | dag-cbor、sha2-256 |
-| 事件 schema 的內容 CID 欄位，例如 `cid`、`targetCid`、`childCid`、`parentCid`、`drawCheckpointCid` 與檢查點控制事件的 `checkpointCid` | base32 | 1 | 不限；字串至多 256 字元 |
-| 事件 schema 的條目 CID 欄位：`parentEventCid`、`blacklist-cid` 的 `triggeredBy` | base58btc | 1 | 不限；字串至多 256 字元 |
+| 事件 schema 的塊 CID 欄位，例如 `cid`、`targetCid`、`childCid`、`parentCid` 與檢查點控制事件的 `checkpointCid`（`ugc-upload` 的 `cid` 與 `content` 見下兩列） | base32 | 1 | 不限；字串至多 256 字元 |
+| 作品 CID：`ugc-upload` 的 `cid`、狀態中作品紀錄的 `cid`（[資料系統.md](../資料系統.md) 〔LEDGER-R-127〕） | base32 | 1 | dag-cbor、sha2-256 |
+| 作品的內容 CID：`ugc-upload` 的 `content`、狀態中作品紀錄的 `content`、作品根區塊的 `content` | base32 | 1 | raw 或 dag-pb、sha2-256 |
+| 事件 schema 的條目 CID 欄位：`parentEventCid` | base58btc | 1 | 不限；字串至多 256 字元 |
 | 帳本位址的 CID 段：部署值的帳本位址、`chainId`、開 log 的位址，以及初始檢查點證明的來源帳本位址（證明的 `sourceChainId` 必須等於由它取得的 `chainId`） | base58btc，`z` 開頭 | 1 | 不限 |
 | access-controller 位址的 CID 段 | base58btc | 1 | 不限 |
 | 條目的 `next` 與 `refs`，開庫時收回的「這一批條目正在寫入」紀錄列出的條目 hash，准入事件日誌記下的條目 CID，條目保護的條目 CID | base58btc | 不限 | 不限 |
@@ -133,7 +137,7 @@ canonical 字串之外，各類欄位對 CID 本身另有限制（「sha2-256」
 時間窗內套用標準時戳與單簽檢查；三者都不進業務 fold（〔LEDGER-R-100〕）。
 
 `ugc-metadata-update` 是原作者另行 chain-bound 單簽的 presentation
-revision，不會改寫原 `UgcUploadEvent`、內容 CID 或既有 upload 簽章。fold 只接受 exact CID 的
+revision，不會改寫原 `UgcUploadEvent`、作品 CID、內容 CID 或既有 upload 簽章。fold 只接受 exact CID 的
 下一個 revision、距上次成功 presentation 至少 1 小時、作者相同且 CID 未進全域 blacklist；未知、
 stale、跳號或冷卻未滿皆 no-op。live 對未知／ahead defer，其餘明確無效 reject。retired 與
 similarity-pending 可更新，但不改生命週期。費率讀 `metadata_update_minor`；burn 與 revision 必須原子，
@@ -173,7 +177,7 @@ function serializeForSigning(
 
 ### 1.1 永久 entry 的 Admission v1
 
-**〔LEDGER-R-025〕** 封閉目錄內 24 種事件型別中，23 種永久事件一律使用同一套 entry-level Admission v1，**不由治理者逐筆核准或簽署**。事件完成原有單簽 ／ 多簽後，local prepared writer 凍結並由 Orbit identity 簽署唯一 BaseEntry（`id / payload / next / refs / clock / v / key / identity / sig`）；Web Worker 再搜尋頂層 proof：
+**〔LEDGER-R-025〕** 封閉目錄內 23 種事件型別中，22 種永久事件一律使用同一套 entry-level Admission v1，**不由治理者逐筆核准或簽署**。事件完成原有單簽 ／ 多簽後，local prepared writer 凍結並由 Orbit identity 簽署唯一 BaseEntry（`id / payload / next / refs / clock / v / key / identity / sig`）；Web Worker 再搜尋頂層 proof：
 
 ```text
 admission: { version: 1, workNonce: Uint8Array(8) }
@@ -201,7 +205,7 @@ workDigest = SHA-256("open4wd-ledger-admission-work-v1" || baseDigest || workNon
 
 **〔LEDGER-R-026〕** Admission v1 的 hash domain、shape 與難度是 protocol 常數，不是 `economy_config` 或動態 difficulty epoch。Public freeze 後若要變更，必須推出新 admission scheme 與新 access-controller manifest，公開 vectors，並由治理簽章指定 checkpoint 遷移；舊 v1 歷史仍永久可驗，未知 scheme fail-closed。
 
-**〔LEDGER-R-097〕** `ugc-upload` 的內容 admission 與 entry PoW admission 是不同層。事件 metadata 必須精確帶 `physicsManifestVersion` 與 64 位小寫 hex `physicsManifestDigest`；首次 CID 內容可得時，每個 peer 都在有界 Worker 內忽略 embedded manifest、從解碼後幾何與作者宣告獨立重建並重跑正式規則，重建 digest 必須同時等於 embedded 與 event reference。內容暫缺為 defer；schema、規則、型別、PhysicsFingerprint 或 digest 不符為 reject。這是收件即時面與本機的判斷，結果不進 fold；帳本的上傳紀錄只代表上傳者的宣告，比賽端以內容與宣告一致為取用條件（[D-20261122-02](../decisions/D-20261122-02-帳本上傳紀錄只代表宣告與比賽端以內容一致為取用條件.md)）。成功後的 `(CID,version,digest)` receipt（鍵另帶由內容重算的類型與 PhysicsFingerprint 摘要，以及現行准入規則的識別，規則改變後舊 receipt 不再命中）只存在本機 IndexedDB，不寫進 event、DerivedState 或 checkpoint，也不得接受遠端自報 verified flag。完整決策見 [D-20260811-02](../decisions/D-20260811-02-Canonical-PhysicsManifest與一次性Admission.md)。
+**〔LEDGER-R-097〕** `ugc-upload` 的內容 admission 與 entry PoW admission 是不同層。作品 CID 與內容 CID 的一致由事件 schema 判定、不需取得內容（[資料系統.md](../資料系統.md) 〔LEDGER-R-127〕）；內容 admission 讀作品根區塊所指的 GLB。事件 metadata 必須精確帶 `physicsManifestVersion` 與 64 位小寫 hex `physicsManifestDigest`；首次 CID 內容可得時，每個 peer 都在有界 Worker 內忽略 embedded manifest、從解碼後幾何與作者宣告獨立重建並重跑正式規則，重建 digest 必須同時等於 embedded 與 event reference。內容暫缺為 defer；schema、規則、型別、PhysicsFingerprint 或 digest 不符為 reject。這是收件即時面與本機的判斷，結果不進 fold；帳本的上傳紀錄只代表上傳者的宣告，比賽端以內容與宣告一致為取用條件（[D-20261122-02](../decisions/D-20261122-02-帳本上傳紀錄只代表宣告與比賽端以內容一致為取用條件.md)）。成功後的 `(CID,version,digest)` receipt（鍵另帶由內容重算的類型與 PhysicsFingerprint 摘要，以及現行准入規則的識別，規則改變後舊 receipt 不再命中）只存在本機 IndexedDB，不寫進 event、DerivedState 或 checkpoint，也不得接受遠端自報 verified flag。完整決策見 [D-20260811-02](../decisions/D-20260811-02-Canonical-PhysicsManifest與一次性Admission.md)。
 
 理由：CBOR canonical 編碼（RFC 8949 §4.2.1，map 鍵長度+字典序）→ deterministic；IPFS / OrbitDB 同棧；CBOR Tag 2/3 原生 bigint（economy minor units 不丟精度）；JS/Rust/Python 對齊實作。
 
@@ -228,4 +232,4 @@ workDigest = SHA-256("open4wd-ledger-admission-work-v1" || baseDigest || workNon
 
 `RaceConsensusAnchorEvent` 的 `BaseEvent.signature` 固定空值，signed payload 含 `matchId`、`gridContextDigest`、`gridSeed`、`roundIndex`、120-frame 對齊 `frame`、`checksum`、canonical `presentPeers`、`timestamp` 與發布者 `peerId`；`signatures[]` 必須由 `presentPeers` 的嚴格多數不同 signer 組成。外層 `MatchResultEvent` 只保存一份完整 `gridProof`，anchor 保存固定大小 binding，避免 8 人 × 5 回合合法事件超過 64 KiB。
 
-**〔LEDGER-R-032〕** **未啟用保留案：`asset-version-upgrade`**。下列六條只保留未來設計脈絡；此型別列在 24 型別事件目錄供設計追蹤，但不在現行 23 型別 admission allowlist，custom access-controller 必須拒絕，不能 persist 或 apply。若未來啟用，須先依 Admission scheme 的事件目錄 ／deep schema／ 簽章 ／reducer／ 測試與 protocol 升版流程完整落地：① 舊 CID `open4wd_version` **低於該 type 最新破壞牆**；② `event.peerId` = 舊 CID 血緣節點創作者；③ 新舊同 `type`；④ 新 CID `open4wd_version` > 舊；⑤ 舊 CID 不在仲裁黑名單；⑥ 新舊 CID mesh 幾何指紋一致（僅 extras 差異）。在正式啟用前，跨版本資產仍走一般上傳 ／fork 的既有有效流程，不得由 client 自行產生此事件。
+**〔LEDGER-R-032〕** **未啟用保留案：`asset-version-upgrade`**。下列六條只保留未來設計脈絡；此型別列在 23 型別事件目錄供設計追蹤，但不在現行 22 型別 admission allowlist，custom access-controller 必須拒絕，不能 persist 或 apply。若未來啟用，須先依 Admission scheme 的事件目錄 ／deep schema／ 簽章 ／reducer／ 測試與 protocol 升版流程完整落地：① 舊 CID `open4wd_version` **低於該 type 最新破壞牆**；② `event.peerId` = 舊 CID 血緣節點創作者；③ 新舊同 `type`；④ 新 CID `open4wd_version` > 舊；⑤ 舊 CID 不在仲裁黑名單；⑥ 新舊 CID mesh 幾何指紋一致（僅 extras 差異）。另外 `newCid` 必須等於以 `event.peerId` 與 `newContent` 算出的作品 CID（[資料系統.md](../資料系統.md) 〔LEDGER-R-127〕），新版紀錄的 `content` 取 `newContent`。在正式啟用前，跨版本資產仍走一般上傳 ／fork 的既有有效流程，不得由 client 自行產生此事件。

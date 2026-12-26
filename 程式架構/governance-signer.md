@@ -77,14 +77,14 @@ self-contained bundle（由 pinning repo 的 `pnpm ledger:rebirth-proof` 產生�
 `config-update`）核對這項設定：部署值帶證明而沒有設定時記錄 `initial-checkpoint-bundle-required`，部署值沒有證明而設定了時
 記錄 `initial-checkpoint-bundle-unexpected`，都以退出碼 3 結束；其餘指令不核對這項設定，也不讀 bundle。這幾個指令每次執行
 都在開啟資料目錄的任何儲存之前讀入 bundle 並離線驗完整份內容（descriptor 與 commitment、每一塊的 CID、各類區塊的大小上限、來源簽章鏈與切點、
-沒有未被引用的塊），並核對三項：bundle 描述的 `commitment` 與部署值 `initialCheckpointProof` 的 `commitment` 相同；
+名單變更與起始狀態、沒有未被引用的塊），並核對三項：bundle 描述的 `commitment` 與部署值 `initialCheckpointProof` 的 `commitment` 相同；
 `targetGovernanceSigners` 與部署值的 `governanceSigners` 去除重複並排序後逐項相同；來源位址與部署值的帳本位址不同。三項依這個順序核對，回報第一個不符的項目。檔案
 讀不到、驗不過或任一項不符時記錄 `initial-checkpoint-bundle-invalid` 並以退出碼 3 結束，development 也一樣。記錄另帶
 `reason`：`file-unreadable`（檔案不存在或讀取失敗）、`file-too-large`（檔案超過可讀入的大小）、`not-json`（內容不是 JSON）、
 `verification-failed`（離線驗證不過）、`commitment-mismatch`、`signers-mismatch`、`source-same-ledger`（三項核對各一）；`reason` 為
 `file-unreadable` 而讀檔錯誤帶系統代碼時另帶 `code`（例如 `ENOENT`、`EACCES`）。記錄不含路徑與檔案內容。非 development 的
-部署值由 `validateDeployment` 核對簽署者與來源位址兩項（`rebirth-governance-signers-mismatch`、`rebirth-source-ledger-must-differ`；簽署者依字串排序後逐項比對、不去除重複，有重複的名單另以 `governance-signer-count-invalid` 拒絕，見 [部署實際值與初始拓撲](../部署資訊/部署實際值與初始拓撲.md) 第 3 節），
-不符時以退出碼 3 結束（`run` 與管理指令記錄 `deployment-invalid`，`check` 記錄 `command-failed`，代碼在訊息內）；development 的部署值由 bundle 的核對回報這兩項。bundle 檔整份讀入後解析：可讀入的檔案
+部署值由 `validateDeployment` 核對來源位址、簽署者、世代與網路標籤四項（`rebirth-source-ledger-must-differ`、`rebirth-governance-signers-mismatch`、`rebirth-chain-generation-mismatch`、`rebirth-network-label-mismatch`；簽署者依字串排序後逐項比對、不去除重複，有重複的名單另以 `governance-signer-count-invalid` 拒絕，見 [部署實際值與初始拓撲](../部署資訊/部署實際值與初始拓撲.md) 第 3 節），
+不符時以退出碼 3 結束（`run` 與管理指令記錄 `deployment-invalid`，`check` 記錄 `command-failed`，代碼在訊息內）；development 的部署值由 bundle 的核對回報來源位址與簽署者兩項，世代與網路標籤由帳本組裝層在開帳本時比對（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-123〕）。bundle 檔整份讀入後解析：可讀入的檔案
 大小以執行環境單一字串的長度為上限（Node 24 為 536,870,888 位元組），超過時不讀入。區塊以 base64 存放，檔案大小約為
 區塊位元組合計的三分之四，所以區塊位元組合計超過約 384 MiB 的 bundle 讀不進來，這低於格式的 512 MiB 上限。讀入與驗證期間的
 記憶體用量是檔案大小的數倍，行程的記憶體配置要留這個餘裕。通過之後，`run`
@@ -147,7 +147,7 @@ Orbit identity 的固定 id 與瀏覽器相同，由 `createLedgerStack` 存在�
 接手同一份過期鎖的多個行程只有一個成功，其餘拒絕；接手途中被強制終止會留下權杖檔，之後對同一份舊鎖的接手都拒絕，需確認沒有實例在
 運作後人工刪除。
 心跳更新時發現鎖檔已被換掉或刪除，常駐實例 halt（`instance-lock-lost`）。`clear-halt`、`release-lock`、
-`config-export`、`config-update` 與 `resync` 都要先取得同一把鎖，取不到回退出碼 5，因此管理指令必須在常駐實例停止後執行。
+`config-export`、`config-update`、`resync` 與四個 `rebirth-*` 指令都要先取得同一把鎖，取不到回退出碼 5，因此管理指令必須在常駐實例停止後執行。
 `check` 不取實例鎖、不修改資料目錄，常駐實例運作中也可以執行。
 
 同主機的判斷（pid 存活檢查與 pid 重用例外）都假設主機名稱相同即共用同一 PID 命名空間：共用同一資料目錄的實例不得
@@ -172,6 +172,10 @@ ReadWriteOnce 資料卷與主迴圈的 foreign-instance 偵測（第 9 節）。
 | `config-export [--out <path>]`                                                     | 輸出下一代治理設定範本（第 12 節）                                       |
 | `config-update --file <path> --rationale <文字> [--dry-run] [--confirm <字串>]`     | 簽署並寫入治理設定更新，限簽署者一位（第 12 節）                           |
 | `resync [--confirm <字串>]`                                                         | 清空本機帳本資料，下一次 `run` 由對等節點以簽章鏈重新同步（第 8.1 節）       |
+| `rebirth-withdraw --request <path>`                                                | 簽署鏈重生的退出聲明（第 7.1 節）                                        |
+| `rebirth-endorse --request <path>`                                                 | 簽署鏈重生名單變更的背書（第 7.1 節）                                    |
+| `rebirth-accept --request <path>`                                                  | 新成員簽署接受（第 7.1 節）                                              |
+| `rebirth-announce-sign --announcement <path> --bundle <path> --role <source\|target>` | 簽署鏈重生公告（第 7.1 節）                                           |
 | `--version`                                                                        | 以一行 JSON 印出 `{version, commit, builtAt, ruleEpochs}`                |
 
 退出碼：0 成功、2 用法錯誤、3 設定錯誤（設定或部署值不合法、金鑰無法載入、`governanceSigners` 為空、來源檢查點證明的 bundle
@@ -181,6 +185,34 @@ ReadWriteOnce 資料卷與主迴圈的 foreign-instance 偵測（第 9 節）。
 `--confirm` 帶入，缺少或不符都回 5。`--dry-run` 在前置檢查（`release-lock`）或設定檔驗證（`config-update`）通過後，只印出
 確認字串並以 0 結束；前置或驗證不通過時照常回 5 或 3。`check --storage-self-test` 在系統暫存目錄建立暫存的 Level 儲存，
 暫存目錄必須可寫。
+
+### 7.1 鏈重生的離線簽署指令
+
+四個 `rebirth-*` 指令以治理金鑰簽署鏈重生所需的文件，不連網、不開啟帳本儲存；簽署內容的定義見
+[ledger-checkpoint.md](ledger-checkpoint.md) 第 3.1 節，流程見 [資料系統.md §19](../資料系統.md)。四個都接受 `--out <path>`、`--dry-run` 與
+`--confirm <字串>`，需要資料目錄（`SIGNER_DATA_DIR`）與金鑰設定。
+
+| 指令 | 輸入 | 金鑰的身分 |
+| --- | --- | --- |
+| `rebirth-withdraw` | 退出聲明的待簽檔 | 待簽檔基準名單的成員 |
+| `rebirth-endorse` | 名單變更的待簽檔 | 剩餘名單的成員 |
+| `rebirth-accept` | 名單變更的待簽檔 | 增員 |
+| `rebirth-announce-sign` | 公告與 bundle | `--role source` 為剩餘名單的成員，`target` 為新鏈的治理簽署者 |
+
+指令先驗輸入檔，再取實例鎖。簽署的 digest 由檔案內容重新計算；背書與接受的待簽檔記載的 digest 與算出的值不同時拒絕，退出聲明的待簽檔
+沒有 digest 欄。`rebirth-announce-sign` 先離線驗完整份 bundle，再由它重算公告在典禮時間以外的每一項，任一項不同即拒絕；典禮時間列在
+摘要，由操作者核對。其餘三個指令只讀待簽檔，不核對切點與重複簽署的證據，由操作者比對
+（[部署資訊/open-4wd-signer.md](../部署資訊/open-4wd-signer.md) 第 6.10 節）。
+
+指令印出摘要與 digest；退出聲明的摘要分「簽署內容」與「參考資訊，不在簽署內容內」兩區。確認字串為 `<指令名稱> <digest 前 16 個十六進位字元>`。
+簽章檔寫到 stdout，帶 `--out` 時寫入新檔，檔案已存在時不覆寫；摘要在帶 `--out` 時寫到 stdout，沒有帶時寫到 stderr。
+
+退出碼：0 成功（含 `--dry-run`）；2 缺選項或 `--role` 不合格；3 輸入檔、設定或金鑰不合格；5 取不到實例鎖、金鑰不具該身分、確認
+字串不符或輸出檔已存在。
+
+待簽檔與簽章檔是 closed version-1 shape 的 JSON：`withdrawal-request` 為 `{ version, kind, context }`，`membership-request` 為
+`{ version, kind, context, change, digest }`，簽章檔為 `{ version, kind, digest, signer, sig }`，其 `kind` 為 `withdrawal`、
+`endorsement`、`acceptance`、`announcement-source`、`announcement-target` 之一。
 
 ## 8. 同步閘
 
@@ -210,14 +242,14 @@ ingest failure）；之後連續 `SIGNER_SYNC_QUIET_MS` 毫秒 heads、最新檢
 （[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-120〕）；因此非 development 的工具以全新資料目錄啟動時，網路上必須已有
 節點回答查詢，全網第一個簽署工具除外。同一次啟動中只要有來源回報過檢查點（含被時限打斷的那次查詢中已經回報的），之後即使
 其餘來源回報尚無檢查點，也不以創世開庫：啟動以找不到來源失敗，重啟後重新查詢（〔LEDGER-R-114〕）。鏈重生後的帳本（部署值帶
-`initialCheckpointProof`）走同一條路：鏈驗證的起算點取自驗過的來源檢查點證明，「以創世開庫」指以證明的切點狀態開庫
+`initialCheckpointProof`）走同一條路：鏈驗證的起算點取自驗過的來源檢查點證明，「以創世開庫」指以證明的起始狀態開庫
 （[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-123〕）。
 
 **一次性首次起步（`--allow-genesis-start`）**：給一條鏈上第一個簽署工具（一般創世的新鏈，或鏈重生後的新鏈），由操作者在第一次建鏈時手動帶上，起來之後移除。
 只能由命令列帶入、沒有環境變數，也只有 `run` 接受（其他子命令帶它是用法錯誤）。它只改變「時限內找不到任何來源」這一種
 結果：改以創世開庫，條件是至少一次查詢完整跑完、而且啟動過程中沒有任何來源回報過檢查點。查到鏈照常落盤、來源回報尚無
 檢查點照常以創世開庫、兩條互斥的鏈照常失敗、曾有來源回報過檢查點（含這次無法判定的）時仍啟動失敗。鏈重生後的帳本上，
-以創世開庫即以來源檢查點證明的切點狀態開庫。拒絕啟動的情形：
+以創世開庫即以來源檢查點證明的起始狀態開庫。拒絕啟動的情形：
 
 - 本機帳本已有起點（已有檢查點、已有「已以創世為起點」紀錄，或留有「重新啟動進行中」紀錄）：帳本開 log 之前、寫入任何帳本資料之前即拒絕，以退出碼 3 結束，
   記錄 `allow-genesis-start-already-initialized`（說明本機帳本已有起點，請移除此參數）。參數若被留在部署設定裡，下一次重啟就會被拒，
@@ -226,7 +258,7 @@ ingest failure）；之後連續 `SIGNER_SYNC_QUIET_MS` 毫秒 heads、最新檢
   `ledger-checkpoint-bootstrap-interrupted`）；development 以同步對象下限為 0 起步時也一樣。連上回答查詢的來源後重啟，或以 `resync` 清空本機帳本資料。
 
 以創世、未經其他來源確認起步時（不論是這個參數或 development 的同步對象下限為 0），記錄 `genesis-start` 警告，`/status` 的
-`ledgerStart` 為 `{kind: 'genesis', unconfirmed: true}`。開庫前工具在本機由部署值的簽署者、網路標籤與世代算出帳本的 OrbitDB manifest，
+`ledgerStart` 為 `{kind: 'genesis', unconfirmed: true}`。開庫前工具在本機由部署值的簽署者、網路標籤、世代與 `initialCheckpointProof` 的 commitment（沒有證明時為 null）算出帳本的 OrbitDB manifest，
 部署值的帳本位址必須與算出的位址逐字相同，相同時把算出的 manifest 寫入本機（[ledger.md](ledger.md) 〔LEDGER-R-121〕、〔LEDGER-R-122〕）；以創世起步建出的帳本就在這個位址。
 非 development 的部署值驗證有任何錯誤即拒絕（退出碼 3），帳本位址不是由信任根算出的位址也在其中（例如 `ledger-address-trust-root-mismatch`）。development 的驗證錯誤只降為警告，
 位址的問題由 `run` 開帳本時擋下，分三種情形（以簽署者名單不是空的、金鑰載入成功等其他啟動檢查都通過為前提）。位址形狀合法、信任根算得出位址而兩者不同：驗證回報的 `ledger-address-trust-root-mismatch` 降為警告，`run` 啟動失敗（退出碼 4、記錄 `runtime-start-failed`，記錄的 `error.code` 為 `ledger-trust-root-mismatch`），不向對等節點查詢帳本資料，資料目錄的條目儲存與內容儲存不寫入任何塊。位址形狀合法而信任根算不出位址：驗證回報的 `ledger-address-uncomputable` 降為警告。位址是字串而不是形狀合法的位址（空字串是留空，不在此列；只有空白字元的字串算在內）：驗證回報的 `ledger-address-invalid` 降為警告。後兩種情形 `run` 都在開帳本時失敗（退出碼 4、記錄 `runtime-start-failed`）：帳本的組裝層（`createLedgerStack`）在建立它的任何資源之前以 `TypeError` 拒絕（[ledger.md](ledger.md) 〔LEDGER-R-122〕「開帳本時的比對」）。部署值讀得進來、是物件而欄位型別不對時不走降為警告：`stage` 不是字串、`basePath` 不是字串、`ledgerAddress` 不是字串、`governanceSigners` 不是陣列或含有不是字串的元素、`networkLabel` 不是字串、`chainGeneration` 不是數字、`genesisTimestamp` 不是數字（缺少欄位也算型別不對），工具以 `deployment-values-shape-invalid` 拒絕載入部署值，`check` 與 `run` 以退出碼 3 結束，development 也一樣。「已以創世為起點」紀錄在開庫成功之後才寫入，
@@ -356,9 +388,9 @@ halted 時行程不退出，持續提供健康端點：`/healthz` 仍回 200，`
 `config-export` 在同步閘通過後讀 `DerivedState.economyConfig`，輸出 `epoch + 1` 的範本：`signedAt`、`signers` 依
 [程式參數/economy-config.md](../程式參數/economy-config.md) 第 17.3 節留空，其餘欄位沿用目前值；`--out` 以新建方式寫檔，已存在回 5。
 
-**〔GSIGN-R-007〕** `config-update` 只在目前簽署者恰為一位、且就是本節點時寫入：簽署者不是恰好一位回退出碼 5 並說明多人收簽由
-issue 001539 實作；本節點不是那位簽署者回 5。新設定依序檢查結構（`isEconomyConfigShape`）、`signedAt` 為 0 且 `signers`
-為空、revShare 不變式、新簽署者集合合法（N=1 或 N≥3）、epoch 連號、確有變更；前四項不符屬設定錯誤（3），後兩項屬前置
+**〔GSIGN-R-007〕** `config-update` 只在目前簽署者恰為一位、且就是本節點時寫入：簽署者不是恰好一位回退出碼 5 並說明需要多人收簽、
+本工具只支援一位簽署者；本節點不是那位簽署者回 5。新設定依序檢查結構（`isEconomyConfigShape`）、`signedAt` 為 0 且 `signers`
+為空、revShare 不變式（四層總和為 100、`maxDepth` 為 4、`shapeOriginTierPct` 不大於 `currentTierPct`）、新簽署者集合合法（N=1 或 N≥3）、epoch 連號、確有變更；前四項不符屬設定錯誤（3），後兩項屬前置
 條件（5）。另需 `--rationale`（UTF-8 不超過 4096 bytes）、沒有 halt，以及確認字串
 `config-update <prev>-><epoch> <設定檔原始 bytes 的 SHA-256 前 16 hex>`。
 
@@ -402,7 +434,7 @@ heads 交換傳出。
   `ledgerStart`、`lastErrorCode`、`buildInfo`。`pendingAnnouncement` 為 null 或 `{count, oldestCheckpointCid, attempts, lastErrorCode}`
   （定稿公告待送出的筆數、最舊一筆、連續失敗輪數與最近一次錯誤代碼，不輸出錯誤訊息；代碼見 [ledger.md §11](ledger.md#11-ledgerapi)）。
   `ledgerStart` 為 null（尚未啟動，或沒有經過以簽章鏈啟動的程序：動態 genesis）或 `{kind, unconfirmed}`：這次啟動帳本的
-  起點，`kind` 為 `local`（照本機現況開庫）、`genesis`（以創世開庫；鏈重生後的帳本為以切點狀態開庫）或 `checkpoint`（以簽章鏈取得的最新檢查點為起點），`unconfirmed`
+  起點，`kind` 為 `local`（照本機現況開庫）、`genesis`（以創世開庫；鏈重生後的帳本為以起始狀態開庫）或 `checkpoint`（以簽章鏈取得的最新檢查點為起點），`unconfirmed`
   只在以創世開庫而沒有任何來源確認鏈上尚無檢查點時為 true（第 8 節）。
   `sync` 為 null（帳本沒有提供同步狀態）或 `{trustedBase, singleSource, stale, unresolved, behindGenerations, remoteLatestCid,
   behindReason, rebaseAdvised, conflict, lastQueryOutcome, lastQueryAt}`：同步中的起點、來源旗標、落後的代數與來源最新一代
@@ -445,25 +477,24 @@ digest，不打 latest。映像與部署細節見 [部署資訊/open-4wd-signer.
   全網第一個簽署工具以 `--allow-genesis-start` 一次性起步（第 8 節）。
 - 工具執行中不自動重新同步：落後追不上時由操作者停掉實例後執行 `resync`；唯一簽署者發現網路上有本機沒有、只能由本金鑰簽出的
   檢查點時 halt（第 9 節），不丟棄本機資料。
-- 內容區塊沒有 GC，資料目錄隨帳本成長（issue 001548）。
-- 同步層對遺失的 heads 更新沒有保證時效的補送；工具只對自己有票的本體以 heads 重送緩解（issue 001549）。
+- 內容區塊沒有 GC，資料目錄隨帳本成長。
+- 同步層對遺失的 heads 更新沒有保證時效的補送；工具只對自己有票的本體以 heads 重送緩解。
 - 提案者寫入鎖定後、寫出提案前中斷時，下一次 `proposeCheckpoint()` 由內容塊取回同一本體重送；本體塊取不到時主迴圈維持等待並記錄
-  `locked-without-votable-candidate`（issue 001544）。
-- 切面的硬上限也滿時提案與投票事件寫不進，工具以 `cut-full` 退避（issue 001563）；保留額度在三位以上簽署者時的限制見
-  [ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-110〕（issue 001566）。
+  `locked-without-votable-candidate`。
+- 切面的硬上限也滿時提案與投票事件寫不進，工具以 `cut-full` 退避；保留額度在三位以上簽署者時的限制見
+  [ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-110〕。
 - 定稿公告待送出清單中最舊一筆的憑證在本機取不到時，帳本每輪都停在那一筆，`pendingAnnouncement` 不會自行清空，
   `lastErrorCode` 一直是 `certificate-unavailable`；這只在本機儲存遺失時出現，出口是停掉實例後執行 `resync`（第 8.1 節），清空時
   一併清除待送出清單。清單滿 24 筆後新的定稿以 `announcement-backlog-full` 被拒，工具退避、不 halt。帳本在衝突隔離中時停送，
   `lastErrorCode` 為 `conflict-quarantine`。
 - 帳本的採納背景重掃不反映在 `/status`（[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-041〕）。
 - 只有一個瀏覽器加簽署工具的拓撲下，開房的房間公告因 rooms topic 沒有其他訂閱者而失敗；工具只訂閱帳本 topic，不改變這個
-  限制（issue 001550）。
+  限制。
 - 部署到 private-playtest 或 public 的 pinning 節點必須執行 vendored 帳本接受檢查點控制事件、並套用檢查點切面與時鐘規則
   （[ledger-checkpoint.md](ledger-checkpoint.md) 〔LEDGER-R-045〕、〔LEDGER-R-107〕、〔LEDGER-R-108〕）的版本
   （[pinning-service.md](pinning-service.md) 第 7 節）；不符合這項條件的 pinning 節點會拒收工具寫出的事件，並保留、交換孤兒 heads。
-- 以空位址（動態 genesis）啟動時，暫時開庫會在內容區塊與 keystore 多留一個不簽任何條目的 Orbit identity；數量隨空位址啟動次數增加
-  （併 issue 001548 觀察）。
-- 簽署者多於一位時無法 `config-update`，直到多人收簽落地（issue 001539）。
+- 以空位址（動態 genesis）啟動時，暫時開庫會在內容區塊與 keystore 多留一個不簽任何條目的 Orbit identity；數量隨空位址啟動次數增加。
+- 簽署者多於一位時無法 `config-update`：這時的設定更新需要多人收簽，本工具不提供。
 
 ## 18. 跨模組對接
 

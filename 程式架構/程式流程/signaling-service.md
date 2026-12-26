@@ -32,6 +32,7 @@ flowchart TB
         Node[Node／ws adapter]
         Core[共用純協定核心]
         TT[POST /turn-token<br/>選配 TURN 短期憑證]
+        PR[POST /presence<br/>房主在線查詢]
     end
 
     P1 --> C1
@@ -42,13 +43,14 @@ flowchart TB
     GS <-.->|純 P2P fallback| P2
     Core -->|signed signal-v1| P2
     P1 -.->|"proof 驗身"| TT
+    P1 -.->|"快速配對選房前批次查詢"| PR
     P1 -. WebRTC P2P .-> P2
 
     style SG1 fill:transparent,stroke:#b9c4d2,stroke-dasharray:4 3
     classDef local fill:#e8f3ec,stroke:#3f8f5f,stroke-width:1.4px,color:#173525;
     classDef chain fill:#e7eefb,stroke:#3f6bb0,stroke-width:1.4px,color:#152848;
     class P1,P2 local
-    class WSS,GS,CF,Node,Core,TT chain
+    class WSS,GS,CF,Node,Core,TT,PR chain
 ```
 
 架構權威見 [signaling-service.md §3](../signaling-service.md)（協定核心 ＋ 傳輸適配器、伺服器義務、安全規則）。

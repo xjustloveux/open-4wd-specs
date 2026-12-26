@@ -175,9 +175,10 @@ Tripo / Meshy 出的單一 mesh 不含 `Mount_Weapon` empty，也無法區分 la
 
 ### 4.3 上鏈動作
 
-1. 以 canonical UnixFS profile 匯入 GLB（CIDv1 + sha2-256、1 MiB fixed chunks、balanced、raw leaves、無 metadata），寫入完整 exact block set；≤ 1 MiB root 為 raw，較大 root 為 dag-pb
-2. ledger 寫一筆 UGC asset record（CID + 創作者簽章 + 元資料）
-3. **CID 鎖死、GLB extras immutable**
+1. 以 canonical UnixFS profile 匯入 GLB（CIDv1 + sha2-256、1 MiB fixed chunks、balanced、raw leaves、無 metadata），寫入完整 exact block set；≤ 1 MiB root 為 raw，較大 root 為 dag-pb；這個 root 是內容 CID
+2. 以創作者 PeerId 與內容 CID 建立作品根區塊並一併寫入；作品根區塊的 CID 是作品 CID，格式見 [資料系統.md §2](資料系統.md#2-cid-命名空間) 〔LEDGER-R-127〕
+3. ledger 寫一筆 UGC asset record（作品 CID + 內容 CID + 創作者簽章 + 元資料）；分享、fork 與各種帳本事件都以作品 CID 指稱這件作品
+4. **CID 鎖死、GLB extras immutable**
 
 ### 4.4 上鏈後可變欄位
 
@@ -191,18 +192,19 @@ Tripo / Meshy 出的單一 mesh 不含 `Mount_Weapon` empty，也無法區分 la
 
 ### 4.5 CAR 保存與本機補回
 
-上鏈 UGC 的詳情頁可下載標準 CAR v1 保存包。保存包固定**一個 root**，並包含該 canonical
-UnixFS root 的完整可達 block set；frame 順序不具語意。logical GLB 上限 80 MiB、單 block 上限
-1 MiB、完整 block 數上限 81。匯入會逐 block 驗 CID digest、重建完整 GLB、以相同 profile
-重新匯入並要求 root 與 block set 完全一致；多 root、重複 block、缺 block、額外不可達 block、
-非 canonical UnixFS、截斷或 digest 不符皆拒絕。
+上鏈 UGC 的詳情頁可下載標準 CAR v1 保存包。保存包固定**一個 root**，即作品 CID，並包含作品根
+區塊與它指向的 canonical UnixFS 內容的完整可達 block set；frame 順序不具語意。logical GLB 上限
+80 MiB、單 block 上限 1 MiB、內容的 block 數上限 81，另加一個作品根區塊。匯入會逐 block 驗 CID
+digest、驗證作品根、重建完整 GLB、以相同 profile 重新匯入並要求內容 CID 與 block set 完全一致
+（[資料系統.md §2](資料系統.md#2-cid-命名空間) 〔LEDGER-R-128〕）；多 root、root 不是作品根、重複 block、
+缺 block、額外不可達 block、非 canonical UnixFS、截斷或 digest 不符皆拒絕。
 
-任何持有者都可將合格 CAR 匯入本機 Helia，精確補回原 CID。此動作不是 Stage 1 上傳或 Stage 3
+任何持有者都可將合格 CAR 匯入本機 Helia，精確補回原作品 CID。此動作不是 Stage 1 上傳或 Stage 3
 上鏈：不建立 `ugc-upload`、不改作者／血緣、不收費，也不進入相似度、文字或作品合法性檢核。
 匯入不依賴登入、帳本、pinning 或連線；只影響目前裝置的內容庫，成功後按一般 LRU 自然淘汰。
 專案仍在開發中，只有此 canonical profile；不提供舊格式雙讀、alias 或 migration。
 
-CAR 與「匯出可編輯 GLB」目的不同：CAR 保存 canonical UnixFS blocks 與原 CID；GLB 匯出則從
+CAR 與「匯出可編輯 GLB」目的不同：CAR 保存作品根、canonical UnixFS blocks 與原作品 CID；GLB 匯出則從
 已驗證 CID 的完整 canonical bytes 展開 Draco、把 KTX2 轉成內嵌 PNG，移除 marker 與衍生快取，
 供 DCC 修改。要在一般 GLB 檢視器或 DCC 開啟資產，一律用這份可編輯 GLB：canonical bytes 把
 Draco 與 KTX2 列為 `extensionsRequired`，不具備兩種解碼能力的檢視器會無貼圖或打不開
@@ -230,7 +232,7 @@ quota 限制。可選立即取回或稍後取回；名單存在但 canonical byt
 ```text
 原作 CID:A
   ├─ Fork 1（CID:B，parent=A）   創作者 X
-  │   ├─ Fork 1.1（CID:C，parent=B，血緣=[B,A]）  創作者 Y
+  │   ├─ Fork 1.1（CID:C，parent=B）  創作者 Y
   └─ Fork 2（CID:D，parent=A）   創作者 Z
 ```
 
@@ -239,7 +241,7 @@ quota 限制。可選立即取回或稍後取回；名單存在但 canonical byt
 - `childCid: CID` / `parentCid: CID`（直接父節點；**無 ancestors 欄**）
 - 衍生創作者簽章
 
-> **血緣 ＝fold derive、事件自報不可信**：royalty 血緣（`[parent, grandparent]` 至多 2 筆；`[0]=parent`、`[1]=grandparent`；深度 1 只有 `[parent]`）由 `UgcUploadEvent.metadata.parentCid` 的 parent 邊在 fold 端推導（`forkLineage`）——不吃事件自報的血緣串。**為何只到兩層**：三層分潤 = 本人 70 / parent 20 / grandparent 10，本人即 record 自身，故 derived record 只需 parent + grandparent 即可一筆算清全部 royalty 收受者（無需再抓父節點 record）。更深的血緣（曾祖以上）非 royalty 對象，要瀏覽族譜時靠 `parent` 邊逐跳上溯重建（見 [資料系統.md §4 ForkTreeDerivedState](資料系統.md)）。
+> **血緣由 fold 推導**：血緣紀錄 `forkLineage` 記作品的第 0 層外形原始作品與往上至多 3 個外形層（由近到遠），由 `UgcUploadEvent.metadata` 的 `parentCid` 與自報外形指紋、以及 parent 的血緣紀錄推導；事件沒有血緣串欄位。外形層的定義與四層分潤的角色見 [版權.md §3](版權.md)，一筆紀錄即可算清全部 royalty 收受者。完整族譜靠 `parent` 邊逐跳上溯重建（見 [資料系統.md §4 ForkTreeDerivedState](資料系統.md)）；詳情頁的衍生來源是 `metadata.parentCid` 的直接 parent。
 
 ### 5.3 Fork 約束
 
@@ -250,7 +252,7 @@ Fork 授權、血緣、深度與經濟政策只由 [版權.md §3–§4](版權.
 
 原創判定依資產類型聚合：剛體類 `rigidDiff` 取所有物理差異維度的**最大分量**，避免顯著單維變更被平均稀釋；非剛體類 `functionalDiff`／`chipDiff` 採 **OR 邏輯**，mesh 外觀或 sidecar 功能任一達門檻即算有意義修改。精確欄位、比較順序與跨 `fingerprintVersion` 行為見 [程式架構/ugc-fork.md §3–§4](程式架構/ugc-fork.md)。
 
-### 5.4 三層分潤
+### 5.4 四層分潤
 
 分潤角色與 fork 血緣政策只由 [版權.md §3](版權.md) 定義；百分比公式與整除行為只由
 [算式表.md §15](算式表.md) 定義，治理值由 [economy-config.md §17](程式參數/economy-config.md#17-economy-configorbitdb-動態治理) 提供。
@@ -269,7 +271,8 @@ Fork 授權、血緣、深度與經濟政策只由 [版權.md §3–§4](版權.
 
 | 欄位                               | 寫入位置                                                           | 變動性                                  |
 | ---------------------------------- | ------------------------------------------------------------------ | --------------------------------------- |
-| GLB binary                         | IPFS（內容 = CID）                                                 | ❌ immutable                            |
+| GLB binary                         | IPFS（內容 CID）                                                   | ❌ immutable                            |
+| 作品根區塊（作者 + 內容 CID）      | IPFS（作品 CID）                                                   | ❌ immutable                            |
 | GLB Root Extras（結構性 metadata） | 同上                                                               | ❌ immutable                            |
 | 顯示名稱 / 描述 / tag              | `UgcUploadEvent.presentation` revision 0＋`UgcMetadataUpdateEvent` | ✏️ exact CID 可改；每次更新由原作者另簽 |
 | 創作者署名 / fork 關係             | ledger record                                                      | ❌ 不可改                               |

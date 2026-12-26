@@ -437,7 +437,7 @@ export interface MeshFingerprint {
 
 `AssetStorage` 是尚未接線的保留接縫，目前沒有實作、啟動注入或 consumer。現行內容讀取由
 `bootstrap/asset-source` 統一解析 `builtin:`／`local:`／CID，再由 `ugc-content/UgcBlockSource`
-處理 CID 多來源取塊；本節不得被解讀成已存在另一套儲存 runtime。
+處理作品 CID 的多來源取塊與驗證（[資料系統.md §2](../資料系統.md#2-cid-命名空間) 〔LEDGER-R-128〕）；本節不得被解讀成已存在另一套儲存 runtime。
 
 ```typescript
 export interface AssetStorage {
@@ -568,8 +568,9 @@ export interface CheckpointRoundSummary {
   readonly roundEndsAt: Timestamp | null;
   readonly trigger: {
     readonly satisfied: boolean;
-    readonly reason: "genesis" | "interval" | "entry-count" | null;
+    readonly reason: "genesis" | "interval" | "entry-count" | "entry-bytes" | null;
     readonly entryCount: number;
+    readonly entryBytes: number; // 同一批條目編碼後 bytes 長度的合計
   };
 }
 
@@ -596,7 +597,7 @@ interface LedgerStackRebaseHistory {
 
 `LedgerStack.connect(signal?: AbortSignal)` 在借用的儲存上建立一個線上世代並回傳帳本埠。`signal` 中止時，驗證明、以簽章鏈啟動或重新啟動的查詢、取狀態塊與 pin 等等待隨即結束，已建立的資源依反向順序關閉（log、准入事件日誌、檢查點庫、網路 IPFS），之後一律以中止原因拒絕，不改包成其他失敗代碼；stack 回到未連線狀態，之後可以照常 `shutdown()`。連線在寫入「已以創世為起點」紀錄之前也檢查中止，中止後不寫入。瀏覽器外殼把每次啟動的中止信號傳給它（[pwa-offline.md](pwa-offline.md) 的線上世代的組裝）。
 
-> `LedgerEvent` 事件目錄、`DerivedState` 完整巢狀結構（hot/cold、coldMatchPartitions、退役 / 信譽 / fork 血緣）皆以 [ledger-checkpoint.md §3·§4](ledger-checkpoint.md) 為權威，本介面不重列。`UGCMetadata.type` 為 per-type `open4wd_version` marker 模型（[版本規範.md B 軸](../版本規範.md)）；`forkLineage` 至多 2 層 `[parent, grandparent]`。
+> `LedgerEvent` 事件目錄、`DerivedState` 完整巢狀結構（hot/cold、coldMatchPartitions、退役 / 信譽 / fork 血緣）皆以 [ledger-checkpoint.md §3·§4](ledger-checkpoint.md) 為權威，本介面不重列。`UGCMetadata.type` 為 per-type `open4wd_version` marker 模型（[版本規範.md B 軸](../版本規範.md)）；`forkLineage` 至多 3 層 `[parent, grandparent, great-grandparent]`。
 
 ## 6. KeyManager
 
@@ -746,24 +747,28 @@ HTTP 實作會嚴格解析 `/provider` 與 `/stats`。`isReadable()` 只判斷 d
 連結；adapter 拒絕 credentials、query、fragment、非 HTTPS 與未知鍵，但不依內容推導信任或
 合規狀態。`pin()`／`unpin()` 使用 `KeyManager.signPayload()` 產生既有 API 所需的
 canonical DAG-CBOR 簽章。`pin()`／`unpin()` 簽章之前先檢查 `cid` 是 CIDv1 的 canonical base32 字串、至多 256 字元
-（與事件 schema 的內容 CID 欄位同一判定，[ledger-admission.md](ledger-admission.md) 〔LEDGER-R-125〕），不合格時回
+（與事件 schema 的塊 CID 欄位同一判定，[ledger-admission.md](ledger-admission.md) 〔LEDGER-R-125〕），不合格時回
 `code: "invalid-cid"` 的失敗，不送出請求。實作見 [pinning-service.md](pinning-service.md)。
 507 配額失敗維持 `code: "quota-exceeded"`，並只在 server body 恰為 `{ error: "QUOTA_EXCEEDED", reason }` 且 `reason` 為
 `PINNING_QUOTA_REASONS` 之一時附加 `reason`（各值的意義見 [pinning-service.md §2](pinning-service.md#2-管理-api)）；adapter 不保留原始 error body。
-403 的 body 恰為 `{ error: "DMCA_TAKEN_DOWN" }` 時失敗代碼為 `"dmca-taken-down"`（CID 在該 provider 的 DMCA 下架期間，
-[dmca.md §5.1](dmca.md#51-下架期間的-cid)）；其餘 403，以及 body 缺席或無法解析時，為 `"forbidden"`。
+403 的 body 恰為 `{ error: "DMCA_TAKEN_DOWN" }` 時失敗代碼為 `"dmca-taken-down"`（作品的內容在該 provider 的 DMCA 下架期間，
+[dmca.md §5.1](dmca.md#51-下架期間的內容)），恰為 `{ error: "BLACKLISTED" }` 時為 `"blacklisted"`（CID 在帳本黑名單內）；其餘 403，以及
+body 缺席或無法解析時，為 `"forbidden"`。422 的 body 恰為 `{ error: "INVALID_WORK" }` 時失敗代碼為 `"invalid-work"`（CID 不是一件合格的作品，
+或與 provider 的帳本紀錄不同），其餘 422 為 `"http-error"`。503 的 body 恰為 `{ error: "WORK_RETIRED" }` 時為 `"work-retired"`（provider 的帳本把作品記為退役），
+其餘 503 為 `"http-error"`。作品保存請求依這些代碼決定補送或結束，見
+[pinning-service.md §2.1](pinning-service.md#21-客戶端的保存請求佇列)。
 
 Provider DMCA client 的 `submitNotice()` 送出下架通知被拒時：422 的 body 恰為 `{ error: "service_managed_content" }` 時
-失敗代碼為 `"service-managed-content"`，503 的 body 恰為 `{ error: "content_check_unavailable" }` 時為
+失敗代碼為 `"service-managed-content"`，恰為 `{ error: "content_unresolved" }` 時為 `"content-unresolved"`，503 的 body 恰為 `{ error: "content_check_unavailable" }` 時為
 `"content-check-unavailable"`；422／503 的 body 不符或無法解析時為 `"http-error"`。錯誤 body 不保留。
 
 `PinningProvider` 不提供遠端 pin inventory 列舉；節點內部的 cluster list 只供配額、stats 與
-reconcile。線上 UGC 讀取會先嘗試本機快取與 Helia／Bitswap，短 timeout 後才以同一 UGC root
-呼叫 `getBlockUrl(rootCid, blockCid)`；每條路徑共用 CID、大小上限與 sanitizer 驗證。多個
+reconcile。線上 UGC 讀取會先嘗試本機快取與 Helia／Bitswap，短 timeout 後才以同一作品 CID 為 root
+呼叫 `getBlockUrl(rootCid, blockCid)`；作品根區塊與內容區塊使用同一個 root。每條路徑共用 CID、大小上限與 sanitizer 驗證。多個
 provider 是 first-valid-wins；2xx 只代表 transport 候選，內容驗證失敗必須繼續下一個，不得
 阻斷 fallback。沒有 root context 的 raw gateway URL 不屬受 provider policy 控制的讀取契約。
 `UgcBlockSource.get(rootCid, blockCid)` 的各 block request 可在全域 8／每來源 4 的上限內並行；
-privacy-first 預設延遲 hedge，speed-first 可立即 hedge。完整 DAG 重組與 canonical root 驗證完成
+privacy-first 預設延遲 hedge，speed-first 可立即 hedge。作品根驗證、完整 DAG 重組與內容 CID 驗證完成
 後才可交給 GLB sanitizer／render／指紋流程，任何 partial union 都不是可用資產。
 
 `source` 只記錄候選來自玩家手動設定、當次 session 或 community registry，不是 trust level。

@@ -16,17 +16,17 @@ slug: null
 
 | 來源 \ 目標 | [共識帳本](#共識帳本11-檔) | [經濟](#經濟8-檔) | [UGC版權](#ugc版權17-檔) | [材質](#材質2-檔) | [建模物理](#建模物理12-檔) | [比賽房間](#比賽房間28-檔) | [信譽仲裁](#信譽仲裁8-檔) | [版本部署](#版本部署19-檔) | [資安](#資安6-檔) | [前端主題](#前端主題43-檔) | [治理營運](#治理營運5-檔) | [跨域](#跨域16-檔) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [共識帳本](#共識帳本11-檔) | — | 11 | 6 | 0 | 8 | 14 | 13 | 17 | 2 | 5 | 4 | 8 |
-| [經濟](#經濟8-檔) | 16 | — | 6 | 0 | 4 | 4 | 1 | 3 | 0 | 1 | 2 | 3 |
-| [UGC版權](#ugc版權17-檔) | 14 | 8 | — | 3 | 24 | 5 | 16 | 6 | 4 | 9 | 1 | 12 |
+| [共識帳本](#共識帳本11-檔) | — | 11 | 7 | 0 | 8 | 14 | 13 | 19 | 2 | 6 | 4 | 8 |
+| [經濟](#經濟8-檔) | 16 | — | 7 | 0 | 4 | 5 | 1 | 3 | 0 | 2 | 2 | 3 |
+| [UGC版權](#ugc版權17-檔) | 18 | 8 | — | 3 | 24 | 5 | 18 | 7 | 4 | 9 | 1 | 12 |
 | [材質](#材質2-檔) | 2 | 0 | 2 | — | 5 | 2 | 0 | 3 | 0 | 1 | 0 | 0 |
 | [建模物理](#建模物理12-檔) | 9 | 2 | 11 | 7 | — | 13 | 1 | 10 | 0 | 6 | 0 | 9 |
-| [比賽房間](#比賽房間28-檔) | 19 | 4 | 3 | 2 | 21 | — | 12 | 16 | 10 | 11 | 0 | 17 |
-| [信譽仲裁](#信譽仲裁8-檔) | 14 | 3 | 11 | 0 | 4 | 8 | — | 1 | 3 | 0 | 0 | 3 |
-| [版本部署](#版本部署19-檔) | 23 | 5 | 1 | 2 | 3 | 14 | 7 | — | 10 | 6 | 5 | 8 |
-| [資安](#資安6-檔) | 11 | 1 | 5 | 1 | 4 | 9 | 4 | 5 | — | 1 | 2 | 1 |
-| [前端主題](#前端主題43-檔) | 7 | 2 | 13 | 2 | 23 | 9 | 0 | 18 | 3 | — | 0 | 15 |
-| [治理營運](#治理營運5-檔) | 9 | 2 | 1 | 1 | 2 | 0 | 0 | 7 | 1 | 0 | — | 0 |
+| [比賽房間](#比賽房間28-檔) | 19 | 4 | 3 | 2 | 21 | — | 12 | 17 | 10 | 11 | 0 | 17 |
+| [信譽仲裁](#信譽仲裁8-檔) | 15 | 3 | 13 | 0 | 4 | 8 | — | 1 | 3 | 0 | 0 | 2 |
+| [版本部署](#版本部署19-檔) | 25 | 5 | 1 | 2 | 3 | 15 | 7 | — | 10 | 6 | 5 | 8 |
+| [資安](#資安6-檔) | 11 | 2 | 5 | 1 | 4 | 9 | 4 | 6 | — | 1 | 2 | 1 |
+| [前端主題](#前端主題43-檔) | 10 | 4 | 13 | 2 | 23 | 9 | 0 | 20 | 3 | — | 0 | 15 |
+| [治理營運](#治理營運5-檔) | 10 | 2 | 1 | 1 | 2 | 0 | 0 | 7 | 1 | 0 | — | 0 |
 | [跨域](#跨域16-檔) | 20 | 6 | 24 | 2 | 16 | 42 | 13 | 31 | 13 | 31 | 1 | — |
 
 ## 共識帳本（11 檔）
@@ -45,7 +45,7 @@ slug: null
 | [程式架構/程式流程/ledger.md](程式架構/程式流程/ledger.md) | impl-flow | 程式級流程圖：Checkpoint／Partition／Sync |
 | [資料系統.md](資料系統.md) | canon | ledger／IPFS／canonical 序列化／治理事件 |
 
-決策檔 86 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 96 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ### 共識帳本依賴圖（1/2）
 
@@ -115,6 +115,7 @@ flowchart TB
 | [README](conformance/README.md) | [資料系統](資料系統.md) | 連結 |
 | [比賽進行](流程/比賽進行.md) | [資料系統](資料系統.md) | 連結 |
 | [protocol](程式參數/protocol.md) | [資料系統](資料系統.md) | 連結 |
+| [governance-signer](程式架構/governance-signer.md) | [資料系統](資料系統.md) | 連結 |
 | [ledger-admission](程式架構/ledger-admission.md) | [資料系統](資料系統.md) | 連結 |
 | [ledger-checkpoint](程式架構/ledger-checkpoint.md) | [資料系統](資料系統.md) | 連結 |
 | [ledger-settlement](程式架構/ledger-settlement.md) | [資料系統](資料系統.md) | 連結 |
@@ -131,15 +132,15 @@ flowchart TB
 | 檔案 | type | 說明 |
 |---|---|---|
 | [流程/比賽結算.md](流程/比賽結算.md) | flow | 名次／鑄幣／分潤／信譽／TrueSkill |
-| [流程/衍生.md](流程/衍生.md) | flow | Fork 樹＋三層分潤＋反複製檢查 |
+| [流程/衍生.md](流程/衍生.md) | flow | Fork 樹＋四層分潤＋反複製檢查 |
 | [程式參數/economy-config.md](程式參數/economy-config.md) | registry | OrbitDB 動態治理 economy config |
 | [程式架構/bootstrap.md](程式架構/bootstrap.md) | impl | 站點組裝、正式 provider、derived registry 與 runtime 接線契約 |
 | [程式架構/economy.md](程式架構/economy.md) | impl | 鑄幣／燒幣／比賽結算／分潤拆分／EconomyConfig |
 | [程式架構/ledger-settlement.md](程式架構/ledger-settlement.md) | impl | 比賽結果、經濟結算結構與簽章交換協議 |
 | [算式表.md](算式表.md) | registry | 物理／武器／經濟／信譽各核心算式 |
-| [經濟系統.md](經濟系統.md) | canon | 三層分潤、虛擬貨幣、通膨控制 |
+| [經濟系統.md](經濟系統.md) | canon | 四層分潤、虛擬貨幣、通膨控制 |
 
-決策檔 19 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 22 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ```mermaid
 flowchart TB
@@ -178,14 +179,14 @@ flowchart TB
 | [UGC機制.md](UGC機制.md) | canon | 上傳／編輯／送出（本機測試／上鏈／可編輯 GLB）／Fork |
 | [流程/DMCA.md](流程/DMCA.md) | flow | Provider-scoped Notice／Counter-Notice／下架、恢復與簽章收件匣 |
 | [流程/UGC上傳.md](流程/UGC上傳.md) | flow | 上傳／編輯／送出（本機測試／上鏈／可編輯 GLB）三階段 |
-| [流程/衍生.md](流程/衍生.md) | flow | Fork 樹＋三層分潤＋反複製檢查 |
+| [流程/衍生.md](流程/衍生.md) | flow | Fork 樹＋四層分潤＋反複製檢查 |
 | [版權.md](版權.md) | canon | DMCA／反複製／五層防護 |
 | [程式參數/protocol.md](程式參數/protocol.md) | registry | 共識、物理、UGC、安全、帳本、配對與比賽參數 |
 | [程式架構/anti-piracy.md](程式架構/anti-piracy.md) | impl | mesh 指紋／相似度搜尋／上傳期 pending／爭議路由 |
 | [程式架構/bootstrap.md](程式架構/bootstrap.md) | impl | 站點組裝、正式 provider、derived registry 與 runtime 接線契約 |
 | [程式架構/dmca.md](程式架構/dmca.md) | impl | Notice／Counter 表單／黑名單檢查／下架・恢復・repeat-infringer |
 | [程式架構/editor.md](程式架構/editor.md) | impl | Stage 2 編輯器（wave 管線／幾何工具／逐 sub-mesh 材質／三出口送出） |
-| [程式架構/inbox.md](程式架構/inbox.md) | impl | 第一層 Provider-scoped Inbox、簽章快照、已讀與更新生命週期 |
+| [程式架構/inbox.md](程式架構/inbox.md) | impl | 第一層 Inbox 的 dmca 與仲裁分頁：provider 案件的簽章快照、已讀與更新生命週期，仲裁案件的讀取與投票 |
 | [程式架構/ugc-fork.md](程式架構/ugc-fork.md) | impl | 兩階段 fork 偵測／物理指紋／衍生樹 API |
 | [程式架構/ugc-rating.md](程式架構/ugc-rating.md) | impl | UGC 評分（整數量化／Bayesian／隱式 fallback／里程碑） |
 | [程式架構/程式流程/anti-piracy.md](程式架構/程式流程/anti-piracy.md) | impl-flow | 程式級流程圖：mesh fingerprint／灰區 similarity-pending |
@@ -193,7 +194,7 @@ flowchart TB
 | [編輯器操作.md](編輯器操作.md) | canon | Stage 2 編輯器互動與 UI 操作（零件＋場地共用、PC／Mobile 雙端） |
 | [資產政策.md](資產政策.md) | canon | 資產生命週期玩家面說明＋廢止材質登記（絕版品模型） |
 
-決策檔 53 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 71 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ### UGC版權依賴圖（1/2）
 
@@ -236,6 +237,7 @@ flowchart TB
   n4 --> n10
   n5 --> n4
   n5 --> n6
+  n6 --> n2
   n6 --> n4
   n6 --> n5
   n6 --> n7
@@ -254,6 +256,7 @@ flowchart TB
   n10 --> n0
   n10 --> n3
   n10 --> n4
+  n10 --> n6
   n10 --> n13
   n11 --> n5
   n12 --> n4
@@ -319,7 +322,7 @@ flowchart TB
 | [遊戲機制.md](遊戲機制.md) | canon | 機制庫、晶片技能、其他遊玩細節 |
 | [零件與場景.md](零件與場景.md) | canon | 8 類零件＋3 類場景 entity 詳述 |
 
-決策檔 143 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 145 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ### 建模物理依賴圖（1/2）
 
@@ -434,7 +437,7 @@ flowchart TB
 | [賽內機制.md](賽內機制.md) | canon | 房間配對／比賽中／結算（含 HUD、聊天、觀戰） |
 | [車輛組裝.md](車輛組裝.md) | canon | 玩家依正式／本機測試車位用途組車（本機 loadout） |
 
-決策檔 90 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 93 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ### 比賽房間依賴圖（1/2）
 
@@ -473,9 +476,12 @@ flowchart TB
   n5 --> n4
   n5 --> n7
   n5 --> n8
+  n6 --> n13
   n6 --> n14
   n7 --> n12
   n7 --> n13
+  n8 --> n1
+  n8 --> n4
   n8 --> n7
   n8 --> n9
   n8 --> n11
@@ -508,6 +514,7 @@ flowchart TB
   n1 --> n5
   n1 --> n6
   n2 --> n6
+  n3 --> n0
   n5 --> n1
   n6 --> n0
   n6 --> n1
@@ -540,6 +547,7 @@ flowchart TB
 | [network-sync](程式架構/network-sync.md) | [spectator](程式架構/spectator.md) | 連結 |
 | [network-sync](程式架構/network-sync.md) | [network-sync](程式架構/程式流程/network-sync.md) | 連結 |
 | [network-sync](程式架構/network-sync.md) | [賽內機制](賽內機制.md) | 連結 |
+| [peer-discovery](程式架構/peer-discovery.md) | [room-runtime](程式架構/room-runtime.md) | 連結 |
 | [player-favorites](程式架構/player-favorites.md) | [room-runtime](程式架構/room-runtime.md) | 連結 |
 | [race-messages](程式架構/race-messages.md) | [room-runtime](程式架構/room-runtime.md) | 連結 |
 | [race-messages](程式架構/race-messages.md) | [spectator](程式架構/spectator.md) | 連結 |
@@ -591,7 +599,7 @@ flowchart TB
 | [程式架構/moderation.md](程式架構/moderation.md) | impl | 檢舉／純仲裁（隨機抽選＋加權）／黑名單×經濟 |
 | [程式架構/reputation.md](程式架構/reputation.md) | impl | 玩家信譽純 derive（來源事件→delta／新手保護／API） |
 
-決策檔 21 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 27 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ```mermaid
 flowchart TB
@@ -654,7 +662,7 @@ flowchart TB
 | [部署資訊/open-4wd-turn.md](部署資訊/open-4wd-turn.md) | deploy | TURN 公版模板 repo 規格（coturn、社群營運者自行部署） |
 | [部署資訊/部署實際值與初始拓撲.md](部署資訊/部署實際值與初始拓撲.md) | deploy | 首次公開 trust root 與社群服務拓撲 |
 
-決策檔 97 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 103 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ### 版本部署依賴圖（1/2）
 
@@ -761,7 +769,7 @@ flowchart TB
 | 檔案 | type | 說明 |
 |---|---|---|
 | [程式參數/protocol.md](程式參數/protocol.md) | registry | 共識、物理、UGC、安全、帳本、配對與比賽參數 |
-| [程式架構/inbox.md](程式架構/inbox.md) | impl | 第一層 Provider-scoped Inbox、簽章快照、已讀與更新生命週期 |
+| [程式架構/inbox.md](程式架構/inbox.md) | impl | 第一層 Inbox 的 dmca 與仲裁分頁：provider 案件的簽章快照、已讀與更新生命週期，仲裁案件的讀取與投票 |
 | [程式架構/key-manager.md](程式架構/key-manager.md) | impl | 助記詞／Ed25519／PIN 加密／profile／SignedPayload |
 | [程式架構/player-favorites.md](程式架構/player-favorites.md) | impl | 身分分域收藏清單、公開房間衍生狀態與授權通關來源 |
 | [程式架構/security.md](程式架構/security.md) | impl | Sanitize Worker／P2P 驗簽／CSP・SRI／依賴管控 |
@@ -838,7 +846,7 @@ flowchart TB
 
 決策檔 51 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
-### 前端主題依賴圖（1/2）
+### 前端主題依賴圖（1/3）
 
 ```mermaid
 flowchart TB
@@ -907,7 +915,7 @@ flowchart TB
   n12 --> n11
 ```
 
-### 前端主題依賴圖（2/2）
+### 前端主題依賴圖（2/3）
 
 ```mermaid
 flowchart TB
@@ -934,8 +942,6 @@ flowchart TB
   n20["美術方向"]
   n21["設計系統"]
   n22["頁面線框"]
-  n23["語系清單"]
-  n0 --> n23
   n3 --> n4
   n3 --> n5
   n3 --> n6
@@ -947,7 +953,6 @@ flowchart TB
   n3 --> n20
   n3 --> n21
   n3 --> n22
-  n3 --> n23
   n6 --> n7
   n6 --> n21
   n6 --> n22
@@ -980,11 +985,18 @@ flowchart TB
   n20 --> n21
   n21 --> n3
   n21 --> n6
-  n21 --> n23
   n22 --> n2
   n22 --> n3
+  n22 --> n5
   n22 --> n6
   n22 --> n7
+```
+
+### 前端主題依賴圖（3/3）
+
+```mermaid
+flowchart TB
+  n0["語系清單"]
 ```
 
 #### 前端主題依賴圖跨頁關係
@@ -1013,6 +1025,7 @@ flowchart TB
 | [ui-frontend](程式架構/ui-frontend.md) | [設計系統](美術資源/設計系統.md) | 連結 |
 | [ui-frontend](程式架構/ui-frontend.md) | [語系清單](語系清單.md) | 連結 |
 | [i18n](程式架構/程式流程/i18n.md) | [i18n](程式架構/i18n.md) | 連結 |
+| [i18n](程式架構/程式流程/i18n.md) | [語系清單](語系清單.md) | 連結 |
 | [pwa-offline](程式架構/程式流程/pwa-offline.md) | [pwa-offline](程式架構/pwa-offline.md) | 連結 |
 | [編輯器操作](編輯器操作.md) | [ui-frontend](程式架構/ui-frontend.md) | 連結 |
 | [美術資源](美術資源.md) | [主題系統](主題系統.md) | 連結 |
@@ -1020,6 +1033,7 @@ flowchart TB
 | [美術資源](美術資源.md) | [pages-contracts](程式架構/pages-contracts.md) | 連結 |
 | [美術資源](美術資源.md) | [race-routing](程式架構/race-routing.md) | 連結 |
 | [美術資源](美術資源.md) | [ui-frontend](程式架構/ui-frontend.md) | 連結 |
+| [美術資源](美術資源.md) | [語系清單](語系清單.md) | 連結 |
 | [UGC卡片](美術資源/UGC卡片.md) | [ui-frontend](程式架構/ui-frontend.md) | 連結 |
 | [主題外觀與 RWD](美術資源/主題外觀與%20RWD.md) | [主題系統](主題系統.md) | 連結 |
 | [主題外觀與 RWD](美術資源/主題外觀與%20RWD.md) | [ui-frontend](程式架構/ui-frontend.md) | 連結 |
@@ -1034,6 +1048,7 @@ flowchart TB
 | [設計系統](美術資源/設計系統.md) | [audio-system](程式架構/audio-system.md) | 連結 |
 | [設計系統](美術資源/設計系統.md) | [settings](程式架構/settings.md) | 連結 |
 | [設計系統](美術資源/設計系統.md) | [ui-frontend](程式架構/ui-frontend.md) | 連結 |
+| [設計系統](美術資源/設計系統.md) | [語系清單](語系清單.md) | 連結 |
 | [頁面線框](美術資源/頁面線框.md) | [ui](程式參數/ui.md) | 連結 |
 | [頁面線框](美術資源/頁面線框.md) | [ui-frontend](程式架構/ui-frontend.md) | 連結 |
 | [語系清單](語系清單.md) | [ui](程式參數/ui.md) | 連結 |
@@ -1052,7 +1067,7 @@ flowchart TB
 | [程式架構/governance-signer.md](程式架構/governance-signer.md) | impl | 常駐治理簽署工具：信任根、金鑰、單一實例、同步閘、主迴圈、halt、人工釋放、config-update 與打包 |
 | [部署資訊/open-4wd-signer.md](部署資訊/open-4wd-signer.md) | deploy | 治理簽署工具部署 repo 規格（映像引用、k8s／systemd、部署 workflow 與營運程序） |
 
-決策檔 63 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
+決策檔 65 筆——見 [decisions/INDEX.md](decisions/INDEX.md)。
 
 ```mermaid
 flowchart TB

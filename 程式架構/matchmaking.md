@@ -79,6 +79,8 @@ interface QuickMatchRoomAdvertisement {
 2. 現有 participant 較多；
 3. `RoomId` 字典序較小。
 
+依上列順序排好的候選再依房主在線狀態穩定排序：確定在線 → 不確定 → 確定不在線，同一類維持上列順序。在線狀態由同時向每個設定的 signaling 送出的 `POST /presence` 批次查詢取得，各伺服器的回答依 [signaling-service.md §3.2](signaling-service.md#32-在線查詢-post-presence) 的規則合併（任一回答在線＝確定在線；全部回答且都不在線＝確定不在線；其餘＝不確定）：每次選房取有房主資訊、且沒有目前公告房主查詢結果的候選中排序最前的 `PRESENCE_QUERY_MAX_ROOMS`（16）間一起查詢，同一房號與房主的結果在同一次快速配對中沿用 `PRESENCE_QUERY_REFRESH_MS`（5,000 ms），房號的公告房主不同時重新查詢。某個伺服器查詢失敗、逾時（所有伺服器共用同一個 `PRESENCE_QUERY_TIMEOUT_MS`，1,500 ms 期限）、被限流或回傳筆數不符時，該伺服器視為沒有回答；未設定 signaling 時該批候選為不確定；沒有房主資訊的候選也為不確定。查詢進行中不開始另一次選房，查詢結果不阻擋配對（[network.md §9](../程式參數/network.md#9-networksignaling連線握手)）。
+
 選中後呼叫一般 `joinRoom(roomId, { role: 'participant' })`。若公告已過期、最後一席被搶走或 admission 失敗，回到 discovery 輪詢並持續到 `QUICK_MATCH_TIMEOUT_MS`（120000 ms）；逾時提示，**不得自動建房**。取消或 dispose 必須停止輪詢；若取消與成功 admission 競速，已加入者立即離房，不留下 presence 或 reservation（[D-20260802-08](../decisions/D-20260802-08-Quick-Match加入既有公開房.md)）。
 
 配對窗口設計見 [賽內機制.md §1.2](../賽內機制.md)；新手保護見 [信譽系統.md §4.1](../信譽系統.md)。
@@ -106,6 +108,7 @@ ui.setPersistentBlockedRoomWarning(conflicts, { action: '離開房間' });
 ```typescript
 interface Room {
   roomId: RoomId; hostPeerId: PeerId;
+  hostEpoch: number;                             // 房主世代：建房為 0，每次繼任加 1；與繼任名冊及房間公告的世代相同
   visibility: 'public' | 'private';
   quickMatchEnabled: boolean;
   participantPasswordRequired: boolean; // public 唯讀；invitation／OPAQUE state 不在 Room
@@ -120,7 +123,7 @@ interface Room {
   maxSpectators: number;                         // 預設 20、固定範圍 0..50；達上限 join 失敗提示「觀戰滿了」
   spectatorPasswordRequired: boolean;
   spectatorPolicyEpoch: number;                  // 每次接受的 waiting mutation 遞增；secret 不在 Room
-  state: 'waiting' | 'preloading' | 'racing' | 'settling' | 'closed';   // preloading→racing 每回合循環 N 次，最後一回合後 settling；closed＝房主鏈斷（§6）
+  state: 'waiting' | 'preloading' | 'racing' | 'settling' | 'closed';   // preloading→racing 每回合循環 N 次，最後一回合後 settling；closed＝房間已關閉
   createdAt: Timestamp;
 }
 interface MatchConfig {
@@ -250,8 +253,8 @@ async function validateLoadoutSubmission(sub: LoadoutSubmission, room: Room, mod
 
 | 階段 | 時長 | 行為 |
 |---|---|---|
-| 等待提交 | `LOADOUT_SUBMIT_WINDOW_SEC`（60 秒）| 收集所有 participant 的 LoadoutSubmission——**窗內收件即驗、窗到即定案**（無獨立互驗窗）|
-| 進入 racing | — | 全通過 → `racing`；某人未提交 → 落 `disconnects`（absent＝無 loadout 參與證明、不罰，[ledger-admission.md §1](ledger-admission.md)）|
+| 等待提交 | 預載時窗 `LOADOUT_SUBMIT_WINDOW_SEC`（60 秒）的剩餘時間 | 收集比賽連線連上且未離場的 participant 的 LoadoutSubmission——**窗內收件即驗、窗到即定案**（無獨立互驗窗）；其餘成員的提交都已收下，或成員已離場（離場時提交正在驗證者，等驗證結果）即提前定案 |
+| 進入 racing | — | 全通過 → `racing`；握不上、未提交或提交前離場 → 落 `disconnects`（absent＝無 loadout 參與證明、不罰，[ledger-admission.md §1](ledger-admission.md)）；開賽人數規則見 [流程/比賽進行.md §1.1](../流程/比賽進行.md#11-提交時間窗) |
 
 60 秒窗與 2 秒重送以單調時鐘的絕對 deadline 為真值；timer 僅喚醒。頁面由背景回前景時立即定案已逾期的窗，或補送一次已到期的本機提交，不讓瀏覽器 timer throttling 延長協議時間。
 
@@ -263,16 +266,20 @@ async function validateLoadoutSubmission(sub: LoadoutSubmission, room: Room, mod
 
 ## 6. 進房 / 房主變更
 
-進房與房間即時態的**傳輸層 ＝star 拓撲**（成員各一條 WebRTC link 連房主、房主權威 ＋ 中繼；presence 房域探索、房主繼任），落地見 [room-runtime.md](room-runtime.md)。本節僅列房主變更的 domain 函式（room-runtime `#onHostLost` 呼叫）：
+進房與房間即時態的**傳輸層 ＝star 拓撲**（成員各一條 WebRTC link 連房主、房主權威 ＋ 中繼；presence 房域探索、房主繼任），落地見 [room-runtime.md](room-runtime.md)。本節僅列房主變更的 domain 函式（room-runtime 的確認房主狀態與升任呼叫）：
 
 ```typescript
-// 房主離開：僅 waiting 階段由進房順序下一位接任（racing/settling 房主無作用）
-function handleHostLeft(room: Room): Room {
-  if (room.state !== 'waiting') return room;
-  const next = room.members.find(p => p !== room.hostPeerId);
-  return next ? { ...room, hostPeerId: next } : { ...room, state: 'closed' };
+// 繼任順位：房主簽署的繼任名冊上排在前任之後的成員依循環序排列（第一個元素為順位 1）；
+// 前任不在名冊上時回傳空陣列。僅 waiting 階段有房主繼任（racing/settling 房主無作用）。
+function successionOrder(members: readonly PeerId[], predecessor: PeerId): PeerId[] {
+  const start = members.indexOf(predecessor);
+  if (start < 0) return [];
+  return Array.from({ length: members.length - 1 }, (_, offset) =>
+    members[(start + offset + 1) % members.length]!);
 }
 ```
+
+房主缺席的判定、預期的繼任者、升任條件與並存房主的合併見 [room-runtime.md §6.1](room-runtime.md#61-房主繼任)。
 
 進房裁決（OPAQUE role invitation／容量／封鎖／重複身分，認證拒絕＝通用原因）、participant-only encrypted succession、開賽編排皆在 [room-runtime.md §4·§6](room-runtime.md)。
 

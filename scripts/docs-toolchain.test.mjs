@@ -438,7 +438,62 @@ test("current canon excludes review markers, private issue pointers, and maintai
   ].map(read).join("\n");
 
   assert.doesNotMatch(reviewedCanon, /⭐|H7|B4|草圖勘誤|待實作輔助/u);
-  assert.doesNotMatch(pwaCanon, /Issue 0\d{5}|DevTools.*IndexedDB.*刪除/su);
+  assert.doesNotMatch(pwaCanon, /DevTools.*IndexedDB.*刪除/su);
+});
+
+// 維護者 issue 登錄的編號：`issue` 後接兩位以上的數字，或以 0 開頭、不是全零的六位數。前後的鄰接字元
+// 區分小數、色碼與雜湊片段；GSIGN-R-007 這類規則 ID 只有三位數。
+const ISSUE_REFERENCE =
+  /issues?[ #_:-]{0,2}\d{2,}|(?<![0-9A-Za-z.#])0(?!00000)\d{5}(?![0-9A-Za-z]|\.\d)/giu;
+const ISSUE_REFERENCE_EXCLUSIONS = [
+  { path: "decisions/", reason: "決策記錄保留當時的編號" },
+  { path: "歷史記錄/", reason: "歷史記錄保留當時的編號" },
+  { path: "歷史記錄.md", line: /`issue 0{3}xxx`/u, reason: "歷史記錄的編號格式圖例" },
+  { path: "graphify-out/", reason: "由 Graphify 產生的雜湊清單" },
+  { path: "總覽.md", line: /o4-project-timeline__title/u, reason: "由歷史記錄標題產生的時間軸" },
+  { path: "程式架構/testing.md", line: /`issue\d{3}-track-probe\.spec\.ts`/u, reason: "診斷檔的檔名" },
+];
+
+function findIssueReferences(path, source) {
+  const applicable = ISSUE_REFERENCE_EXCLUSIONS.filter((exclusion) =>
+    exclusion.path.endsWith("/") ? path.startsWith(exclusion.path) : path === exclusion.path);
+  if (applicable.some((exclusion) => exclusion.line === undefined)) return [];
+  return source.split(/\r?\n/u).flatMap((line, index) =>
+    applicable.some((exclusion) => exclusion.line.test(line))
+      ? []
+      : [...line.matchAll(ISSUE_REFERENCE)].map((match) => `${path}:${index + 1}: ${match[0]}`));
+}
+
+test("issue reference scan recognizes registry numbers and leaves ordinary values alone", () => {
+  const id = ["001", "545"].join("");
+  assert.deepEqual(findIssueReferences("程式架構.md", `甲\n規則（issue ${id}、${id}）`), [
+    `程式架構.md:2: issue ${id}`,
+    `程式架構.md:2: ${id}`,
+  ]);
+  assert.deepEqual(findIssueReferences("程式架構.md", `[§6.1](#61-分段issue-${id})`), [
+    `程式架構.md:1: issue-${id}`,
+  ]);
+  for (const value of [
+    "〔GSIGN-R-007〕", "D-20261105-01", "0.000001", "#000000", `#${id}`, `a3${id}f0`, "120000 ms",
+  ])
+    assert.deepEqual(findIssueReferences("程式架構.md", value), [], value);
+  assert.deepEqual(findIssueReferences("decisions/D-1.md", `issue ${id}`), []);
+  assert.equal(findIssueReferences("總覽.md", `issue ${id}`).length, 1);
+});
+
+test("tracked current documents and tooling contain no private issue numbers", () => {
+  const listed = spawnSync("git", ["-C", REPO_ROOT, "ls-files", "-z"], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  assert.equal(listed.status, 0, listed.stderr);
+  const violations = listed.stdout.split("\0").filter(Boolean).flatMap((path) => {
+    const absolute = join(REPO_ROOT, path);
+    if (!existsSync(absolute)) return [];
+    const bytes = readFileSync(absolute);
+    return bytes.includes(0) ? [] : findIssueReferences(path, bytes.toString("utf8"));
+  });
+  assert.deepEqual(violations, []);
 });
 
 test("secondary canon links to formula and policy authorities instead of copying them", () => {
@@ -547,7 +602,6 @@ test("frontend implementation canon tracks the current runtime contracts", () =>
   assert.match(settings, /followCameraDistanceM/);
   assert.match(settings, /收藏清單/);
   assert.match(settings, /安全事件 JSON/);
-  assert.doesNotMatch(settings, /issue 000496/);
   assert.match(game, /9\.2 隱私聲明（顯示在「隱私」）/);
   assert.doesNotMatch(architecture, /設定七大分類|七大分類設計/);
   assert.doesNotMatch(parameters, /REDUCED_MOTION_FACTOR[^\n]*玩家可在設定頁覆寫/);
@@ -1390,7 +1444,7 @@ test("derive-match-id vectors expose the complete grid binding", () => {
   );
 });
 
-test("arbitration canon separates vote admission, tally, and result attestation", () => {
+test("arbitration canon binds votes to a draw and results to the concluded round", () => {
   const ledger = readFileSync(join(REPO_ROOT, "程式架構/ledger.md"), "utf8");
   const moderation = readFileSync(
     join(REPO_ROOT, "程式架構/moderation.md"),
@@ -1404,28 +1458,39 @@ test("arbitration canon separates vote admission, tally, and result attestation"
   const amendment = readFileSync(
     join(
       REPO_ROOT,
-      "decisions/D-20260816-07-仲裁收件與結果自證責任分層.md",
+      "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md",
     ),
     "utf8",
   );
 
   assert.match(
     ledger,
-    /arbitration-result[^\n]*\(reportEventId, target, result, passRatioX100\)/u,
+    /arbitration-result[^\n]*`drawId`、`result`、`passRatioX100` 逐項等於紀錄/u,
   );
-  assert.doesNotMatch(reputation, /非面板\s*\/\s*窗外票收件即拒/u);
-  assert.doesNotMatch(flow, /非面板\s*\/\s*窗外票收件即拒/u);
-  assert.doesNotMatch(moderation, /收件拒非面板\s*\/\s*窗外票/u);
-  for (const projection of [reputation, flow, moderation]) {
-    assert.match(projection, /兩造排除[^\n]*窗[^\n]*粗篩/u);
-    assert.match(projection, /面板[^\n]*tally[^\n]*終判/u);
+  for (const projection of [ledger, reputation, flow, moderation]) {
+    assert.doesNotMatch(
+      projection,
+      /attestation|arbitration-attest|panelSignatures|panel-signature-set|drawCheckpointCid|名義抽籤點/u,
+    );
   }
-  assert.match(flow, /蒐集[^\n]*≥ quorum[^\n]*attestation[^\n]*才可寫結果事件/u);
+  for (const projection of [reputation, flow]) {
+    assert.match(projection, /`drawId`[^\n]*\(事件時戳, 事件鍵\) 全序取最大者/u);
+    assert.match(
+      projection,
+      /任一 peer (?:可)?依結案內容寫入結果事件[^\n]*結案紀錄驗證/u,
+    );
+  }
+  assert.match(moderation, /\(事件時戳, 事件鍵\) 全序位置大於已記入的票/u);
+  assert.match(
+    moderation,
+    /`arbitration-vote` 的收件驗證與 fold 使用同一判定/u,
+  );
+  assert.match(moderation, /結果事件的收件驗證與 fold 使用同一判定/u);
   assert.match(
     moderation,
     /getReportStatus[^\n]*result\?: 'pass'\|'reject'\|'no-quorum'/u,
   );
-  assert.match(amendment, /amends: \["D-20260703-11"\]/u);
+  assert.match(amendment, /amends: \[[^\n]*"D-20260816-07"[^\n]*\]/u);
 });
 
 test("UGC upload fees attach only to the upload event", () => {
@@ -1585,7 +1650,7 @@ test("testing and ledger canon describe the live runner and state contracts", ()
     /playerSlotCounts: ReadonlyMap<PeerId, \{ vehicle: number; track: number \}>/u,
   );
   assert.doesNotMatch(ledger, /playerFormalSlotCounts/u);
-  assert.match(`${ledger}\n${data}`, /24[^\n]*型別目錄[^\n]*23[^\n]*准入/u);
+  assert.match(`${ledger}\n${data}`, /23[^\n]*型別目錄[^\n]*22[^\n]*准入/u);
   assert.match(parameters, /TRACK_GLB_SIZE_MAX_MB[^\n]*80 MiB/u);
 });
 
@@ -2490,7 +2555,7 @@ test("offline docs build uses the existing venv with a cold cache", (t) => {
   ]) {
     assert.ok(searchable.includes(term), `${term} 必須原樣保留於搜尋索引`);
   }
-  // 動態門檻（issue 001032）：無 Jieba 基準＝同一份索引剝離分詞分隔符（逸出序列
+  // 動態門檻：無 Jieba 基準＝同一份索引剝離分詞分隔符（逸出序列
   // ​ 與原始零寬空白皆剝）後的位元組數，隨語料成長自動縮放；固定字面值會被
   // 自然成長撐破。Jieba 的膨脹機制只有插入分隔符，剝離即還原無分詞序列化。
   const searchIndexBytes = readFileSync(searchIndexPath);

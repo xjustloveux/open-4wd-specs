@@ -104,7 +104,7 @@ flowchart LR
     Encode --> Report[ReportEvent details + evidence string array]
     Report --> Fold[ReportInfo 保留原值]
     Fold --> Inbox[仲裁收件匣逐筆離線驗章]
-    Inbox --> Valid[顯示 valid / invalid、signer、messageId]
+    Inbox --> Valid[顯示 valid / invalid、訊息內容與時間、signer、messageId]
 ```
 
 單一騷擾檢舉至多收錄同一 sender 的 16 筆訊息；完整逐筆大小與編碼限制見

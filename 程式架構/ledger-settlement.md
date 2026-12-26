@@ -85,7 +85,7 @@ interface MatchEconomySettlement { // DerivedState/MatchRecord 內部結果，�
   monthFactorX100: number; // 月軟曲線係數 ×100（fold 由事件位置前態計算）
   comboHash: string; // 24h K=5 組合 hash（完賽者群組、per-match）
   matchPrizes: ReadonlyArray<MatchPrizeShare>; // 依總名次；受月軟曲線 / per-player 上限（經濟系統 §6.1b）
-  royalties: ReadonlyArray<RoyaltyShare>; // N 回合所有 track + car UGC 累加去重；70/20/10、24h 同 UGC 去重
+  royalties: ReadonlyArray<RoyaltyShare>; // N 回合所有 track + car UGC 累加去重；70/15/10/5、24h 同 UGC 去重
 }
 interface MatchPrizeShare {
   recipient: PeerId;
@@ -97,7 +97,7 @@ interface RoyaltyShare {
   triggerPlayer: PeerId; // 實際觸發本筆分潤的完賽者；fold 依此更新（sourceCid 所屬血緣節點, player）去重錨
   amount: bigint;
   sourceCid: CID;
-  forkLineageDepth: 0 | 1 | 2;
+  forkLineageDepth: 0 | 1 | 2 | 3; // 外形層；第 0 層至多兩筆：當前創作者在前，外形作者在後
 }
 interface MatchParticipantLoadout {
   peerId: PeerId;

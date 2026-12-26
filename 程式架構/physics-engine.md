@@ -112,8 +112,9 @@ fixture），走完整驗證。`loadOwnState` 只接受本引擎目前世界以 
 參照的快照（`OwnSavedState`，型別品牌加執行期登記；複製、型別斷言偽造或世界重建前的 bytes 一律
 拒絕），供 rollback 從自己的 StateBuffer 載入：envelope 欄位驗證與原子替換語意相同，跳過下述原生
 拓樸、幾何、質量與 runtime hash 核對。完整驗證的 collider 形狀比對：還原後 collider 的登錄鍵等於建構期
-記錄的登錄鍵即通過、不讀回幾何；鍵不符（改寫為內嵌或指到其他序號）退回完整幾何 bytes 比對。完整驗證的 restore 除了 body／collider，也逐一核對 Revolute joint 的 handle、兩端 body、型別、
-anchor、frame／axis、linked-contact flag、limit 與 motor immutable state；數量或任一拓樸欄位不符
+記錄的登錄鍵即通過、不讀回幾何；鍵不符（改寫為內嵌或指到其他序號）退回完整幾何 bytes 比對。完整驗證的 restore 除了 body／collider，也逐一核對關節的 handle、兩端 body、型別、
+anchor、座標框、接觸開關與轉動限制；impulse joint 另核對 motor immutable state，輪組的馬達命令是逐幀狀態，由快照承載。
+多體關節只屬於輪組：啟用中的輪子恰有一個多體關節，已停用的輪子沒有。數量或任一拓樸欄位不符
 即在替換 live world 前原子拒絕。tire／roller auxiliary body 的旋轉與角速度同樣進入 state hash。
 collider 拓樸以 manifest 推導的應建 collider 集合為準：沒有碰撞塊的節點（只承載質量）不建 collider、
 不在拓樸紀錄內（[§2.3](#23-tireroller-revolute-拓樸)）；launch 持彈 collider 與預配置彈剛體的啟用
@@ -124,7 +125,7 @@ harness 直接改寫的原生設定不再被每幀存檔覆寫。
 
 `takeSnapshot` 是純讀取：拍不拍快照不改變之後的原生狀態。collider 或剛體啟停（零件損毀、退役、
 場地實體破壞、彈丸停用、流體 zone 啟停）以及載入新 body 時，當下就重算受影響剛體的質量快取，使快取
-恆為重算的不動點；繞過世界 API 留下的待重算快取不是合法狀態，restore 驗證拒收（issue 001046）。
+恆為重算的不動點；繞過世界 API 留下的待重算快取不是合法狀態，restore 驗證拒收。
 
 場地地面 piece 的鬼索引屬於 trimesh 形狀，隨 Rapier snapshot 一起序列化，還原後的擬法線與 live
 world 相同；拓樸鍵只計可碰撞三角，鬼三角不計入。piece group 不進 snapshot：驗證通過的還原世界
@@ -197,8 +198,8 @@ pair 的處理：
     兩者沿法線同行的共同位移也算成逼近，對這兩類目標較少放行；position-based kinematic 目標在這個階段用的是
     指定的整步位移。沒有這條時，兩車貼著行進會每一步
     都在步首附近找到撞擊而被截短位移（速度不變、實際前進變慢）。判定只看步首已有的接觸點：來源形狀上離接觸點
-    較遠的部位在同一步內甩進目標時，這條規則不會察覺；kernel 的每秒 30 公尺車對車對撞場景在對撞後翻滾階段
-    量到約 1.14 mm 的穿入，就是這種情況（issue 001448）。
+    較遠的部位在同一步內甩進目標時，這條規則不會察覺。kernel 的每秒 30 公尺車對車對撞場景以接觸距離 > −0.5 mm
+    守門，範圍涵蓋對撞當下與其後的翻滾階段（[D-20261225-03](../decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md)）。
 - 核心球心在該 collider 的形狀質心，半徑＝min(0.25 × `ccd_thickness`, 0.5 × 內切半徑)；內切半徑限制
   斜放薄凸包被高估的 `ccd_thickness`。30° 與兩個比例是 kernel 固定常數，由 physics-version 釘住。
 - 感測器、偽 pair 與非持續接觸 pair 照舊以完整形狀求 TOI。
@@ -225,7 +226,7 @@ GLB bytes 在此只提供 collider／ 視覺幾何。完整信任模型見
 [D-20260811-02](../decisions/D-20260811-02-Canonical-PhysicsManifest與一次性Admission.md)。
 
 chassis 與所有非 hinge 零件共用一個 primary dynamic body；每顆 tire／roller 依原始 part index
-建立獨立 auxiliary dynamic body 與 contact-disabled Revolute impulse joint，該 part 每個節點的每塊
+建立獨立 auxiliary dynamic body，以關閉互碰的 Revolute 多體關節接在 primary body 上，該 part 每個節點的每塊
 碰撞各建立一顆 collider。滾動面的形狀判定在**烘焙期**完成：derive 於量化前的全解析度網格
 對 Mount 軸做 64 向徑向支撐判圓（容差 `ROLLING_SURFACE_ROUNDNESS_EPSILON_M`），判圓的 proxy
 在 manifest 烘入 `shape` cylinder（擬合外緣半徑、軸向半寬、asset-local 中心與軸），runtime 讀
@@ -239,6 +240,17 @@ chassis 與所有非 hinge 零件共用一個 primary dynamic body；每顆 tire
 2 µm 或滿 98 點為止（[D-20261120-04](../decisions/D-20261120-04-保角凸包點以補點取代軸向傾斜支撐.md)）；非滾動 proxy（hub 等）維持固定 98 向 convex hull
 （[D-20261020-02](../decisions/D-20261020-02-旋轉面形狀分類移至烘焙期.md)）。以上是每個節點的**預設形狀**；
 節點在 manifest 實際帶哪些碰撞塊，依下段的作者資料決定。輪組不壓成單一 collider。
+
+**多體鉸鏈**（[D-20261225-03](../decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md)）：primary body 是多體的根連桿，每顆輪子是一個縮減座標連桿，
+只保留繞 hinge 軸轉動的一個自由度。輪子位姿由 primary 位姿與轉角算出，車體與各輪的慣性在同一個質量矩陣中求解；內建車與玩家車同一套。
+
+- **馬達**：作用在 hinge 軸，力矩上限與單向驅動由核心求解（[算式表 §2](../算式表.md)）。
+- **接觸**：連桿的接觸與一般剛體採同一套扭轉摩擦、回彈與間隙規則；連桿的 collider 位姿在碰撞偵測前依關節座標更新。
+- **精度**：接觸點存於所屬形狀的座標；與靜態幾何接觸的力臂，以及掃掠起點的近接判定，以倍精度計算。
+- **阻尼**：連桿剛體的線性與角阻尼作用於整組多體。每個連桿要求與同阻尼自由剛體相同的速度變化，由關節分配其動量；固定或由外部
+  指定速度的根連桿保持其速度。車體的基礎角阻尼與 `stabilize` 技能作用於車體連桿，整車偏航依車體佔整車轉動慣量的比例衰減，
+  輪子繞軸的轉速只受輪子自己的阻尼影響。
+- **斷裂**：輪子損毀時先離開多體，再停用剛體與 collider。
 
 **碰撞塊的來源與 admission 重建**（[D-20261118-01](../decisions/D-20261118-01-零件碰撞塊改為作者資料與覆蓋規則.md)）：
 非武器零件的碰撞塊是作者資料，由編輯器產生後烘入內嵌 manifest 的 `proxies[].colliders`，admission 不從網格節點
@@ -269,12 +281,24 @@ worker：逾時與 worker 本身失敗是本機錯誤（`PhysicsManifestAdmissio
 
 每塊碰撞另由清單驗證（`validColliderPiece`）做結構檢查，嵌入與 admission 時都執行、不合即拒收：4 到 98 個有限的點；
 第一個點與另外某三個點張成的平行六面體，行列式絕對值大於 1e-12 m³（`hasPositiveHullVolume`；全部相同或共面的點
-不行）；且每個點落在零件 AABB（`geometry.aabbMinM`／`aabbMaxM`）各軸向外推 `PART_COLLIDER_COVERAGE_MAX_M` 的範圍內。
-這是結構規則，目的是拒絕無法構成凸包或離零件很遠的形狀。覆蓋量測另有預算
+不行）；建得出下述的凸包網格，凸包的最小寬度不低於最大角點距離乘以 `PART_COLLIDER_MIN_WIDTH_RATIO`
+（`admitsColliderHull`）；且每個點落在零件 AABB（`geometry.aabbMinM`／`aabbMaxM`）各軸向外推 `PART_COLLIDER_COVERAGE_MAX_M` 的範圍內。
+這是結構規則，目的是拒絕無法構成凸包、過薄過細或離零件很遠的形狀。武器物理資料的支撐點與作者碰撞塊也經 `admitsColliderHull` 檢查；
+場地 entity 的凸包只要求建得出凸包網格，不套用寬度比例。覆蓋量測另有預算
 `PART_COLLIDER_COVERAGE_EVALUATION_MAX`：量測裡次數隨輸入變動的迴圈都以運算次數記帳，超過即中止並記為不通過
 （[零件與共用介面.md §4.2.1](../建模參數/零件與共用介面.md#421-共用-part-collider-proxies)）；量測沒有做完時，依上段只是沒有記錄。
 覆蓋量測用的凸包三角面由本專案自帶的實作（`physics-manifest/quick-hull.ts`，以整數微米精確判定並合併共面的面）產生，不使用相依套件的實作；
-編輯器的拆塊、物理形狀檢視與線框用同一份。量測裡碰撞節點依節點名的 UTF-16 碼元順序走訪，與呼叫端給的順序無關。
+引擎的凸包碰撞體、編輯器的拆塊、物理形狀檢視與線框用同一份。量測裡碰撞節點依節點名的 UTF-16 碼元順序走訪，與呼叫端給的順序無關。
+
+**凸包碰撞體的建立**（[D-20261225-11](../decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md)）：零件、武器與場地 entity 的凸包碰撞體都由
+`physics-manifest/collider-hull.ts` 的 `colliderHullMesh` 取得頂點與三角面，再以 `ColliderDesc.convexMesh` 建立。這個函式把支撐點
+量化成整數微米、以自帶實作求凸包、只留角點，並把各面從第一個角點扇形切成三角面；角點換成單精度後有兩點重合、或量化後沒有體積時沒有
+網格。清單的結構檢查與編輯器的拆塊呼叫同一個函式，准入檢查的凸包就是引擎使用的凸包。
+
+- 引擎讀凸包角點（磁力的幾何中心、流體彈落點）與做接觸查詢時，使用建立時保存的這份網格，依 collider handle 索引。
+- 還原快照時，凸包以 `coStaticShapeWireBytes` 取出的完整原生內容核對，與建構期封存的內容逐位元相同才接受。
+- 碰撞體建立失敗時拋出的錯誤帶位置與 `cause`：零件為成員 ID、零件序號與節點名（作者碰撞塊再加塊序），場地 entity 為 entity 序號與節點名，
+  場地分塊為分塊序號與來源節點序號，流體區為流體區序號，entity 的流體區為 entity 序號與節點名。
 
 **節點層與質量**（[D-20261117-02](../decisions/D-20261117-02-零件碰撞改為節點層兩層格式.md)）：質量只在節點層。
 runtime 為每個節點的每塊碰撞建一顆 collider，這些零件節點 collider 一律以 `setDensity(0)` 建立、不帶質量
@@ -304,14 +328,14 @@ manifest 的碰撞塊對轉軸量得（判圓碰撞塊取 `shape.radiusM`、其�
 
 tire 接收 [算式表 §2](../算式表.md) 的角衝量，primary 接收等量反向反作用；roller 永遠被動。
 驅動以 world 建立時的原始 driven tire 數固定分母，損壞 tire 的份額不重分配，全部損壞時不推進。
-`broken` 是唯一狀態來源；首次損毀於幀末交易停用該輪組 collider／auxiliary body（質量件隨
-整個 part 一併停用），使 Revolute 不再參與
-物理，並重算 primary body 的質量、local COM 與慣量。不得另派生零摩擦、額外滾阻或 roller 軸向制動。
+`broken` 是唯一狀態來源；首次損毀於幀末交易移除該輪組的多體關節，接著停用 collider／auxiliary body（質量件隨
+整個 part 一併停用），
+並重算 primary body 的質量、local COM 與慣量。不得另派生零摩擦、額外滾阻或 roller 軸向制動。
 正常 `VehicleSpec` 宣告 tire／roller 卻缺完整 hinge
 descriptor 時 fail closed；只有刻意不含 tire part 的縮減 physics fixture 保留 direct-primary
 compatibility fallback。scale、freeze、teleport 與接觸 ／part world-position 查詢都必須涵蓋 primary
 與所有 auxiliary bodies。決策背景見
-[D-20260807-03](../decisions/D-20260807-03-輪組Revolute接觸驅動.md)；損壞狀態與回滾規則見
+[D-20260807-03](../decisions/D-20260807-03-輪組Revolute接觸驅動.md) 與 [D-20261225-03](../decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md)；損壞狀態與回滾規則見
 [D-20260811-06](../decisions/D-20260811-06-輪組二元損壞與固定驅動份額.md)。
 
 ### 2.4 Active weapon 拓樸
@@ -403,7 +427,7 @@ region；region 以材質字串的 UTF-16 碼元序、再以 source node index �
   runtime 不重判。單顆 piece 同樣焊接、正規化排序，canonical key 不變，piece group 照常派發（單一
   成員）。manifest 列出的節點若不是 DFS 首見的同名 solid 節點，載入失敗（fail closed）。
 - **邊界邊旗標**（牆段）：邊界邊，包含條帶兩端的真開口邊，一律夾成唯一鄰面法線，跨段縫不產生
-  假稜。代價是牆末端也被當成內部邊，車沿牆滑出牆端時留有約 1 mm 的穿入尾巴（issue 001048）。
+  假稜。代價是牆末端也被當成內部邊，車沿牆滑出牆端時留有約 1 mm 的穿入尾巴。
 - **鬼三角**（地面塊）：鬼三角只參與擬法線計算，不進 BVH、接觸或拓樸鍵，讓塊邊界取得真鄰面法線、
   可容許任意曲面。鬼一環只收共享邊三角，塊角頂點的擬法線與整片網格略有差異（曲面上的
   point-containment 微差）。鬼三角不用於牆段：用在牆上會抬車。
@@ -425,7 +449,7 @@ region；region 以材質字串的 UTF-16 碼元序、再以 source node index �
   group。kernel 對「同一動態 collider × 同一固定 body × 同一非 0 group」的多顆 collider 合併
   manifold，成為一個 solver cluster（leader＝有 manifold 的最小 handle piece），等同拆分前單顆
   trimesh 的 per-pair clustering；否則同一接觸平面在縫上成為兩個冗餘約束，能力邊界的起步會卡死。
-  group 0 行為與未分組逐位元相同；leader 換手時的 warm start 是近似（issue 001049）。
+  group 0 行為與未分組逐位元相同；leader 換手時的 warm start 是近似。
 - **聚合語意**：damage、wear ledger 與材質診斷以 canonical key 聚合，多個 piece 即一個 region。
   碰撞 started 事件以（trackId, canonical key）聚合：依原生事件順序維護每組的接觸配對數（某配對本幀
   第一個事件為 stopped＝幀初已接觸、計入起始值），只有計數 0→1 的 started 才發出，同一配對同幀先
@@ -491,11 +515,11 @@ generic 路徑不變。門檻 0.01 與正反平均是 kernel 內固定規則，�
 與 restore 皆驗證，差異原子拒絕。
 
 本規則只消除點序造成、與世界朝向相關的偏差。非圓輪（方、六角、星形等）的接地點隨滾動變化，偏航屬造型
-本身的混沌，不保證改善；起步四向偏差另由 issue 001085 處理。
+本身的混沌，不保證改善；起步四向偏差不在本規則的範圍。
 
 ### 2.10 回合終局欄位與流內離場
 
-`RaceProgress` 保存三個回合終局用的已雜湊欄位（issue 001117、001115），讓終局只由已確定、可快照的模擬狀態決定。三者都是 StepOutput.frame 語意（該步步進後的幀號），未發生時為 `null`：
+`RaceProgress` 保存三個回合終局用的已雜湊欄位，讓終局只由已確定、可快照的模擬狀態決定。三者都是 StepOutput.frame 語意（該步步進後的幀號），未發生時為 `null`：
 
 | 欄位 | 寫入規則 |
 |---|---|
@@ -589,7 +613,7 @@ fn mesh_volume_signed(triangles: &[Triangle]) -> f64 {
 | 賽道進度                 | checkpoint 與 KillZone 使用 chassis COM segment-AABB；RPn 使用 authored surface frame 的正向 segment-plane crossing；`routeProgressUm` 保存 checkpoint 約束下單調不退的 route arc-length；`finishArmed`／previous COM／量化進度／完賽幀進 current SavedState 與 hash；流內離場凍結與回合終局欄位見 §2.10 | [零件與共用介面.md §5.4](../建模參數/零件與共用介面.md#5-empty-node-命名約定) |
 | 流體 deploy zone         | 場地 authored sensor 與 fluid projectile 首次合法場地接觸啟用的預配置圓形 sensor 共用 canonical zone key；同 zone／part 多 collider 去重，grip／sticky 取最強，burn／freeze／corrosive 依 distinct zone 疊加；source peer、anchor 與 in-flight／deployed／retired 進 current SavedState | [算式表 §6.4·§8](../算式表.md)  |
 
-**磁力的已知限制**（issue 001430）：持續的磁力小於靜摩擦上限時，壓在地面上的車會緩慢爬移，但回報的速度接近 0（量測：40 公克鋼方塊車、10 N 磁源在 0.3 公尺處、重力 -9.81；第 60 到 240 幀爬移約每秒 0.005 到 0.009 公尺，同時回報約每秒 1.6e-7 到 3.0e-7 公尺；爬移隨車被吸近而加速，第 480 幀約每秒 0.04 公尺，回報約每秒 1.1e-4 公尺）；無接觸時回報速度與實際位移一致。回合失能滑行窗的低速判定看的是回報速度，所以這種爬移不算移動中。
+**磁力的已知限制**：持續的磁力小於靜摩擦上限時，壓在地面上的車會緩慢爬移，但回報的速度接近 0（量測：40 公克鋼方塊車、10 N 磁源在 0.3 公尺處、重力 -9.81；第 60 到 240 幀爬移約每秒 0.005 到 0.009 公尺，同時回報約每秒 1.6e-7 到 3.0e-7 公尺；爬移隨車被吸近而加速，第 480 幀約每秒 0.04 公尺，回報約每秒 1.1e-4 公尺）；無接觸時回報速度與實際位移一致。回合失能滑行窗的低速判定看的是回報速度，所以這種爬移不算移動中。
 
 每回合載入該回合的車 + 場地 = 全新世界,以「車輛回合初始狀態」開始（fatigue 0、temperature = 場地環境溫、broken false、battery 滿、彈藥滿）；回合獨立、不共享 runtime 狀態（換新車 + 新世界的自然結果、非 reset 流程，回合數可變 N）見 [算式表 §11](../算式表.md)。
 
@@ -597,7 +621,7 @@ fn mesh_volume_signed(triangles: &[Triangle]) -> f64 {
 
 | 面向                 | 作法                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| collider／joint 排序 | 場地 region 依 `(materialId, sourceNodeIndex)`（材質字串碼元序）、region 內 piece 依分組鍵與正規化三角序、part proxy 依 source node index、接觸依 canonical collider key 固定建構／累加；tire／roller Revolute joint 依 vehicle／原始 part index 固定建構                                                                                                                                                                                                                                                                                                                                |
+| collider／joint 排序 | 場地 region 依 `(materialId, sourceNodeIndex)`（材質字串碼元序）、region 內 piece 依分組鍵與正規化三角序、part proxy 依 source node index、接觸依 canonical collider key 固定建構／累加；tire／roller Revolute 多體關節依 vehicle／原始 part index 固定建構                                                                                                                                                                                                                                                                                                                                |
 | 數值精度             | 全物理 `f32`（避免 f64 跨平台差異）；material lookup 純函數 O(1)                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | 運算白名單           | 共識路徑限 ECMAScript **正確捨入**運算：`+ − × ÷`、`Math.sqrt`、整數取捨（round / floor / ceil / trunc / abs / min / max）；規格標「implementation-approximated」的函數（三角 / 雙曲 / 指對數 / pow / cbrt / hypot）與 `**` 運算子（pow 語意）禁用——跨引擎可差 1 ulp（[資料系統.md §17](../資料系統.md) 同族不變式）。替代法：整數次方寫連乘、衰減線性化 `1−(1−decay)×dt`、朝向 shortest-arc quaternion、立方根定次 Newton（`deterministicCbrt`）。ESLint 強制：`src/physics-engine/**` 禁 `**` ＋ `Math` 黑名單（測試檔豁免） |
 | sim state            | `fatigue` / `temperature` / `broken` 為 sim state，跨 peer deterministic；輪組 broken 於幀末停用自身物理並重算 primary 質量屬性，不另切換接觸係數。respawn 不修復，新回合全新 world 才回 false                                                                                                                                                                                                                                                                                                                                                  |

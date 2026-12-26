@@ -1,27 +1,33 @@
 ---
 type: impl
 domain: ["UGC版權", "資安"]
-summary: 第一層 Provider-scoped Inbox、簽章快照、已讀與更新生命週期
+summary: 第一層 Inbox 的 dmca 與仲裁分頁：provider 案件的簽章快照、已讀與更新生命週期，仲裁案件的讀取與投票
 authority: null
 slug: null
 ---
 
-# inbox（Provider-scoped 持久收件匣）
+# inbox（持久收件匣）
 
-> **本檔角色**：定義 client 的第一層 `/inbox`、來源抽象、本機最小快照、已讀標記、
-> 更新排程與身分隔離。Provider 端 DMCA wire 與案件處理見 [dmca.md](dmca.md)，玩家流程見
-> [DMCA.md](../流程/DMCA.md)。對應 `src/inbox/` 與
-> `src/pages/inbox-page/`。
+> **本檔角色**：定義 client 的第一層 `/inbox`：dmca 分頁的來源抽象、本機最小快照、已讀標記、
+> 更新排程與身分隔離，以及仲裁分頁的讀取與投票。Provider 端 DMCA wire 與案件處理見 [dmca.md](dmca.md)，
+> 仲裁規則見 [moderation.md](moderation.md)，玩家流程見 [DMCA.md](../流程/DMCA.md) 與
+> [檢舉與仲裁.md](../流程/檢舉與仲裁.md)。對應 `src/inbox/`、`src/pages/inbox-page/` 與
+> `src/pages/shared/arbitration-inbox.ts`。
 
 ## 1. 邊界與導覽
 
-- `/inbox` 是 Player Shell 的第一層固定目的地，受 `requireUnlockedGuard` 保護；目前唯一真實
-  tab 是 `/inbox?tab=dmca`。未知 tab 正規化為 `dmca`，未來只有接上真實 `InboxSource` 才新增
-  tab，不預建空類型。
-- 未解鎖時不讀本機快照、不查 provider、不顯示 badge；安全的 `returnUrl` 會保留
-  `/inbox?tab=dmca`，解鎖後回到原頁並將焦點移到標題。
-- Inbox 只收身分定向且需再次處理的持久事項。一般遊戲提示仍是短暫 toast，不進 Inbox。
-- 每筆資料保留 `providerId` 與 UI 用 label；沒有全域、官方或跨 provider 的 Inbox。單一
+- `/inbox` 是 Player Shell 的第一層固定目的地，受 `requireUnlockedGuard` 保護，有兩個分頁：
+
+| 分頁 | 內容 | 資料來源 |
+|---|---|---|
+| `/inbox?tab=dmca` | 身分定向的著作權通知 | 玩家所選的 provider，經 `InboxCoordinator`（[§2](#2-公開型別與分層) 到 [§7](#7-dmca-顯示與-action-矩陣)） |
+| `/inbox?tab=arbitration` | 本人在面板內、投票中的仲裁案件 | 帳本狀態，經 `AppDataProviders.moderation`（[§9](#9-仲裁分頁)） |
+
+- 其他 tab 值與省略 tab 一律正規化為 `dmca`。切換分頁以網址的 `tab` 為準。
+- 未解鎖時不讀本機快照、不查 provider、不讀仲裁案件、不顯示 badge；安全的 `returnUrl` 會保留
+  目前分頁，解鎖後回到原頁並將焦點移到標題。
+- Inbox 只收身分定向且需再次處理的持久事項。一般遊戲提示是短暫 toast，不進 Inbox。
+- 每筆 provider 案件保留 `providerId` 與 UI 用 label；沒有官方或跨 provider 合併的 provider 案件清單。單一
   provider 的案件不形成 client 的 UGC use-gate。
 
 ## 2. 公開型別與分層
@@ -145,7 +151,7 @@ Live 回應全部符合下列條件才採用，任何一項不符時整份回應
 
 ## 5. 身分與競態生命週期
 
-`InboxCoordinator.bindIdentity(peerId)` 是唯一 session 邊界：
+提供者案件以 `InboxCoordinator.bindIdentity(peerId)` 為唯一 session 邊界：
 
 1. 每次 PeerId 改變先增加 session epoch 與 refresh id、abort in-flight request、取消 timer、
    dismiss Inbox summary toast，立即清空 DOM 所依賴的 state。
@@ -155,8 +161,8 @@ Live 回應全部符合下列條件才採用，任何一項不符時整份回應
 5. Live discovery、load、snapshot write、badge 與 toast 前再次驗 epoch＋PeerId＋refresh id；
    舊身分或舊輪次的遲到 response 全部丟棄。
 
-同分頁 lock、跨分頁 lock、登出與身分切換都經此邊界，因此頁面、badge、toast 與記憶體會
-同步撤銷。`/inbox` 若在已顯示後失去已解鎖身分，立即導回 `/login` 並保留安全 return URL。
+同分頁 lock、跨分頁 lock、登出與身分切換都經此邊界，提供者案件的頁面內容、badge 計數、toast 與記憶體會
+同步撤銷。仲裁分頁的案件與計數由 `ArbitrationInbox.bindIdentity(peerId)` 清除（§9），兩者由 App 以同一個已解鎖身分綁定。`/inbox` 若在已顯示後失去已解鎖身分，立即導回 `/login` 並保留安全 return URL。
 
 ## 6. 更新政策
 
@@ -173,6 +179,9 @@ Unlock、provider 設定或 watch target 改變會立即觸發更新；使用者
 manual retry 可略過該 provider 的時間 backoff，但仍要求 online 與 visible。App 關閉、背景、
 offline 或未解鎖時不輪詢。
 
+個別 retry 的對象是已探索到的 provider 時只更新它的項目；整個來源的失敗與沒有探索到 provider 的失敗重新探索全部來源。
+錯誤代碼是 `module-load-failed` 時，dmca 分頁以說明與「重新載入頁面」取代重試。沒有案件而有失敗時只顯示失敗，不顯示收件匣是空的。
+
 ## 7. DMCA 顯示與 action 矩陣
 
 | `legalStatus` | Bucket | UI action |
@@ -187,16 +196,42 @@ offline 或未解鎖時不輪詢。
 批次標記已讀。Stale、provider unavailable、resource availability 與 litigation hold 分開顯示，
 hold 絕不暗示自動恢復或可提交反通知。
 
-開啟的案件顯示 `resourceAvailability` 的五個值之一，並逐 CID 列出 `resourceByCid` 的資源狀態。有 CID 為 `restoring` 時顯示恢復中的
+開啟的案件顯示 `resourceAvailability` 的五個值之一，並逐內容 CID 列出 `resourceByCid` 的資源狀態；作品詳情頁的技術資訊顯示作品 CID 與
+內容 CID，供玩家對照。有 CID 為 `restoring` 時顯示恢復中的
 提示：這些內容由 provider 自動重試恢復；有 CID 為 `absent` 或 `unrestorable` 時顯示需重新上傳的提示。
 
 ## 8. 摘要通知與無障礙
 
 非目前 tab 的同輪變更由 `InboxCoordinator` 合併為一個 generic Inbox warning toast，action
 導向 `/inbox`；只有單一 kind 時帶 `?tab=<kind>`。位於對應 tab 時不顯示 toast，只更新清單、
-badge 與 `aria-live` announcement。Player 導覽固定顯示 Inbox，未讀數以 badge 與可讀的
-`aria-label` 呈現。
+badge 與 `aria-live` announcement。仲裁案件不產生摘要 toast。Player 導覽固定顯示 Inbox，未讀數以 badge 與可讀的
+`aria-label` 呈現，為下列兩項的和：
+
+- `InboxState.unreadCount`：未讀的 provider 案件數。
+- 等待本人投票的仲裁案件數：帳本沒有本人的票（`myVote` 為 null）且投票期未滿的案件。這個數字大於 0 時，仲裁分頁的名稱也帶上它。
 
 Inbox 標題可程式化聚焦；row trigger 有 `aria-expanded`／`aria-controls`，收合後焦點回原 row。
 手機、平板、桌面與 ultrawide 均允許長 provider id、notice id 與 CID 換行，不以細小固定角落
 裝飾壓縮法律狀態或操作區。
+
+## 9. 仲裁分頁
+
+仲裁案件來自帳本，不屬於任何 provider：不實作 `InboxSource`，沒有本機快照與已讀標記。`ArbitrationInbox` 是導覽列未讀數與
+仲裁分頁共用的狀態，案件的投影 `ArbitrationCaseView` 見 [moderation.md §10](moderation.md#10-ui-整合)。
+
+- **讀取條件**：已綁定解鎖的身分，且 runtime 的 `arbitration` 能力可用。任一不成立時清空案件，分頁顯示需要連上帳本網路。
+- **讀取時機**：條件成立時、runtime 狀態換版本時、進入分頁時、玩家按重新整理時、投票成功後；此外一次讀取完成後經過
+  `ARBITRATION_INBOX_REFRESH_MS`（300,000 ms）再讀取一次，有案件更早到期時在到期當下讀取。
+- **身分隔離**：身分改變時立即清空案件，前一個身分的讀取結果捨棄。
+- **狀態**：載入中、沒有案件、讀取失敗（保留上次讀到的案件並可重試）各自顯示。
+- **排序**：等待投票、投過票而投票期未滿、投票期滿；同組依期限由近到遠。
+- **卡片**：案件種類、事由、對象連結（作品到 `/ugc/:cid`，玩家到 `/creator/:peerId`）、投票期限，以及本人的投票狀態：帳本記著本人的票時
+  顯示該票；沒有票時，投票期未滿顯示等待投票，期滿顯示沒有投票紀錄。檢舉案另列補充說明與逐筆證據；上傳期相似審查另列上傳者宣告的相似作品。
+- **證據**：逐筆標示驗章有效或無效。解得出聊天訊息時顯示內容、送出時間、簽署者與訊息 ID，解不出時顯示原字串，一律以純文字呈現。
+  內容區塊可用鍵盤聚焦捲動，可讀名稱帶第幾件。對象是玩家、驗章有效而簽署者不是該玩家時加註。
+- **投票**：`pass`、`reject`、`abstain` 三個選項經確認對話框送出，帶該案的 `drawId`。投票期滿前可改票；期滿的案件顯示等待計票，不提供
+  投票。送出中停用投票按鈕。選票時目前的清單有同一案件、同一 `drawId` 且投票期未滿的項目，才開啟確認框。換了身分、等待確認的
+  案件離開清單、換了 `drawId` 或投票期滿時，確認框關閉；按下送出時以同一條件判定，不成立即關閉而不送出。確認框關閉即清除選擇，
+  同一案件再列出時由玩家重新選票。期滿以最近一次讀取完成的時刻判定，該次讀取失敗時亦同。
+- **投票結果**：結果回來時身分與送出時不同，則不顯示提示。寫入成功後重新讀取案件，讀回的 `myVote` 等於這張票時提示帳本已記入，其餘提示已送出、等待帳本記入。寫入失敗時，
+  拒因為已知的翻譯鍵即顯示其文案，其餘顯示通用的失敗文案。

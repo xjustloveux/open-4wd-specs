@@ -12,7 +12,7 @@ slug: null
 > 對應 implementation flow：[程式流程/ugc-fork.md](程式流程/ugc-fork.md)。
 <!-- generated:impl-flow-backlink:end -->
 > **本檔角色**：fork 的**實作層** —— 兩階段 fork 判定、per-type 物理指紋與差異計算、分類門檻、`uploadAsFork` 流程、衍生樹 API、fingerprintVersion 機制。
-> 設計與規則見 [版權.md §3（Fork 樹）/ §5（反複製五層 + fingerprint 標準化）](../版權.md)；分潤拆分（`computeRoyaltyShares` 70/20/10）見 [程式架構/economy.md §4](economy.md)；fork 流程見 [衍生.md](../流程/衍生.md)。對應 `src/ugc-fork/`。
+> 設計與規則見 [版權.md §3（Fork 樹）/ §5（反複製五層 + fingerprint 標準化）](../版權.md)；分潤拆分（`computeRoyaltyShares` 70/15/10/5）見 [程式架構/economy.md §4](economy.md)；fork 流程見 [衍生.md](../流程/衍生.md)。對應 `src/ugc-fork/`。
 > 物理量一律**整數量化**（mg / μm / μm² / μm³）避免跨 peer 浮點不一致。
 
 ## 1. 資料結構
@@ -36,17 +36,29 @@ interface UGCMetadata {
   parentCid: CID | null; // null = 原創；'builtin:*' 不可作 parent
   diffStage1?: number;
   diffStage2?: number;
-  // mesh 幾何指紋（anti-piracy；出口 B 上傳時寫入）：primary=標準化 SHA-256 hex、
-  // features=候選 discovery hint。此欄不可信，只可挑選待驗 CID；exact／分桶評分
-  // 與 fork parent 建議只使用完整 GLB 重算後的 verified index。舊事件無欄仍可在
-  // 下載使用／檢舉時由 CID GLB 建 verified entry。
-  meshFingerprint?: { primary: string; features: Record<string, unknown> };
+  // mesh 幾何指紋（anti-piracy；出口 B 上傳時寫入，必填）：primary=標準化 SHA-256 hex、
+  // features=特徵向量。fold 以自報 primary 決定外形層；相似度的 exact／分桶評分與 fork parent
+  // 建議只使用完整 GLB 重算後的 verified index，自報值在比對中只用來挑選待驗 CID。
+  meshFingerprint: { primary: string; features: Record<string, unknown> };
 }
 
-// 衍生血緣（DerivedState；child CID → ancestors）：至多 2 筆 [parent, grandparent]（Q6，見 資料系統 §4.1）
-type ForkLineage = ReadonlyMap<CID, ReadonlyArray<CID>>;
-// 推導：parentCid===null → 無；否則 [parent]；parent 自身有 parent → [parent, grandparent]（封頂 2）。builtin:* 不入血緣。
+// 衍生作品的外形層血緣（DerivedState `ugc.forkLineage`；值都是血緣節點，見 資料系統 §4.1）；原創沒有項目
+interface ForkLineage {
+  origin: CID; // 第 0 層的外形原始作品；作品自己引入外形時為自身
+  ancestors: readonly CID[]; // 往上至多 3 個外形層的外形原始作品，由近到遠
+  unpaid: readonly CID[]; // 上傳時已判抄、不收分潤的層；依 origin、ancestors 的順序
+}
 ```
+
+**外形層血緣的推導**（`forkLineageOf`，`src/ugc-fork/upload-policy.ts`）：fold 套用 `ugc-upload` 時，由事件之前的帳本狀態、`metadata.parentCid` 與自報外形指紋算出，
+讀取的紀錄數與鏈長無關。parent 先解析成血緣節點，節點的外形取首個版本紀錄的自報指紋；指紋版本與 `primary` 都相同才是外形相同。
+
+- 外形與 parent 相同：照抄 parent 的 `origin` 與 `ancestors`。
+- 外形與 parent 不同：`origin` 為自身，`ancestors` 為 parent 的 `origin` 接上 parent 的 `ancestors`，取前 3 筆。
+- parent 是原創時，它的 `origin` 是自身、`ancestors` 為空。
+- `unpaid` 是上述各層中，任一版本在仲裁黑名單的血緣節點。寫下之後不隨後續事件改變。
+
+分潤（[economy.md §4](economy.md)）讀這份紀錄；相似度比對的來源層由同一個函式 `sourceLayersOf` 決定（[anti-piracy.md §3](anti-piracy.md)）。
 
 ## 2. 兩階段 fork 判定
 
@@ -188,6 +200,7 @@ async function uploadAsFork(
   meshBytes,
   metadata,
   parentCid,
+  author,
   config,
   ledger,
 ): Promise<Result<CID>> {
@@ -208,10 +221,11 @@ async function uploadAsFork(
     metadata.type,
   );
   if (!childFp.ok) return error("mesh 無法計算指紋");
-  const cid = await assetStorage.put(meshBytes);
+  const { cid, content } = await assetStorage.putWork(meshBytes, author); // 作品根區塊＋內容區塊；cid 由 author 與 content 決定
   await ledger.appendEvent({
     type: "ugc-upload", // UgcUploadEvent；上鏈費只在此 burn（原創／fork 單次收費）
     cid,
+    content,
     metadata: {
       ...metadata,
       fingerprint: childFp.value,
@@ -225,17 +239,17 @@ async function uploadAsFork(
 }
 ```
 
-**現行 production 接線**：`submitToChain` 在寫事件前執行同一矩陣。canonical bytes 若對到既有 ledger root，只把 bytes 補回本機 block store，回 `reusedExisting=true`，不新增 `ugc-upload`、不收費、不建立 self-fork。`parentCid=null` 的原創維持 exact／高相似拒收；非 null 時先由 `validateDeclaredFork` 檢查 parent 存在、同 type、非仲裁黑名單／非 similarity-pending 與修改幅度至少 10%，再只豁免 parent 及既有 ancestors 的相似命中；同時命中無關作品仍依 reject／pending 處理。上傳即接受 Fork，metadata 與 ledger event catalog 不另存逐作品開關（[D-20260808-04](../decisions/D-20260808-04-上鏈UGC一律接受Fork.md)）。
+**現行 production 接線**：`submitToChain` 在寫事件前執行同一矩陣。它由 canonical bytes 算出內容 CID，再與目前身分的 PeerId 算出作品 CID（[資料系統.md](../資料系統.md) 〔LEDGER-R-127〕）；身分鎖定時不送出。作品 CID 已有 ledger 紀錄時（作品 CID 含作者，紀錄即為本人的作品），只把作品根區塊與內容區塊補回本機 block store，回 `reusedExisting=true`，不新增 `ugc-upload`、不收費、不建立 self-fork。`parentCid=null` 的原創維持 exact／高相似拒收；非 null 時先由 `validateDeclaredFork` 檢查 parent 存在、同 type、非仲裁黑名單／非 similarity-pending 與修改幅度至少 10%，再依來源外形層決定相似度比對的範圍（[anti-piracy.md §3](anti-piracy.md)）；命中其他作品依 reject／pending 處理。外形指紋由提交端以完整 GLB 算出後填入 `metadata`，衍生檢查、比對與事件用同一份 `metadata`。上傳即接受 Fork，metadata 與 ledger event catalog 不另存逐作品開關（[D-20260808-04](../decisions/D-20260808-04-上鏈UGC一律接受Fork.md)）。
 
-收件端不只信事件自報 physics fingerprint：首次看見 CID 時，content admission 會在隔離 Worker 由完整 finalized GLB 的實際幾何、材質與合法 authored declaration 獨立重建 Canonical PhysicsManifest，並重算 physics fingerprint；manifest version／digest 或 fingerprint 與事件不一致即拒收，內容尚未同步則 defer。這是收件即時面與本機的判斷；帳本的上傳紀錄只代表上傳者的宣告，fold 只依事件與 canonical state 判定（[D-20261122-02](../decisions/D-20261122-02-帳本上傳紀錄只代表宣告與比賽端以內容一致為取用條件.md)）。驗證成功後必須先保存 `(CID, manifestVersion, manifestDigest)` 本機 receipt（鍵另帶由內容重算的類型與 PhysicsFingerprint 摘要，以及現行准入規則的識別），寫入失敗不得發布 admitted manifest；相同 CID 再進場時驗 digest，並以 ledger record 宣告的類型與指紋命中 receipt 後，才直接使用 typed `AdmittedAsset`，宣告與內容不符就查不到 receipt。race runtime 不重跑 Wave A/B、也不解析 root/node extras。live admission 與 fold 都執行 declared-parent policy；無效非 null parent 不得靜默降級為原創 record。單一 provider 的 DMCA 案件只影響該 provider 是否供應 bytes，不成為全域 ledger parent 資格。
+收件端不只信事件自報 physics fingerprint：首次看見 CID 時，content admission 會在隔離 Worker 由完整 finalized GLB 的實際幾何、材質與合法 authored declaration 獨立重建 Canonical PhysicsManifest，並重算 physics fingerprint 與外形指紋；manifest version／digest、physics fingerprint 或外形指紋（版本、`primary` 與全部特徵）與事件不一致即拒收，內容尚未同步則 defer。這是收件即時面與本機的判斷；帳本的上傳紀錄只代表上傳者的宣告，fold 只依事件與 canonical state 判定（[D-20261122-02](../decisions/D-20261122-02-帳本上傳紀錄只代表宣告與比賽端以內容一致為取用條件.md)）。驗證成功後必須先保存 `(CID, manifestVersion, manifestDigest)` 本機 receipt（鍵另帶由內容重算的類型與 PhysicsFingerprint 摘要，以及現行准入規則的識別），寫入失敗不得發布 admitted manifest；相同 CID 再進場時驗 digest，並以 ledger record 宣告的類型與指紋命中 receipt 後，才直接使用 typed `AdmittedAsset`，宣告與內容不符就查不到 receipt。race runtime 不重跑 Wave A/B、也不解析 root/node extras。live admission 與 fold 都執行 declared-parent policy；無效非 null parent 不得靜默降級為原創 record。單一 provider 的 DMCA 案件只影響該 provider 是否供應 bytes，不成為全域 ledger parent 資格。
 
-> 事件 = `UgcUploadEvent`（原創 / fork 都寫，**上鏈費只在此單次 burn**）+ `UgcForkEvent`（僅 fork、免費血緣宣告，欄位僅 `childCid` / `parentCid`、**無 ancestors 欄**）。**血緣 ＝fold derive 自 `UgcUploadEvent.metadata.parentCid`**（[parent, grandparent] 封頂 2 由 state 內 parent 邊推導；事件自報的血緣串不可信、不作依據）。收費權威見 economy.md [§1](economy.md#1-經濟事件)。
+> 事件 = `UgcUploadEvent`（原創 / fork 都寫，**上鏈費只在此單次 burn**）+ `UgcForkEvent`（僅 fork、免費血緣宣告，欄位僅 `childCid` / `parentCid`、**無 ancestors 欄**）。**血緣由 fold 自 `UgcUploadEvent.metadata` 推導**（[§1](#1-資料結構)）。收費權威見 economy.md [§1](economy.md#1-經濟事件)。
 
 ## 6. 衍生樹 API + fingerprintVersion
 
 ```typescript
 interface ForkLineageApi {
-  getAncestors(cid: CID): Promise<CID[]>; // 至多 2 層 [parent, grandparent]；更深靠 parent 邊逐跳上溯（資料系統 §4.1）
+  getAncestors(cid: CID): Promise<CID[]>; // 沿 metadata.parentCid 逐跳上溯（資料系統 §4.1）
   getDirectChildren(cid: CID): Promise<CID[]>;
   getDescendantTree(cid: CID, maxDepth: number): Promise<ForkTree>;
   countDescendants(cid: CID): Promise<number>;
@@ -248,8 +262,8 @@ interface ForkLineageApi {
 
 | 情境                                         | 處理                                                                                                                     |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| **parent 黑名單 / 退役 / unusable / yanked** | fork 仍存在、分潤照舊（B 作者 70% + A 作者 20%，即使 A 不可用）—— 分潤跟血緣、與可用性正交（[版權.md §3.4](../版權.md)） |
-| fork 鏈過深（A→…→G）                         | 分潤只到 [parent, grandparent] 兩層（Q6）；更深不分潤                                                                    |
+| **fork 上鏈後 parent 黑名單 / 退役 / unusable / yanked** | 該 fork 依上傳時寫下的血緣紀錄分潤（[版權.md §3.4](../版權.md)） |
+| fork 鏈過深（A→…→G）                         | 分潤到往上第 3 個外形層；同外形的作品在同一層，件數不影響層數                                                            |
 | 自 fork（A→A'）                              | 允許但無經濟意義（自分潤給自己）                                                                                         |
 | 以公版為基礎改良                             | 不可標 builtin 為 parent（不在 ledger）；走 evaluateForkDecision 與真實 UGC 比對                                         |
 | 跨 fingerprintVersion 比對                   | pass-through（不誤殺）                                                                                                   |

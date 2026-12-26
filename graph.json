@@ -3951,6 +3951,266 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261222-01-倒數中連線中斷的成員在取消與賽終時移出房間.md",
+      "type": "decision",
+      "domain": [
+        "比賽房間"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md",
+      "type": "decision",
+      "domain": [
+        "比賽房間"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261223-01-並存房主先接好再切換並以接任憑據辨認房主.md",
+      "type": "decision",
+      "domain": [
+        "比賽房間"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本",
+        "版本部署",
+        "治理營運"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md",
+      "type": "decision",
+      "domain": [
+        "信譽仲裁",
+        "共識帳本"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261224-02-事件所需的紀錄還不在狀態中時不接受也不記鍵.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本",
+        "信譽仲裁"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261224-03-檢查點切面的上限同時計筆數與位元組.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261224-04-收件匣新增仲裁分頁並直接取用帳本案件.md",
+      "type": "decision",
+      "domain": [
+        "信譽仲裁",
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261224-05-作品CID由作者與內容決定.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本",
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權",
+        "共識帳本"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261224-07-pinning以作品CID保存.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權",
+        "版本部署"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261224-08-DMCA以內容CID判定.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權",
+        "信譽仲裁"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "type": "decision",
+      "domain": [
+        "經濟",
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md",
+      "type": "decision",
+      "domain": [
+        "建模物理"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-04-待審通道由提交端收件端與fold共用判定.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權",
+        "共識帳本"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-05-帳本與作品快取各自記帳區塊引用.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本",
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-06-作品不合格時結束保存請求.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權",
+        "共識帳本"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-08-外形層分潤.md",
+      "type": "decision",
+      "domain": [
+        "經濟",
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-09-相似度比對未完成的提示.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-10-作品pin記錄每位請求者.md",
+      "type": "decision",
+      "domain": [
+        "UGC版權",
+        "版本部署"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md",
+      "type": "decision",
+      "domain": [
+        "建模物理"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-12-pin列表的時限以收到資料的間隔計.md",
+      "type": "decision",
+      "domain": [
+        "版本部署"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-13-pin經Cluster回報與區塊確認後入帳.md",
+      "type": "decision",
+      "domain": [
+        "版本部署",
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-14-DMCA恢復前檢查仲裁黑名單.md",
+      "type": "decision",
+      "domain": [
+        "信譽仲裁",
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-15-退役期間的保存請求可補送.md",
+      "type": "decision",
+      "domain": [
+        "版本部署",
+        "UGC版權"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261225-16-首次載入大小上限與延後載入.md",
+      "type": "decision",
+      "domain": [
+        "治理營運"
+      ],
+      "summary": null
+    },
+    {
+      "id": "decisions/D-20261226-01-檢查點保留讀者需要的近期比賽.md",
+      "type": "decision",
+      "domain": [
+        "共識帳本",
+        "信譽仲裁",
+        "經濟"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -4145,7 +4405,7 @@
         "UGC版權",
         "經濟"
       ],
-      "summary": "Fork 樹＋三層分潤＋反複製檢查"
+      "summary": "Fork 樹＋四層分潤＋反複製檢查"
     },
     {
       "id": "流程/觀戰.md",
@@ -4343,7 +4603,7 @@
         "UGC版權",
         "資安"
       ],
-      "summary": "第一層 Provider-scoped Inbox、簽章快照、已讀與更新生命週期"
+      "summary": "第一層 Inbox 的 dmca 與仲裁分頁：provider 案件的簽章快照、已讀與更新生命週期，仲裁案件的讀取與投票"
     },
     {
       "id": "程式架構/interfaces.md",
@@ -4713,7 +4973,7 @@
       "domain": [
         "經濟"
       ],
-      "summary": "三層分潤、虛擬貨幣、通膨控制"
+      "summary": "四層分潤、虛擬貨幣、通膨控制"
     },
     {
       "id": "編輯器操作.md",
@@ -5294,6 +5554,30 @@
     },
     {
       "from": "conformance/README.md",
+      "to": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md"
+    },
+    {
+      "from": "conformance/README.md",
+      "to": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md"
+    },
+    {
+      "from": "conformance/README.md",
+      "to": "decisions/D-20261224-03-檢查點切面的上限同時計筆數與位元組.md"
+    },
+    {
+      "from": "conformance/README.md",
+      "to": "decisions/D-20261224-05-作品CID由作者與內容決定.md"
+    },
+    {
+      "from": "conformance/README.md",
+      "to": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md"
+    },
+    {
+      "from": "conformance/README.md",
+      "to": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md"
+    },
+    {
+      "from": "conformance/README.md",
       "to": "信譽系統.md"
     },
     {
@@ -5614,6 +5898,10 @@
     },
     {
       "from": "decisions/D-20260531-02-三層分潤702010.md",
+      "to": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md"
+    },
+    {
+      "from": "decisions/D-20260531-02-三層分潤702010.md",
       "to": "版權.md"
     },
     {
@@ -5759,6 +6047,10 @@
     {
       "from": "decisions/D-20260604-06-Fork-ancestors兩筆.md",
       "to": "decisions/D-20260531-02-三層分潤702010.md"
+    },
+    {
+      "from": "decisions/D-20260604-06-Fork-ancestors兩筆.md",
+      "to": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md"
     },
     {
       "from": "decisions/D-20260604-06-Fork-ancestors兩筆.md",
@@ -6105,6 +6397,10 @@
       "to": "decisions/D-20260708-07-antipiracy收件僅on-chain.md"
     },
     {
+      "from": "decisions/D-20260703-05-灰區similarity-pending.md",
+      "to": "decisions/D-20261225-04-待審通道由提交端收件端與fold共用判定.md"
+    },
+    {
       "from": "decisions/D-20260703-06-授權不可撤銷與AI條款.md",
       "to": "decisions/D-20260702-02-DMCA維運層化.md"
     },
@@ -6171,6 +6467,10 @@
     {
       "from": "decisions/D-20260703-11-仲裁票集合與刷分堵洞.md",
       "to": "decisions/D-20261207-03-仲裁票綁定該輪抽籤檢查點.md"
+    },
+    {
+      "from": "decisions/D-20260703-11-仲裁票集合與刷分堵洞.md",
+      "to": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md"
     },
     {
       "from": "decisions/D-20260703-11-仲裁票集合與刷分堵洞.md",
@@ -6562,6 +6862,10 @@
     },
     {
       "from": "decisions/D-20260708-06-流局寫no-quorum.md",
+      "to": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md"
+    },
+    {
+      "from": "decisions/D-20260708-06-流局寫no-quorum.md",
       "to": "流程/檢舉與仲裁.md"
     },
     {
@@ -6731,6 +7035,10 @@
     {
       "from": "decisions/D-20260710-04-等待房star拓撲.md",
       "to": "decisions/D-20260710-05-入房密碼挑戰應答.md"
+    },
+    {
+      "from": "decisions/D-20260710-04-等待房star拓撲.md",
+      "to": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md"
     },
     {
       "from": "decisions/D-20260710-04-等待房star拓撲.md",
@@ -7266,6 +7574,10 @@
     },
     {
       "from": "decisions/D-20260804-03-Pinning邏輯實體配額與共同Admission.md",
+      "to": "decisions/D-20261225-10-作品pin記錄每位請求者.md"
+    },
+    {
+      "from": "decisions/D-20260804-03-Pinning邏輯實體配額與共同Admission.md",
       "to": "程式架構/pinning-service.md"
     },
     {
@@ -7279,6 +7591,10 @@
     {
       "from": "decisions/D-20260807-03-輪組Revolute接觸驅動.md",
       "to": "decisions/D-20260811-04-逐Collider材質接觸與滾動阻力.md"
+    },
+    {
+      "from": "decisions/D-20260807-03-輪組Revolute接觸驅動.md",
+      "to": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md"
     },
     {
       "from": "decisions/D-20260807-03-輪組Revolute接觸驅動.md",
@@ -7421,6 +7737,10 @@
       "to": "decisions/D-20261025-01-持彈碰撞體切換與可選彈體獨立耐久.md"
     },
     {
+      "from": "decisions/D-20260814-05-車輛零件損毀交易與純視覺碎片.md",
+      "to": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md"
+    },
+    {
       "from": "decisions/D-20260814-09-回合名次與失能終局.md",
       "to": "decisions/D-20261029-01-回合終局一致性.md"
     },
@@ -7453,8 +7773,20 @@
       "to": "decisions/D-20261205-01-鏈重生的bundle由來源鏈的資料目錄離線產生.md"
     },
     {
+      "from": "decisions/D-20260814-19-鏈重生完整來源檢查點證明.md",
+      "to": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md"
+    },
+    {
       "from": "decisions/D-20260814-23-Ready提交驗證與倒數.md",
       "to": "decisions/D-20261118-02-房間的每車碰撞塊上限.md"
+    },
+    {
+      "from": "decisions/D-20260814-23-Ready提交驗證與倒數.md",
+      "to": "decisions/D-20261222-01-倒數中連線中斷的成員在取消與賽終時移出房間.md"
+    },
+    {
+      "from": "decisions/D-20260814-23-Ready提交驗證與倒數.md",
+      "to": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md"
     },
     {
       "from": "decisions/D-20260815-02-註解品質本機前移與多語PR流程.md",
@@ -7487,6 +7819,10 @@
     {
       "from": "decisions/D-20260816-07-仲裁收件與結果自證責任分層.md",
       "to": "decisions/D-20261207-03-仲裁票綁定該輪抽籤檢查點.md"
+    },
+    {
+      "from": "decisions/D-20260816-07-仲裁收件與結果自證責任分層.md",
+      "to": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md"
     },
     {
       "from": "decisions/D-20260816-07-仲裁收件與結果自證責任分層.md",
@@ -7563,6 +7899,10 @@
     {
       "from": "decisions/D-20260906-01-導輪軸向依掛點用途決定.md",
       "to": "程式參數/protocol.md"
+    },
+    {
+      "from": "decisions/D-20261018-02-單向有限扭矩輪軸馬達.md",
+      "to": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md"
     },
     {
       "from": "decisions/D-20261018-02-單向有限扭矩輪軸馬達.md",
@@ -9170,6 +9510,10 @@
     },
     {
       "from": "decisions/D-20261119-01-動態目標持續接觸不再逼近時不求TOI.md",
+      "to": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md"
+    },
+    {
+      "from": "decisions/D-20261119-01-動態目標持續接觸不再逼近時不求TOI.md",
       "to": "程式參數/network.md"
     },
     {
@@ -9434,6 +9778,10 @@
     },
     {
       "from": "decisions/D-20261122-04-仲裁推進器自動寫入流局結果與下架.md",
+      "to": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md"
+    },
+    {
+      "from": "decisions/D-20261122-04-仲裁推進器自動寫入流局結果與下架.md",
       "to": "程式架構/ledger-checkpoint.md"
     },
     {
@@ -9442,11 +9790,19 @@
     },
     {
       "from": "decisions/D-20261122-05-重抽輪池不足改為以第一輪面板流局.md",
+      "to": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md"
+    },
+    {
+      "from": "decisions/D-20261122-05-重抽輪池不足改為以第一輪面板流局.md",
       "to": "流程/檢舉與仲裁.md"
     },
     {
       "from": "decisions/D-20261122-05-重抽輪池不足改為以第一輪面板流局.md",
       "to": "程式架構/moderation.md"
+    },
+    {
+      "from": "decisions/D-20261122-06-仲裁年資以名義抽籤點計.md",
+      "to": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md"
     },
     {
       "from": "decisions/D-20261122-06-仲裁年資以名義抽籤點計.md",
@@ -9463,6 +9819,10 @@
     {
       "from": "decisions/D-20261122-07-仲裁attestation以帳本事件收集.md",
       "to": "decisions/D-20261207-04-評分與仲裁證明的時序守門.md"
+    },
+    {
+      "from": "decisions/D-20261122-07-仲裁attestation以帳本事件收集.md",
+      "to": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md"
     },
     {
       "from": "decisions/D-20261122-07-仲裁attestation以帳本事件收集.md",
@@ -9594,6 +9954,10 @@
     },
     {
       "from": "decisions/D-20261123-05-deriveStateAt的目標限於檢查點本身與最新檢查點之後.md",
+      "to": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md"
+    },
+    {
+      "from": "decisions/D-20261123-05-deriveStateAt的目標限於檢查點本身與最新檢查點之後.md",
       "to": "程式架構/interfaces.md"
     },
     {
@@ -9623,6 +9987,10 @@
     {
       "from": "decisions/D-20261124-01-帳本檢查點身分與簽章憑證分離.md",
       "to": "decisions/D-20261124-02-檢查點多簽協定以帳本事件與輪次鎖定運作.md"
+    },
+    {
+      "from": "decisions/D-20261124-01-帳本檢查點身分與簽章憑證分離.md",
+      "to": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md"
     },
     {
       "from": "decisions/D-20261124-01-帳本檢查點身分與簽章憑證分離.md",
@@ -9966,6 +10334,10 @@
     },
     {
       "from": "decisions/D-20261202-01-帳本位址由部署的信任根決定.md",
+      "to": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md"
+    },
+    {
+      "from": "decisions/D-20261202-01-帳本位址由部署的信任根決定.md",
       "to": "流程/升版.md"
     },
     {
@@ -10059,6 +10431,10 @@
     {
       "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
       "to": "decisions/D-20261208-07-pinning開帳本前的資料目錄判定涵蓋路徑不是目錄的情形.md"
+    },
+    {
+      "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
+      "to": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md"
     },
     {
       "from": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md",
@@ -10186,6 +10562,10 @@
     },
     {
       "from": "decisions/D-20261204-02-鏈重生後的帳本以來源檢查點證明為起算點經簽章鏈啟動.md",
+      "to": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md"
+    },
+    {
+      "from": "decisions/D-20261204-02-鏈重生後的帳本以來源檢查點證明為起算點經簽章鏈啟動.md",
       "to": "程式參數/protocol.md"
     },
     {
@@ -10227,6 +10607,10 @@
     {
       "from": "decisions/D-20261205-01-鏈重生的bundle由來源鏈的資料目錄離線產生.md",
       "to": "decisions/D-20260814-19-鏈重生完整來源檢查點證明.md"
+    },
+    {
+      "from": "decisions/D-20261205-01-鏈重生的bundle由來源鏈的資料目錄離線產生.md",
+      "to": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md"
     },
     {
       "from": "decisions/D-20261205-01-鏈重生的bundle由來源鏈的資料目錄離線產生.md",
@@ -10458,6 +10842,10 @@
     },
     {
       "from": "decisions/D-20261207-03-仲裁票綁定該輪抽籤檢查點.md",
+      "to": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md"
+    },
+    {
+      "from": "decisions/D-20261207-03-仲裁票綁定該輪抽籤檢查點.md",
       "to": "信譽系統.md"
     },
     {
@@ -10479,6 +10867,10 @@
     {
       "from": "decisions/D-20261207-04-評分與仲裁證明的時序守門.md",
       "to": "decisions/D-20261220-05-零票評分依查詢當下的使用量.md"
+    },
+    {
+      "from": "decisions/D-20261207-04-評分與仲裁證明的時序守門.md",
+      "to": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md"
     },
     {
       "from": "decisions/D-20261207-04-評分與仲裁證明的時序守門.md",
@@ -10535,6 +10927,10 @@
     {
       "from": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md",
       "to": "decisions/D-20261208-02-部署值的治理簽署者名單不得重複.md"
+    },
+    {
+      "from": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md",
+      "to": "decisions/D-20261224-02-事件所需的紀錄還不在狀態中時不接受也不記鍵.md"
     },
     {
       "from": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md",
@@ -10602,6 +10998,10 @@
     },
     {
       "from": "decisions/D-20261208-03-CID的canonical字串以位元組重新編碼逐字比對.md",
+      "to": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md"
+    },
+    {
+      "from": "decisions/D-20261208-03-CID的canonical字串以位元組重新編碼逐字比對.md",
       "to": "程式架構/ledger-admission.md"
     },
     {
@@ -10643,6 +11043,10 @@
     {
       "from": "decisions/D-20261208-05-pinning服務的埠監聽位址啟動節點與API網址的設定驗證.md",
       "to": "部署資訊/open-4wd-pinning.md"
+    },
+    {
+      "from": "decisions/D-20261208-06-pinning對Cluster與Kubo的請求依操作分級設定時限.md",
+      "to": "decisions/D-20261225-12-pin列表的時限以收到資料的間隔計.md"
     },
     {
       "from": "decisions/D-20261208-06-pinning對Cluster與Kubo的請求依操作分級設定時限.md",
@@ -10743,6 +11147,10 @@
     {
       "from": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md",
       "to": "decisions/D-20261208-04-pin-metadata的physicalSizeBytes為完整DAG去重總和.md"
+    },
+    {
+      "from": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md",
+      "to": "decisions/D-20261225-10-作品pin記錄每位請求者.md"
     },
     {
       "from": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md",
@@ -10894,6 +11302,622 @@
     },
     {
       "from": "decisions/D-20261220-06-贊助累計以作品血緣為準.md",
+      "to": "資料系統.md"
+    },
+    {
+      "from": "decisions/D-20261222-01-倒數中連線中斷的成員在取消與賽終時移出房間.md",
+      "to": "decisions/D-20260814-23-Ready提交驗證與倒數.md"
+    },
+    {
+      "from": "decisions/D-20261222-01-倒數中連線中斷的成員在取消與賽終時移出房間.md",
+      "to": "流程/配對.md"
+    },
+    {
+      "from": "decisions/D-20261222-01-倒數中連線中斷的成員在取消與賽終時移出房間.md",
+      "to": "程式架構/room-runtime.md"
+    },
+    {
+      "from": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md",
+      "to": "decisions/D-20260710-04-等待房star拓撲.md"
+    },
+    {
+      "from": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md",
+      "to": "decisions/D-20260814-23-Ready提交驗證與倒數.md"
+    },
+    {
+      "from": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md",
+      "to": "decisions/D-20261223-01-並存房主先接好再切換並以接任憑據辨認房主.md"
+    },
+    {
+      "from": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md",
+      "to": "流程/配對.md"
+    },
+    {
+      "from": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md",
+      "to": "程式參數/network.md"
+    },
+    {
+      "from": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md",
+      "to": "程式架構/matchmaking.md"
+    },
+    {
+      "from": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md",
+      "to": "程式架構/peer-discovery.md"
+    },
+    {
+      "from": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md",
+      "to": "程式架構/room-runtime.md"
+    },
+    {
+      "from": "decisions/D-20261223-01-並存房主先接好再切換並以接任憑據辨認房主.md",
+      "to": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md"
+    },
+    {
+      "from": "decisions/D-20261223-01-並存房主先接好再切換並以接任憑據辨認房主.md",
+      "to": "流程/配對.md"
+    },
+    {
+      "from": "decisions/D-20261223-01-並存房主先接好再切換並以接任憑據辨認房主.md",
+      "to": "程式參數/network.md"
+    },
+    {
+      "from": "decisions/D-20261223-01-並存房主先接好再切換並以接任憑據辨認房主.md",
+      "to": "程式架構/peer-discovery.md"
+    },
+    {
+      "from": "decisions/D-20261223-01-並存房主先接好再切換並以接任憑據辨認房主.md",
+      "to": "程式架構/room-runtime.md"
+    },
+    {
+      "from": "decisions/D-20261223-01-並存房主先接好再切換並以接任憑據辨認房主.md",
+      "to": "程式架構/程式流程/matchmaking.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "decisions/D-20260814-19-鏈重生完整來源檢查點證明.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "decisions/D-20261124-01-帳本檢查點身分與簽章憑證分離.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "decisions/D-20261202-01-帳本位址由部署的信任根決定.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "decisions/D-20261202-03-pinning節點以部署的信任根開帳本並以簽章鏈啟動.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "decisions/D-20261204-02-鏈重生後的帳本以來源檢查點證明為起算點經簽章鏈啟動.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "decisions/D-20261205-01-鏈重生的bundle由來源鏈的資料目錄離線產生.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "程式架構/governance-signer.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "資料系統.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "部署資訊/open-4wd-pinning.md"
+    },
+    {
+      "from": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md",
+      "to": "部署資訊/open-4wd-signer.md"
+    },
+    {
+      "from": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md",
+      "to": "decisions/D-20260703-11-仲裁票集合與刷分堵洞.md"
+    },
+    {
+      "from": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md",
+      "to": "decisions/D-20260708-06-流局寫no-quorum.md"
+    },
+    {
+      "from": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md",
+      "to": "decisions/D-20260816-07-仲裁收件與結果自證責任分層.md"
+    },
+    {
+      "from": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md",
+      "to": "decisions/D-20261122-04-仲裁推進器自動寫入流局結果與下架.md"
+    },
+    {
+      "from": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md",
+      "to": "decisions/D-20261122-05-重抽輪池不足改為以第一輪面板流局.md"
+    },
+    {
+      "from": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md",
+      "to": "decisions/D-20261122-06-仲裁年資以名義抽籤點計.md"
+    },
+    {
+      "from": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md",
+      "to": "decisions/D-20261122-07-仲裁attestation以帳本事件收集.md"
+    },
+    {
+      "from": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md",
+      "to": "decisions/D-20261123-05-deriveStateAt的目標限於檢查點本身與最新檢查點之後.md"
+    },
+    {
+      "from": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md",
+      "to": "decisions/D-20261207-03-仲裁票綁定該輪抽籤檢查點.md"
+    },
+    {
+      "from": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md",
+      "to": "decisions/D-20261207-04-評分與仲裁證明的時序守門.md"
+    },
+    {
+      "from": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md",
+      "to": "decisions/D-20261208-03-CID的canonical字串以位元組重新編碼逐字比對.md"
+    },
+    {
+      "from": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md",
+      "to": "流程/檢舉與仲裁.md"
+    },
+    {
+      "from": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md",
+      "to": "程式架構/ledger.md"
+    },
+    {
+      "from": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md",
+      "to": "程式架構/moderation.md"
+    },
+    {
+      "from": "decisions/D-20261224-02-事件所需的紀錄還不在狀態中時不接受也不記鍵.md",
+      "to": "decisions/D-20261207-06-fold以事件schema守門與檢查點的結構檢查.md"
+    },
+    {
+      "from": "decisions/D-20261224-03-檢查點切面的上限同時計筆數與位元組.md",
+      "to": "decisions/D-20261124-02-檢查點多簽協定以帳本事件與輪次鎖定運作.md"
+    },
+    {
+      "from": "decisions/D-20261224-03-檢查點切面的上限同時計筆數與位元組.md",
+      "to": "decisions/D-20261126-02-檢查點切面的業務上限與控制事件保留額度.md"
+    },
+    {
+      "from": "decisions/D-20261224-04-收件匣新增仲裁分頁並直接取用帳本案件.md",
+      "to": "decisions/D-20260805-01-第一層Provider-scoped-Inbox與本機最小快照.md"
+    },
+    {
+      "from": "decisions/D-20261224-04-收件匣新增仲裁分頁並直接取用帳本案件.md",
+      "to": "decisions/D-20260814-16-Onboarding正式鏈Mutation集中授權.md"
+    },
+    {
+      "from": "decisions/D-20261224-04-收件匣新增仲裁分頁並直接取用帳本案件.md",
+      "to": "程式架構/inbox.md"
+    },
+    {
+      "from": "decisions/D-20261224-05-作品CID由作者與內容決定.md",
+      "to": "decisions/D-20260725-01-版本後繼邏輯核與首道破壞牆.md"
+    },
+    {
+      "from": "decisions/D-20261224-05-作品CID由作者與內容決定.md",
+      "to": "decisions/D-20260804-02-canonical-multiblock-UGC.md"
+    },
+    {
+      "from": "decisions/D-20261224-05-作品CID由作者與內容決定.md",
+      "to": "decisions/D-20261208-03-CID的canonical字串以位元組重新編碼逐字比對.md"
+    },
+    {
+      "from": "decisions/D-20261224-05-作品CID由作者與內容決定.md",
+      "to": "程式架構/ledger-admission.md"
+    },
+    {
+      "from": "decisions/D-20261224-05-作品CID由作者與內容決定.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261224-05-作品CID由作者與內容決定.md",
+      "to": "資料系統.md"
+    },
+    {
+      "from": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md",
+      "to": "UGC機制.md"
+    },
+    {
+      "from": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md",
+      "to": "decisions/D-20260804-02-canonical-multiblock-UGC.md"
+    },
+    {
+      "from": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md",
+      "to": "decisions/D-20261224-05-作品CID由作者與內容決定.md"
+    },
+    {
+      "from": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md",
+      "to": "decisions/D-20261225-05-帳本與作品快取各自記帳區塊引用.md"
+    },
+    {
+      "from": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md",
+      "to": "程式架構/pwa-offline.md"
+    },
+    {
+      "from": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md",
+      "to": "資料系統.md"
+    },
+    {
+      "from": "decisions/D-20261224-07-pinning以作品CID保存.md",
+      "to": "decisions/D-20260804-02-canonical-multiblock-UGC.md"
+    },
+    {
+      "from": "decisions/D-20261224-07-pinning以作品CID保存.md",
+      "to": "decisions/D-20261224-05-作品CID由作者與內容決定.md"
+    },
+    {
+      "from": "decisions/D-20261224-07-pinning以作品CID保存.md",
+      "to": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md"
+    },
+    {
+      "from": "decisions/D-20261224-07-pinning以作品CID保存.md",
+      "to": "decisions/D-20261225-06-作品不合格時結束保存請求.md"
+    },
+    {
+      "from": "decisions/D-20261224-07-pinning以作品CID保存.md",
+      "to": "decisions/D-20261225-10-作品pin記錄每位請求者.md"
+    },
+    {
+      "from": "decisions/D-20261224-07-pinning以作品CID保存.md",
+      "to": "程式架構/dmca.md"
+    },
+    {
+      "from": "decisions/D-20261224-07-pinning以作品CID保存.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "decisions/D-20261224-08-DMCA以內容CID判定.md",
+      "to": "decisions/D-20261209-02-DMCA收件的CID正規化與下架通知的請求內容驗證.md"
+    },
+    {
+      "from": "decisions/D-20261224-08-DMCA以內容CID判定.md",
+      "to": "decisions/D-20261209-03-DMCA下架期間的CID不受理pin與同一案件的操作依序執行.md"
+    },
+    {
+      "from": "decisions/D-20261224-08-DMCA以內容CID判定.md",
+      "to": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md"
+    },
+    {
+      "from": "decisions/D-20261224-08-DMCA以內容CID判定.md",
+      "to": "decisions/D-20261224-07-pinning以作品CID保存.md"
+    },
+    {
+      "from": "decisions/D-20261224-08-DMCA以內容CID判定.md",
+      "to": "decisions/D-20261225-10-作品pin記錄每位請求者.md"
+    },
+    {
+      "from": "decisions/D-20261224-08-DMCA以內容CID判定.md",
+      "to": "版權.md"
+    },
+    {
+      "from": "decisions/D-20261224-08-DMCA以內容CID判定.md",
+      "to": "程式架構/dmca.md"
+    },
+    {
+      "from": "decisions/D-20261224-08-DMCA以內容CID判定.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md",
+      "to": "decisions/D-20260703-05-灰區similarity-pending.md"
+    },
+    {
+      "from": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md",
+      "to": "decisions/D-20261224-05-作品CID由作者與內容決定.md"
+    },
+    {
+      "from": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md",
+      "to": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md"
+    },
+    {
+      "from": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md",
+      "to": "版權.md"
+    },
+    {
+      "from": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md",
+      "to": "程式架構/anti-piracy.md"
+    },
+    {
+      "from": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md",
+      "to": "程式架構/ugc-fork.md"
+    },
+    {
+      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md",
+      "to": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md"
+    },
+    {
+      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md",
+      "to": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md"
+    },
+    {
+      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md",
+      "to": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md"
+    },
+    {
+      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md",
+      "to": "版權.md"
+    },
+    {
+      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md",
+      "to": "程式架構/anti-piracy.md"
+    },
+    {
+      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md",
+      "to": "程式架構/moderation.md"
+    },
+    {
+      "from": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md",
+      "to": "程式架構/ugc-fork.md"
+    },
+    {
+      "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "to": "decisions/D-20260531-02-三層分潤702010.md"
+    },
+    {
+      "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "to": "decisions/D-20260604-06-Fork-ancestors兩筆.md"
+    },
+    {
+      "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "to": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md"
+    },
+    {
+      "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "to": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md"
+    },
+    {
+      "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "to": "decisions/D-20261225-08-外形層分潤.md"
+    },
+    {
+      "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "to": "版權.md"
+    },
+    {
+      "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "to": "程式參數/economy-config.md"
+    },
+    {
+      "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "to": "程式架構/ugc-fork.md"
+    },
+    {
+      "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "to": "算式表.md"
+    },
+    {
+      "from": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md",
+      "to": "經濟系統.md"
+    },
+    {
+      "from": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md",
+      "to": "decisions/D-20260807-03-輪組Revolute接觸驅動.md"
+    },
+    {
+      "from": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md",
+      "to": "decisions/D-20260814-05-車輛零件損毀交易與純視覺碎片.md"
+    },
+    {
+      "from": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md",
+      "to": "decisions/D-20261018-02-單向有限扭矩輪軸馬達.md"
+    },
+    {
+      "from": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md",
+      "to": "decisions/D-20261119-01-動態目標持續接觸不再逼近時不求TOI.md"
+    },
+    {
+      "from": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md",
+      "to": "程式參數/network.md"
+    },
+    {
+      "from": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md",
+      "to": "程式架構/physics-engine.md"
+    },
+    {
+      "from": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md",
+      "to": "程式架構/testing.md"
+    },
+    {
+      "from": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md",
+      "to": "算式表.md"
+    },
+    {
+      "from": "decisions/D-20261225-04-待審通道由提交端收件端與fold共用判定.md",
+      "to": "decisions/D-20260703-05-灰區similarity-pending.md"
+    },
+    {
+      "from": "decisions/D-20261225-04-待審通道由提交端收件端與fold共用判定.md",
+      "to": "流程/UGC上傳.md"
+    },
+    {
+      "from": "decisions/D-20261225-04-待審通道由提交端收件端與fold共用判定.md",
+      "to": "程式架構/anti-piracy.md"
+    },
+    {
+      "from": "decisions/D-20261225-04-待審通道由提交端收件端與fold共用判定.md",
+      "to": "程式架構/ledger.md"
+    },
+    {
+      "from": "decisions/D-20261225-05-帳本與作品快取各自記帳區塊引用.md",
+      "to": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md"
+    },
+    {
+      "from": "decisions/D-20261225-05-帳本與作品快取各自記帳區塊引用.md",
+      "to": "程式架構/pwa-offline.md"
+    },
+    {
+      "from": "decisions/D-20261225-06-作品不合格時結束保存請求.md",
+      "to": "decisions/D-20261224-07-pinning以作品CID保存.md"
+    },
+    {
+      "from": "decisions/D-20261225-06-作品不合格時結束保存請求.md",
+      "to": "程式架構/interfaces.md"
+    },
+    {
+      "from": "decisions/D-20261225-06-作品不合格時結束保存請求.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md",
+      "to": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md"
+    },
+    {
+      "from": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md",
+      "to": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md"
+    },
+    {
+      "from": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md",
+      "to": "版權.md"
+    },
+    {
+      "from": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md",
+      "to": "程式架構/anti-piracy.md"
+    },
+    {
+      "from": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md",
+      "to": "程式架構/ugc-fork.md"
+    },
+    {
+      "from": "decisions/D-20261225-08-外形層分潤.md",
+      "to": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md"
+    },
+    {
+      "from": "decisions/D-20261225-08-外形層分潤.md",
+      "to": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md"
+    },
+    {
+      "from": "decisions/D-20261225-08-外形層分潤.md",
+      "to": "版權.md"
+    },
+    {
+      "from": "decisions/D-20261225-08-外形層分潤.md",
+      "to": "程式參數/economy-config.md"
+    },
+    {
+      "from": "decisions/D-20261225-08-外形層分潤.md",
+      "to": "程式架構/economy.md"
+    },
+    {
+      "from": "decisions/D-20261225-08-外形層分潤.md",
+      "to": "算式表.md"
+    },
+    {
+      "from": "decisions/D-20261225-08-外形層分潤.md",
+      "to": "經濟系統.md"
+    },
+    {
+      "from": "decisions/D-20261225-09-相似度比對未完成的提示.md",
+      "to": "流程/UGC上傳.md"
+    },
+    {
+      "from": "decisions/D-20261225-09-相似度比對未完成的提示.md",
+      "to": "版權.md"
+    },
+    {
+      "from": "decisions/D-20261225-09-相似度比對未完成的提示.md",
+      "to": "程式架構/anti-piracy.md"
+    },
+    {
+      "from": "decisions/D-20261225-10-作品pin記錄每位請求者.md",
+      "to": "decisions/D-20260804-03-Pinning邏輯實體配額與共同Admission.md"
+    },
+    {
+      "from": "decisions/D-20261225-10-作品pin記錄每位請求者.md",
+      "to": "decisions/D-20261209-04-DMCA恢復的法律狀態與資源狀態分開並以排程重試.md"
+    },
+    {
+      "from": "decisions/D-20261225-10-作品pin記錄每位請求者.md",
+      "to": "decisions/D-20261224-07-pinning以作品CID保存.md"
+    },
+    {
+      "from": "decisions/D-20261225-10-作品pin記錄每位請求者.md",
+      "to": "decisions/D-20261224-08-DMCA以內容CID判定.md"
+    },
+    {
+      "from": "decisions/D-20261225-10-作品pin記錄每位請求者.md",
+      "to": "程式架構/dmca.md"
+    },
+    {
+      "from": "decisions/D-20261225-10-作品pin記錄每位請求者.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md",
+      "to": "decisions/D-20261117-02-零件碰撞改為節點層兩層格式.md"
+    },
+    {
+      "from": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md",
+      "to": "decisions/D-20261118-01-零件碰撞塊改為作者資料與覆蓋規則.md"
+    },
+    {
+      "from": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md",
+      "to": "decisions/D-20261121-02-零件碰撞覆蓋與塊數上限改為准入條件.md"
+    },
+    {
+      "from": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md",
+      "to": "建模參數/零件與共用介面.md"
+    },
+    {
+      "from": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md",
+      "to": "程式參數/protocol.md"
+    },
+    {
+      "from": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md",
+      "to": "程式架構/physics-engine.md"
+    },
+    {
+      "from": "decisions/D-20261225-12-pin列表的時限以收到資料的間隔計.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "decisions/D-20261225-13-pin經Cluster回報與區塊確認後入帳.md",
+      "to": "程式架構/dmca.md"
+    },
+    {
+      "from": "decisions/D-20261225-13-pin經Cluster回報與區塊確認後入帳.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "decisions/D-20261225-14-DMCA恢復前檢查仲裁黑名單.md",
+      "to": "程式架構/dmca.md"
+    },
+    {
+      "from": "decisions/D-20261225-15-退役期間的保存請求可補送.md",
+      "to": "程式架構/dmca.md"
+    },
+    {
+      "from": "decisions/D-20261225-15-退役期間的保存請求可補送.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "decisions/D-20261225-16-首次載入大小上限與延後載入.md",
+      "to": "程式架構/bootstrap.md"
+    },
+    {
+      "from": "decisions/D-20261225-16-首次載入大小上限與延後載入.md",
+      "to": "程式架構/ui-frontend.md"
+    },
+    {
+      "from": "decisions/D-20261226-01-檢查點保留讀者需要的近期比賽.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "decisions/D-20261226-01-檢查點保留讀者需要的近期比賽.md",
       "to": "資料系統.md"
     },
     {
@@ -12754,6 +13778,126 @@
     },
     {
       "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261222-01-倒數中連線中斷的成員在取消與賽終時移出房間.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261223-01-並存房主先接好再切換並以接任憑據辨認房主.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261224-01-仲裁輪次在檢查點成形時推進並由狀態記下結案內容.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261224-02-事件所需的紀錄還不在狀態中時不接受也不記鍵.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261224-03-檢查點切面的上限同時計筆數與位元組.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261224-04-收件匣新增仲裁分頁並直接取用帳本案件.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261224-05-作品CID由作者與內容決定.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261224-06-由作品CID取檔並以作品CID保存與分享.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261224-07-pinning以作品CID保存.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261224-08-DMCA以內容CID判定.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261224-09-相似度分層適用幾何完全相同與衍生豁免含同內容作品.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-01-衍生豁免依外形原始作品與三層血緣判定.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-02-分潤血緣三層與四層分潤比例.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-04-待審通道由提交端收件端與fold共用判定.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-05-帳本與作品快取各自記帳區塊引用.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-06-作品不合格時結束保存請求.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-07-外形計層的血緣與衍生豁免.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-08-外形層分潤.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-09-相似度比對未完成的提示.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-10-作品pin記錄每位請求者.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-12-pin列表的時限以收到資料的間隔計.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-13-pin經Cluster回報與區塊確認後入帳.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-14-DMCA恢復前檢查仲裁黑名單.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-15-退役期間的保存請求可補送.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261225-16-首次載入大小上限與延後載入.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261226-01-檢查點保留讀者需要的近期比賽.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
       "to": "decisions/README.md"
     },
     {
@@ -13202,6 +14346,10 @@
     },
     {
       "from": "建模參數/零件與共用介面.md",
+      "to": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md"
+    },
+    {
+      "from": "建模參數/零件與共用介面.md",
       "to": "建模參數.md"
     },
     {
@@ -13638,11 +14786,23 @@
     },
     {
       "from": "流程/UGC上傳.md",
+      "to": "程式架構/ledger.md"
+    },
+    {
+      "from": "流程/UGC上傳.md",
       "to": "程式架構/moderation.md"
     },
     {
       "from": "流程/UGC上傳.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "流程/UGC上傳.md",
       "to": "編輯器操作.md"
+    },
+    {
+      "from": "流程/UGC上傳.md",
+      "to": "資料系統.md"
     },
     {
       "from": "流程/UGC上傳.md",
@@ -13758,11 +14918,11 @@
     },
     {
       "from": "流程/檢舉與仲裁.md",
-      "to": "程式架構/ledger-checkpoint.md"
+      "to": "程式架構/inbox.md"
     },
     {
       "from": "流程/檢舉與仲裁.md",
-      "to": "程式架構/ledger.md"
+      "to": "程式架構/ledger-checkpoint.md"
     },
     {
       "from": "流程/檢舉與仲裁.md",
@@ -13958,6 +15118,10 @@
     },
     {
       "from": "流程/治理事件.md",
+      "to": "程式架構/ledger-checkpoint.md"
+    },
+    {
+      "from": "流程/治理事件.md",
       "to": "程式架構/ledger.md"
     },
     {
@@ -14051,6 +15215,10 @@
     {
       "from": "流程/衍生.md",
       "to": "算式表.md"
+    },
+    {
+      "from": "流程/衍生.md",
+      "to": "資料系統.md"
     },
     {
       "from": "流程/觀戰.md",
@@ -14163,6 +15331,10 @@
     {
       "from": "版本規範.md",
       "to": "材質表.md"
+    },
+    {
+      "from": "版本規範.md",
+      "to": "流程/比賽進行.md"
     },
     {
       "from": "版本規範.md",
@@ -14367,6 +15539,10 @@
     {
       "from": "程式參數/economy-config.md",
       "to": "版本規範.md"
+    },
+    {
+      "from": "程式參數/economy-config.md",
+      "to": "版權.md"
     },
     {
       "from": "程式參數/economy-config.md",
@@ -14986,6 +16162,10 @@
     },
     {
       "from": "程式架構/anti-piracy.md",
+      "to": "流程/UGC上傳.md"
+    },
+    {
+      "from": "程式架構/anti-piracy.md",
       "to": "版權.md"
     },
     {
@@ -15095,6 +16275,14 @@
     {
       "from": "程式架構/bootstrap.md",
       "to": "程式架構/interfaces.md"
+    },
+    {
+      "from": "程式架構/bootstrap.md",
+      "to": "程式架構/pwa-offline.md"
+    },
+    {
+      "from": "程式架構/bootstrap.md",
+      "to": "程式架構/race-messages.md"
     },
     {
       "from": "程式架構/bootstrap.md",
@@ -15263,6 +16451,10 @@
     {
       "from": "程式架構/dmca.md",
       "to": "資安規範.md"
+    },
+    {
+      "from": "程式架構/dmca.md",
+      "to": "資料系統.md"
     },
     {
       "from": "程式架構/economy.md",
@@ -15470,6 +16662,10 @@
     },
     {
       "from": "程式架構/governance-signer.md",
+      "to": "資料系統.md"
+    },
+    {
+      "from": "程式架構/governance-signer.md",
       "to": "部署資訊/open-4wd-pinning.md"
     },
     {
@@ -15514,11 +16710,19 @@
     },
     {
       "from": "程式架構/inbox.md",
+      "to": "流程/檢舉與仲裁.md"
+    },
+    {
+      "from": "程式架構/inbox.md",
       "to": "程式架構/dmca.md"
     },
     {
       "from": "程式架構/inbox.md",
       "to": "程式架構/key-manager.md"
+    },
+    {
+      "from": "程式架構/inbox.md",
+      "to": "程式架構/moderation.md"
     },
     {
       "from": "程式架構/interfaces.md",
@@ -15602,6 +16806,10 @@
     },
     {
       "from": "程式架構/key-manager.md",
+      "to": "程式架構/bootstrap.md"
+    },
+    {
+      "from": "程式架構/key-manager.md",
       "to": "程式架構/chat-system.md"
     },
     {
@@ -15615,6 +16823,10 @@
     {
       "from": "程式架構/key-manager.md",
       "to": "程式架構/network-sync.md"
+    },
+    {
+      "from": "程式架構/key-manager.md",
+      "to": "程式架構/pinning-service.md"
     },
     {
       "from": "程式架構/key-manager.md",
@@ -15695,6 +16907,10 @@
     {
       "from": "程式架構/ledger-checkpoint.md",
       "to": "decisions/D-20261220-02-補發通知時訂閱者彼此隔離.md"
+    },
+    {
+      "from": "程式架構/ledger-checkpoint.md",
+      "to": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md"
     },
     {
       "from": "程式架構/ledger-checkpoint.md",
@@ -15782,6 +16998,10 @@
     },
     {
       "from": "程式架構/ledger.md",
+      "to": "程式架構/anti-piracy.md"
+    },
+    {
+      "from": "程式架構/ledger.md",
       "to": "程式架構/economy.md"
     },
     {
@@ -15807,6 +17027,10 @@
     {
       "from": "程式架構/ledger.md",
       "to": "程式架構/moderation.md"
+    },
+    {
+      "from": "程式架構/ledger.md",
+      "to": "程式架構/pinning-service.md"
     },
     {
       "from": "程式架構/ledger.md",
@@ -15862,6 +17086,14 @@
     },
     {
       "from": "程式架構/matchmaking.md",
+      "to": "流程/比賽進行.md"
+    },
+    {
+      "from": "程式架構/matchmaking.md",
+      "to": "程式參數/network.md"
+    },
+    {
+      "from": "程式架構/matchmaking.md",
       "to": "程式架構/chat-system.md"
     },
     {
@@ -15906,6 +17138,10 @@
     },
     {
       "from": "程式架構/matchmaking.md",
+      "to": "程式架構/signaling-service.md"
+    },
+    {
+      "from": "程式架構/matchmaking.md",
       "to": "程式架構/versioning.md"
     },
     {
@@ -15942,11 +17178,11 @@
     },
     {
       "from": "程式架構/moderation.md",
-      "to": "程式參數.md"
+      "to": "程式參數/network.md"
     },
     {
       "from": "程式架構/moderation.md",
-      "to": "程式參數/network.md"
+      "to": "程式參數/protocol.md"
     },
     {
       "from": "程式架構/moderation.md",
@@ -15959,6 +17195,10 @@
     {
       "from": "程式架構/moderation.md",
       "to": "程式架構/economy.md"
+    },
+    {
+      "from": "程式架構/moderation.md",
+      "to": "程式架構/inbox.md"
     },
     {
       "from": "程式架構/moderation.md",
@@ -16114,6 +17354,14 @@
     },
     {
       "from": "程式架構/pages-contracts.md",
+      "to": "程式架構/ledger.md"
+    },
+    {
+      "from": "程式架構/pages-contracts.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "程式架構/pages-contracts.md",
       "to": "程式架構/race-routing.md"
     },
     {
@@ -16159,6 +17407,10 @@
     {
       "from": "程式架構/peer-discovery.md",
       "to": "程式架構/reputation.md"
+    },
+    {
+      "from": "程式架構/peer-discovery.md",
+      "to": "程式架構/room-runtime.md"
     },
     {
       "from": "程式架構/peer-discovery.md",
@@ -16354,6 +17606,14 @@
     },
     {
       "from": "程式架構/physics-engine.md",
+      "to": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md"
+    },
+    {
+      "from": "程式架構/physics-engine.md",
+      "to": "decisions/D-20261225-11-凸包碰撞體以自帶凸包網格建立.md"
+    },
+    {
+      "from": "程式架構/physics-engine.md",
       "to": "建模參數.md"
     },
     {
@@ -16470,6 +17730,10 @@
     },
     {
       "from": "程式架構/pinning-service.md",
+      "to": "資料系統.md"
+    },
+    {
+      "from": "程式架構/pinning-service.md",
       "to": "部署資訊.md"
     },
     {
@@ -16563,6 +17827,10 @@
     {
       "from": "程式架構/pwa-offline.md",
       "to": "語系清單.md"
+    },
+    {
+      "from": "程式架構/pwa-offline.md",
+      "to": "資料系統.md"
     },
     {
       "from": "程式架構/pwa-offline.md",
@@ -16810,6 +18078,10 @@
     },
     {
       "from": "程式架構/settings.md",
+      "to": "程式架構/bootstrap.md"
+    },
+    {
+      "from": "程式架構/settings.md",
       "to": "程式架構/i18n.md"
     },
     {
@@ -16994,10 +18266,6 @@
     },
     {
       "from": "程式架構/testing.md",
-      "to": "decisions/D-20261027-01-接觸點求解順序對稱化.md"
-    },
-    {
-      "from": "程式架構/testing.md",
       "to": "decisions/D-20261027-02-動態目標持續接觸回復完整形狀TOI.md"
     },
     {
@@ -17050,19 +18318,15 @@
     },
     {
       "from": "程式架構/testing.md",
-      "to": "decisions/D-20261115-06-輸送帶改由求解器摩擦帶動.md"
-    },
-    {
-      "from": "程式架構/testing.md",
-      "to": "decisions/D-20261116-07-姿態不變的kinematic物體速度為零.md"
-    },
-    {
-      "from": "程式架構/testing.md",
       "to": "decisions/D-20261117-02-零件碰撞改為節點層兩層格式.md"
     },
     {
       "from": "程式架構/testing.md",
       "to": "decisions/D-20261119-01-動態目標持續接觸不再逼近時不求TOI.md"
+    },
+    {
+      "from": "程式架構/testing.md",
+      "to": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md"
     },
     {
       "from": "程式架構/testing.md",
@@ -17266,11 +18530,19 @@
     },
     {
       "from": "程式架構/ugc-fork.md",
+      "to": "程式架構/anti-piracy.md"
+    },
+    {
+      "from": "程式架構/ugc-fork.md",
       "to": "程式架構/economy.md"
     },
     {
       "from": "程式架構/ugc-fork.md",
       "to": "程式架構/程式流程/ugc-fork.md"
+    },
+    {
+      "from": "程式架構/ugc-fork.md",
+      "to": "資料系統.md"
     },
     {
       "from": "程式架構/ugc-rating.md",
@@ -17310,6 +18582,10 @@
     },
     {
       "from": "程式架構/ui-frontend.md",
+      "to": "decisions/D-20261225-16-首次載入大小上限與延後載入.md"
+    },
+    {
+      "from": "程式架構/ui-frontend.md",
       "to": "主題系統.md"
     },
     {
@@ -17323,6 +18599,10 @@
     {
       "from": "程式架構/ui-frontend.md",
       "to": "程式架構.md"
+    },
+    {
+      "from": "程式架構/ui-frontend.md",
+      "to": "程式架構/bootstrap.md"
     },
     {
       "from": "程式架構/ui-frontend.md",
@@ -17503,6 +18783,10 @@
     {
       "from": "程式架構/程式流程/matchmaking.md",
       "to": "程式架構/network-sync.md"
+    },
+    {
+      "from": "程式架構/程式流程/matchmaking.md",
+      "to": "程式架構/room-runtime.md"
     },
     {
       "from": "程式架構/程式流程/network-sync.md",
@@ -17691,6 +18975,10 @@
     {
       "from": "算式表.md",
       "to": "decisions/D-20261117-02-零件碰撞改為節點層兩層格式.md"
+    },
+    {
+      "from": "算式表.md",
+      "to": "decisions/D-20261225-03-輪類關節採多體鉸鏈與連桿阻尼.md"
     },
     {
       "from": "算式表.md",
@@ -18122,6 +19410,14 @@
     },
     {
       "from": "美術資源/UGC卡片.md",
+      "to": "程式架構/ledger.md"
+    },
+    {
+      "from": "美術資源/UGC卡片.md",
+      "to": "程式架構/pinning-service.md"
+    },
+    {
+      "from": "美術資源/UGC卡片.md",
       "to": "程式架構/ugc-rating.md"
     },
     {
@@ -18422,6 +19718,10 @@
     },
     {
       "from": "美術資源/頁面線框.md",
+      "to": "美術資源/UGC卡片.md"
+    },
+    {
+      "from": "美術資源/頁面線框.md",
       "to": "美術資源/主題外觀與 RWD.md"
     },
     {
@@ -18662,11 +19962,19 @@
     },
     {
       "from": "資料系統.md",
+      "to": "美術資源/UGC卡片.md"
+    },
+    {
+      "from": "資料系統.md",
       "to": "資安規範.md"
     },
     {
       "from": "資料系統.md",
       "to": "部署資訊.md"
+    },
+    {
+      "from": "資料系統.md",
+      "to": "部署資訊/Graphify Release 聚合.md"
     },
     {
       "from": "資料系統.md",
@@ -19089,8 +20397,16 @@
       "to": "資安規範.md"
     },
     {
+      "from": "部署資訊/Graphify Release 聚合.md",
+      "to": "資料系統.md"
+    },
+    {
       "from": "部署資訊/open-4wd-pinning.md",
       "to": "decisions/D-20261204-02-鏈重生後的帳本以來源檢查點證明為起算點經簽章鏈啟動.md"
+    },
+    {
+      "from": "部署資訊/open-4wd-pinning.md",
+      "to": "decisions/D-20261223-02-鏈重生的證明帶名單變更且部署流程跟隨公告.md"
     },
     {
       "from": "部署資訊/open-4wd-pinning.md",

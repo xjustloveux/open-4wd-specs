@@ -59,21 +59,38 @@ flowchart TD
 2. **Stage 2：編輯**——未標記 part 先在 Worker 以 Meshoptimizer 自動減至 90,000 vertices / triangles headroom 並保留 NORMAL、UV、材質與貼圖，再依 type 自動建立 part-side mount；chassis 建立 canonical 9 + Motor 共 10 個必要 mount，Chip／Weapon／roller 候選只保留或建立作者實際選用者，且 Weapon 依賴 Chip。接著自動算第一波（wave A）：volume_m3 / mass_g / bbox_m / centroid_m / surface_area_m2、watertight 驗證、provisional uniform fit guidance、場地 visual / collider decimate（若編輯後超過 3M 等輸出上限）。玩家可再套正值 uniform scale；幾何、節點、empty 與其他空間欄位原子縮放，UV 與貼圖內容不隨空間倍率改寫。玩家另設 material、武器、可編輯 Mount、route 與場地 entity 等欄位；系統持續即時檢核。
 3. **Stage 3：送出（共用 canonical finalizer）**——攤平編輯；part 在 Worker 重新執行同一套保真減面；再做 wave A/B 重算與完整規則檢核，建立並嵌入 current Canonical `PhysicsManifest`（含逐 tire region wear capacity、能量域熱欄位與 part collider proxies）＋version＋digest，寫入 [版本規範.md §15](../版本規範.md) 的 current marker、Draco 幾何壓縮、超過 4096px 的來源貼圖等比降採樣後轉 KTX2，最後以壓縮後成品重驗。本機儲存與上鏈使用同一份 canonical bytes；GLB 匯出以該 bytes 為唯一來源，再轉成展開 Draco、KTX2→內嵌 PNG 且移除 canonical marker／manifest／`auto_*` 的可編輯衍生檔。
 4. **出口 A：存為本機測試資產（免燒幣）**——跳過反複製檢查 / similarity 宣告 / 文字黑名單（純鏈上關卡；不進鏈不影響他人）；產出 `local:<uuid>` → IndexedDB local-parts / local-tracks；測試零件只可裝入本機測試車位；測試場地只可用於本機測試；可重開編輯；可隨時走出口 B 轉正。
-5. **出口 B：上鏈**——正常 UI 先在 presentation 對話框收集顯示名稱／描述／tags 並以共用 validator 即時檢核；三欄只寫入 `UgcUploadEvent.presentation` revision 0，immutable `metadata` **不得帶 `name`／`description`／`tags`**。接著直接使用共用 finalizer 的 canonical bytes；先算 root：若 ledger 已有同 root，只補回本機 block bytes並連回既有 UGC，不新增事件／作者／血緣、不收費或 self-fork。新 root 才做反複製檢查。事件 metadata 除既有 type／PhysicsFingerprint 外，必帶 `physicsManifestVersion`／`physicsManifestDigest`；每個收件 peer 對首次 CID 在有界 Worker 內解碼並忽略嵌入 manifest，從幾何、材質、合法 empties 與作者宣告獨立重建、重跑完整規則，再同時比對 embedded 與 event reference。缺塊 defer；schema、規則或 digest 不符 fail closed。這是收件即時面與本機的判斷，帳本的上傳紀錄只代表上傳者的宣告（[D-20261122-02](../decisions/D-20261122-02-帳本上傳紀錄只代表宣告與比賽端以內容一致為取用條件.md)）。成功後本機保存 `(CID,version,digest)` receipt（鍵另帶由內容重算的類型與 PhysicsFingerprint 摘要），後續不再重建，但 receipt 不上鏈、不構成 verified 宣告。接著寫入 IPFS；簽章 → 寫 ledger `UgcUploadEvent`；燒 50 minor units（零件）/ 500（場地）。
+5. **出口 B：上鏈**——正常 UI 先在 presentation 對話框收集顯示名稱／描述／tags 並以共用 validator 即時檢核；三欄只寫入 `UgcUploadEvent.presentation` revision 0，immutable `metadata` **不得帶 `name`／`description`／`tags`**。接著直接使用共用 finalizer 的 canonical bytes；先由 bytes 算出內容 CID，再與創作者 PeerId 算出作品 CID（[資料系統.md](../資料系統.md) 〔LEDGER-R-127〕）：若 ledger 已有這個作品 CID，只補回本機的作品根區塊與內容區塊並連回既有 UGC，不新增事件／作者／血緣、不收費或 self-fork。還沒有紀錄時才做反複製檢查。事件 metadata 除既有 type／PhysicsFingerprint 外，必帶 `physicsManifestVersion`／`physicsManifestDigest`；每個收件 peer 對首次 CID 在有界 Worker 內解碼並忽略嵌入 manifest，從幾何、材質、合法 empties 與作者宣告獨立重建、重跑完整規則，再同時比對 embedded 與 event reference。缺塊 defer；schema、規則或 digest 不符 fail closed。這是收件即時面與本機的判斷，帳本的上傳紀錄只代表上傳者的宣告（[D-20261122-02](../decisions/D-20261122-02-帳本上傳紀錄只代表宣告與比賽端以內容一致為取用條件.md)）。成功後本機保存 `(CID,version,digest)` receipt（鍵另帶由內容重算的類型與 PhysicsFingerprint 摘要），後續不再重建，但 receipt 不上鏈、不構成 verified 宣告。接著把作品根區塊與內容區塊寫入 IPFS；簽章 → 寫 ledger `UgcUploadEvent`（`cid` 為作品 CID、`content` 為內容 CID）；燒 50 minor units（零件）/ 500（場地）。
 6. **出口 C：匯出可編輯 GLB**——完成 canonical finalizer 後才做非 canonical 轉換並下載；不產生 CID、不寫本機資產或 ledger。轉換失敗不下載部分檔；再次匯入時視為一般外部 GLB，重走 Stage 1–3。
 7. **完成**——CID 鎖死，GLB extras 與 admission metadata immutable。`UgcUploadEvent.presentation` 建立 revision 0，`presentationUpdatedAt` 取 upload 套用時的 canonical `state.derivedAt`；後續顯示名稱／描述／tags 由原作者在詳情頁另簽 `UgcMetadataUpdateEvent` 作 full replacement，不改 CID 或原 upload 簽章。只接受 exact CID 的下一 revision、並以事件套用時的 canonical `state.derivedAt` 計算至少 1 小時的成功更新間隔；live 以 `max(mirrorHead.derivedAt, event.timestamp)` 投影該 effective time，事件 `timestamp` 不直接作冷卻鐘。UI 採 single-flight，失敗保留表單；append 回傳不算成功，provider 必須等待 ledger 工作佇列、刷新 mirror，並確認權威 detail 已到目標 revision 才關閉表單。GLB 本身或結構性 metadata 必須走 fork 流程重新上鏈。完整界限見 [../UGC機制.md §4.4](../UGC機制.md#44-上鏈後可變欄位)。
 
-若玩家對自己選定且已啟用寫入的 pinning provider 發出保存請求，`507` 的封閉 `reason`（集合見
-[../程式架構/interfaces.md §7](../程式架構/interfaces.md)）必須分開呈現，且不得自動改送未經玩家選擇的節點：
+客戶端寫入 `ugc-upload` 後重讀帳本狀態確認結果，作品紀錄建立後才顯示上鏈成功並要求保存：
 
-| reason        | 玩家訊息語意                 | 可執行後續動作                                                |
+- 帳本對事件已有結果而沒有紀錄時，待審通道不開放就顯示件數上限或判抄暫停的原因，其餘顯示帳本沒有採用這次上傳。
+- 帳本對事件沒有結果時，每秒重讀一次，至多讀 60 次；期限內沒有結果，或狀態讀不到時，顯示無法確認結果。
+
+帳本沒有採用時不記下保存請求。無法確認結果時把保存請求記入佇列，作品紀錄建立後才送出；
+最新檢查點狀態的年齡下限（[../程式架構/ledger.md](../程式架構/ledger.md) 〔LEDGER-R-124〕）高於要求保存的時間而作品沒有紀錄時，
+那次上傳不會成立，請求移出佇列。兩種情形都不寫 `UgcForkEvent`。
+
+作品上傳成功後，以及本客戶端成功寫入 `reason: 'unretire'` 的 `UgcMaintenanceEvent` 後，客戶端對玩家選定且已啟用寫入的
+每個 pinning provider 各發一次 `/pin`；只送玩家選擇的節點。送出的內容與已存在的作品相同時，只在該作品的作者是目前身分時
+才發出。請求先寫入目前身分的持久化佇列再送出，失敗的請求依退避時間自動補送，重新開啟頁面並以同一身分連線後從佇列接續；provider 以
+`403` 的 `BLACKLISTED`、`DMCA_TAKEN_DOWN` 或 `422` 的 `INVALID_WORK` 拒絕時結束該 provider 的請求、不補送，保存狀態顯示拒絕與原因。有 provider 未收到請求、最近一次失敗或拒絕
+保存時，作者可在維護區塊按「要求保存」，立即對每個已啟用寫入的 provider 各送一次；DMCA 下架結束後也由此重新要求。佇列與退避規則見
+[../程式架構/pinning-service.md §2.1](../程式架構/pinning-service.md#21-客戶端的保存請求佇列)。
+
+作品詳情頁與個人頁「我的作品」向作者顯示各 provider 的保存狀態（未要求、等待、已保存、拒絕）與最近一次失敗的原因，並說明保存是
+盡量而非保證。`507` 的封閉 `reason`（集合見 [../程式架構/interfaces.md §7](../程式架構/interfaces.md)）分開呈現，每一種都會
+自動補送：
+
+| reason        | 玩家訊息語意                 | 玩家可採取的動作                                              |
 | ------------- | ---------------------------- | ------------------------------------------------------------- |
-| `signer-pins` | 你在此節點的保存件數已達上限 | 移除自己在該節點不再需要的 pin，或由玩家另選已設定的 provider |
-| `signer-size` | 你在此節點的個人保存容量已滿 | 釋出自己的舊內容、縮小未來作品，或由玩家另選已設定的 provider |
-| `global-size` | 此節點的整體容量已滿         | 稍後重試／聯絡該節點營運者，或由玩家自行選擇其他 provider     |
-| `in-flight` | 同一內容的保存請求處理中 | 稍後重試 |
-| `reservation-exceeded` | 內容的實際大小超過這次請求宣告的大小 | 以正確的大小重新送出保存請求 |
-| `accounting-unavailable` | 此節點暫時無法計算配額 | 稍後重試，或由玩家自行選擇其他 provider |
+| `signer-pins` | 你在此節點的保存件數已達上限 | 等待自動補送，或由玩家自行選擇其他 provider |
+| `signer-size` | 你在此節點的個人保存容量已滿 | 等待自動補送，或由玩家自行選擇其他 provider |
+| `global-size` | 此節點的整體容量已滿         | 等待自動補送／聯絡該節點營運者，或由玩家自行選擇其他 provider |
+| `in-flight` | 同一內容的保存請求處理中 | 等待自動補送 |
+| `reservation-exceeded` | 內容的實際大小超過這次請求宣告的大小 | 等待自動補送；補送宣告的大小與這次相同（大小量得後沿用） |
+| `accounting-unavailable` | 此節點暫時無法計算配額 | 等待自動補送，或由玩家自行選擇其他 provider |
 
 reason 缺失或不在封閉集合時只顯示一般「所選節點配額不足」；不顯示原始 response body。
 這些結果只描述該 provider 的保存請求，不建立「官方節點」或預設 provider，也不回滾已完成的
@@ -128,8 +145,9 @@ reason 缺失或不在封閉集合時只顯示一般「所選節點配額不足�
 | weapon active 但缺 `weapon_mechanism` / `weapon_main_mesh_node`                     | 拒收                                                                                                                                                                                                                             |
 | `general` actuator 缺 `weapon_max_angle_deg`（或驅動 pivot / 驅動體總數超上限）     | 拒收                                                                                                                                                                                                                             |
 | `general` actuator payload 非 `mesh_node` / `chain` 二選一（缺 payload 或兩者並存） | 拒收                                                                                                                                                                                                                             |
-| mesh fingerprint 相似度 ≥ 90%                                                       | 拒收（反複製；**僅對活躍作品**——仲裁下架對象任何 % 至多 pending；Provider-scoped DMCA 不加入比對對象或全域 gate，[../版權.md §5.3](../版權.md) 對象分層；正主救濟＝先檢舉命中對象下架、再上傳降級 pending，[../程式架構/moderation.md §5.7](../程式架構/moderation.md)） |
-| mesh fingerprint 相似度 70–90%                                                      | 不拒收——可選**立即上鏈＋經濟隔離待審**（`similarity-pending`）或改走 fork（[../程式架構/anti-piracy.md §5.1](../程式架構/anti-piracy.md)）                                                                                       |
+| mesh fingerprint 相似度 ≥ 90%                                                       | 拒收（反複製；含幾何完全相同，**僅對活躍作品**——仲裁下架對象任何 % 至多 pending；衍生作品的豁免範圍與判定順序見下列權威；訊息列出命中作品的 CID，能確定可由哪一件衍生時一併列出；Provider-scoped DMCA 不加入比對對象或全域 gate，[../版權.md §5.3](../版權.md) 對象分層；正主救濟＝先檢舉命中對象下架、再上傳降級 pending，[../程式架構/moderation.md §5.7](../程式架構/moderation.md)） |
+| mesh fingerprint 相似度 70–90%                                                      | 不拒收——可選**立即上鏈＋經濟隔離待審**（`similarity-pending`）或改走 fork；本人的待審作品達上限，或三十天內判抄達上限時，不能選擇待審，送出時顯示原因（[../程式架構/anti-piracy.md §5.1](../程式架構/anti-piracy.md)）                                                                                       |
+| 部分作品沒有得出比對結論，且沒有命中                                                | 不拒收——送出前提示「部分作品尚未比對完成」，由玩家選擇重試或確認後送出；比對進行期間顯示進行中的提示（[../程式架構/anti-piracy.md §4](../程式架構/anti-piracy.md)）                                                               |
 | 宣告 fork 且 `parent` 是仲裁黑名單或 similarity-pending 待審作品                    | 拒收（Provider-scoped DMCA 不改 client parent 資格；重製正道 = 大幅修改後以原創上傳，[../版權.md §4](../版權.md)）                                                                                                                 |
 
 > **整車質量 / 整車 AABB** 屬組裝（loadout）層約束，在 [車輛組裝.md](../車輛組裝.md) 檢核，不在零件上鏈階段。

@@ -40,11 +40,14 @@ graph TB
 ```mermaid
 flowchart TD
     Upload([Mesh 上傳]) --> Compute[計算 Fingerprint]
-    Compute --> Verify[取得候選完整 GLB 並重算]
-    Verify --> Exact{Exact primary hash?}
-    Exact -->|是| RejectExact[拒收<br/>原 CID 不重發]
-    Exact -->|否| Classify[classifySimilarity]
+    Compute --> Exempt[依來源外形層排除豁免的作品]
+    Exempt --> Verify[取得候選完整 GLB 並重算]
+    Verify --> Classify[classifySimilarity]
     Classify --> Result{分類}
+    Result -->|沒有命中而有候選沒有結論| Incomplete[提示未比對完成<br/>重試或確認後送出]
+    Incomplete -->|重試| Verify
+    Incomplete -->|確認| Copyright
+    Result -->|完全相同的活躍作品| RejectExact[拒收<br/>可 fork]
     Result -->|活躍對象硬擋| Reject[拒收<br/>可 fork 或檢舉命中對象]
     Result -->|灰區或已判抄對象| Pending[選擇 upload-pending]
     Result -->|通過| Copyright[接受版權聲明]
@@ -59,7 +62,7 @@ flowchart TD
 
 `similarity-pending` 直接使用標準仲裁機器；其案錨就是含 `similarityMatches` 的
 `UgcUploadEvent`。硬擋、灰區與通過的門檻，以及仲裁黑名單對象的降級規則，以
-[anti-piracy.md §5.1](../anti-piracy.md) 為準。
+[anti-piracy.md §5.1](../anti-piracy.md) 為準；衍生豁免的範圍以 [anti-piracy.md §3](../anti-piracy.md) 為準。
 
 ## 標準化演算法
 
@@ -95,6 +98,7 @@ sequenceDiagram
     Note over M: 到達抽籤點後由已驗 state 建候選池
     M->>P: 抽出合格且非兩造的仲裁者
     P->>M: 提交已簽 pass / reject / abstain 票
+    Note over M: 投票期滿的檢查點記下結案內容，任一 peer 寫入結果事件
 
     alt 仲裁成立
         M->>M: 該 CID BlacklistEvent<br/>作者信譽 −100（copyright-violation）

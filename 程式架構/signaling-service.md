@@ -73,7 +73,7 @@ interface SignedSignalWire {
 | `signal-v1` | signer→target | 端對端簽章 envelope；server 驗 canonical scope、target、時戳、nonce replay 與簽章後才 1:1 轉發，不保存 SDP／ICE |
 | `signal-v1` 的 `room-record` 訊息 | signer→target | `{ type: 'room-record', record: { payload, timestamp, signer, nonce, signature } }`：送出者本人簽署的房間頻道紀錄（公告、租約、敲門、離開、關房）。`nonce`（16 bytes）與 `signature`（64 bytes）為正規、不補位的 base64url，整則 JSON 上限 `ROOM_RECORD_MAX_BYTES`（16 KiB）。紀錄的 `signer` 等於封套的 `signer`、`payload.roomId` 等於 `room:` scope 的房號；server 與收端以同一支 `decodeSignedSignalWire` 檢核。server 把 target 等於送出者本人的訊息轉回給送出者，client 以此確認連線可用。收件者與收端寫入規則見 [peer-discovery.md §6](peer-discovery.md#6-房間發現-api) |
 | `join-request` / `join-as-spectator` | — | 正式許可與密碼裁決走房主 P2P DataChannel；signaling provider contract 只涵蓋連線發現與轉送 |
-| `room-state` / `peer-joined` / `peer-left` / `error` | server→client | 房間成員快照 / 進出廣播 / 錯誤。`signal-v1` 未轉發時 `error` 的 payload 帶該則的 `nonceHex`：目標不在房域為 `target-not-found`、已見 nonce 表達到上限為 `relay-full`；未轉發的 nonce 不記入已見表，送出端以 `nonceHex` 對應該則並經 Gossip 補送一次。**`peers` 含本機並保留註冊順序、首項即房主**＝room-control 安全相依——client 對外 presence 與「找到房間」判定須排除本機；joiner 再據過濾後首個 peer 決定房主身分與撥號驗證（`acceptRoomLink` 只接受該 peer 的 offer 防冒充），伺服器必須保序。觀戰來源不由 signaling 指定；已驗 RoomSession 以固定 participant roster 與此在線快照本地選出 `{ peerId, sourceEpoch }`（[spectator.md §2](spectator.md)）|
+| `room-state` / `peer-joined` / `peer-left` / `error` | server→client | 房間成員快照 / 進出廣播 / 錯誤。`signal-v1` 未轉發時 `error` 的 payload 帶該則的 `nonceHex`：目標不在房域為 `target-not-found`、已見 nonce 表剪除時戳窗外項目後還是達到上限為 `relay-full`；未轉發的 nonce 不記入已見表，送出端以 `nonceHex` 對應該則並經 Gossip 補送一次。**`peers` 含本機並保留註冊順序、首項即房主**＝room-control 安全相依——client 對外 presence 與「找到房間」判定須排除本機；joiner 再據過濾後首個 peer 決定房主身分與撥號驗證（`acceptRoomLink` 只接受該 peer 的 offer 防冒充），伺服器必須保序。觀戰來源不由 signaling 指定；已驗 RoomSession 以固定 participant roster 與此在線快照本地選出 `{ peerId, sourceEpoch }`（[spectator.md §2](spectator.md)）|
 | `leave` / close | — | 移除 peer、廣播 `peer-left`；`leave` 處理完**以 close code `left` 關閉該連線**（缺此步＝liveness 與 register 期限都掃不到的殭屍連線）|
 
 ## 3. 實作架構（`open-4wd-signaling` repo）
@@ -83,9 +83,9 @@ interface SignedSignalWire {
 - **`core/`**＝ 零 I/O 純函式：`room.ts` 純 reducer `step(state, input, now) → { state, effects }`（時鐘注入、不讀 `Date.now()`＝ 可決定性測試；per-room 單一狀態機）；`core/protocol/`＝**vendored 自主專案**的 wire / wire-parser / register-auth（逐字搬入 ＋MANIFEST hash＋CI 漂移檢查）——協定驗證與 client **位元組一致**，簽章 digest 不得獨立重寫。
 - **`adapters/node/`**＝Node／`ws` 自架 adapter，行程內維持 ephemeral room state。
 - **`adapters/worker/`**＝Cloudflare Worker adapter：每個 scope 一個 hibernatable
-  Durable Object；成員順序、register/signal nonce 與限流存 SQLite。持久化失敗時
-  必須在任何轉發 effect 前 fail-closed。
-- **端點**：`GET /ws?room=<canonical-scope>`＋ 選配 `POST /turn-token`；無全域 lobby。
+  Durable Object；成員順序、register nonce 與限流存 SQLite，signal nonce 只存在房間物件的
+  記憶體已見表（喚醒後的新行程以空表開始）。持久化失敗時必須在任何轉發 effect 前 fail-closed。
+- **端點**：`GET /ws?room=<canonical-scope>`＋`POST /presence`（[§3.2](#32-在線查詢-post-presence)）＋ 選配 `POST /turn-token`；無全域 lobby。
 
 **伺服器義務**（契約由 client 程式碼鎖死、伺服器必須守住）：
 
@@ -122,6 +122,39 @@ active session 設為 `null`，重跑同一份已設定的 provider chain，再�
 可再次有界嘗試。room port 關閉、離房或 dispose 都屬明示關閉，必須取消訂閱、釋放舊 transport，
 並禁止延遲完成的重連重新掛回。
 
+比賽端的 mux（`match:<matchId>` scope）只服務 WebRTC mesh 建立，與房間相同設為 signaling 中斷時留在
+Gossip 收送，mesh 建立結束後關閉。mesh 建立期間：
+
+- signaling 關閉而 mux 留在 Gossip 時，以 `reconnectSignaling` 接回；有設定 signaling 端點而 mux 開啟時
+  signaling 沒接著，同樣接回。第 n 次（0 起算）接回前等候 `ROOM_RECONNECT_BACKOFF_MS` 的第 n 級（不加
+  抖動，超過級數取最後一級），接上為止。
+- 整個 mux 非預期關閉時，比賽端關閉它並以同一份設定重新開啟，每次關閉都重新開啟；mesh 已訂閱的收件與
+  在場加入處理接到新的 mux，握手接著進行。
+- 重新開啟失敗（回傳失敗或拋出例外）時停止重新開啟，mesh 中還在等候對端第一則回應的成員立即列為
+  握不上；已收到回應的對端照常完成握手或逾時。
+- mux 第一次開啟失敗時，比賽傳輸的建立以該錯誤結束。mux 開啟之後，建立結果與 signaling 是否中斷無關：
+  一律交出 mesh，已連上的對端留在 mesh，其餘列為握不上。
+- mesh 建立結束時重新開啟還在進行的話，開啟完成的 mux 隨即關閉。
+
+### 3.2 在線查詢 `POST /presence`
+
+快速配對挑房前，client 以一次請求查詢各候選房的房主是否已在該房間 scope 註冊（[matchmaking.md §3](matchmaking.md#3-既有公開房選擇動態窗口)）。Node 與 Worker adapters 共用 `core/presence.ts` 的請求解析與名冊判定，回應格式與限流語意相同：
+
+- **請求**：body JSON `{ queries: [{ room, peerId }] }`，只接受這兩個欄位；1–`PRESENCE_MAX_QUERIES`（16）筆、`room` 為 canonical scope、body 上限 `PRESENCE_MAX_BODY_BYTES`（4,096 bytes）；兩個 adapters 都邊讀邊累計實際收到的位元組數，超過上限即停止讀取並回 413。
+- **回應** 200：`{ present: boolean[] }`，與 `queries` 同序；每筆只表示被問到的 PeerId 是否在該房間的已註冊名單內，不回傳其他成員。
+- **限流**：每 IP 每分鐘 `PRESENCE_RATE_LIMIT_PER_MIN`（預設 30、部署 env 可調），與連線級限流分開計數；Worker 以 `presence:` 前綴的 opaque IP bucket 存於 `ADMISSION` 物件。格式錯誤與超限的請求在限流計數前回應。
+- **查詢不改變房間**：Worker 入口通過檢查與限流後，以 `INTERNAL_HMAC_SECRET` 簽發 purpose `presence`、bucket 為房間 scope 的內部 token，同時詢問各筆查詢對應的 `ROOMS` 物件；房間物件驗證 token 後只讀記憶體內名冊作答，作答時不執行 SQL、不接受連線、不排程 alarm、不送訊息；喚醒時沒有連線的房間物件到第一次接受連線或 alarm 才建立資料表，喚醒時已有連線的房間物件照常從 SQLite 恢復名冊。Node adapter 直接讀行程內名冊。
+- **錯誤面**：格式不符 **400** `invalid-request`；body 超上限 **413** `body-too-large`；限流逾額 **429** `rate-limited`。Worker 另有：取不到 `CF-Connecting-IP` **403** `client-ip-unavailable`；未設定 `INTERNAL_HMAC_SECRET` **503** `not-configured`；限流物件無法回應 **503** `admission-unavailable`；任一房間物件無法回應時整批 **503** `presence-unavailable`。
+- **client 呼叫面**：對每個設定的 signaling endpoint 各推導同 origin 的 `https://<host>/presence`（`ws:` 推導為 `http:`），同時送出同一批查詢、共用同一個 `PRESENCE_QUERY_TIMEOUT_MS`（1,500 ms）期限，請求不帶 credentials。每個回應先檢查 `Content-Length`，再逐塊累計，超過 `PRESENCE_RESPONSE_MAX_BYTES`（4,096 bytes）即取消讀取；完整本文以 strict UTF-8 解碼並驗證筆數與型別。非 2xx、逾時、請求失敗或格式不符時，該伺服器視為沒有回答。合併規則：任一伺服器回答在線＝確定在線；全部伺服器都回答且都不在線＝確定不在線；其餘（有伺服器沒有回答且沒有任何伺服器回答在線，或未設定 signaling）＝不確定。
+
+### 3.3 瀏覽器跨來源呼叫（CORS）
+
+`POST /presence` 與 `POST /turn-token`（[§6.1](#61-turn-token-憑證端點簽發面)）供瀏覽器跨來源呼叫，Node 與 Worker adapters 的預檢與 CORS 標頭相同：
+
+- **預檢**：這兩個路徑的 `OPTIONS` 回 **204**，帶 `Access-Control-Allow-Origin: *`、`Access-Control-Allow-Methods: POST, OPTIONS`、`Access-Control-Allow-Headers: content-type`、`Access-Control-Max-Age: CORS_PREFLIGHT_MAX_AGE_SEC`（7,200 秒）；預檢不計入任何限流、Worker 不呼叫任何 Durable Object。`/turn-token` 未組態時預檢同樣回 204，之後的 `POST` 回 404。
+- **回應標頭**：這兩個路徑的所有回應（含 4xx／5xx 與限流）都帶 `Access-Control-Allow-Origin: *`，不帶 `Access-Control-Allow-Credentials`。處理中拋出例外時回 **500**（Worker 本文為 `{ error: 'internal-error' }`，Node 無本文），同樣帶此標頭；Node 讀取請求本文時連線出錯則不送出回應。
+- **不適用路徑**：`/ws` 與其他路徑不帶 CORS 標頭；其他路徑的 `OPTIONS` 回 404，`/ws` 維持既有升級檢查。
+
 ## 4. 部署形狀與其他平台
 
 公版同時提供 Cloudflare Workers＋SQLite-backed Durable Objects 與 Node docker adapter；
@@ -139,9 +172,21 @@ active session 設為 `null`，重跑同一份已設定的 provider chain，再�
 - **訊息級**：已註冊連線每分鐘 `MESSAGE_RATE_LIMIT_PER_MIN = 1,200` 則（轉發 1:1 無放大、此限只擋線速灌流；64 人房開賽 full-mesh 握手突發約 750 則故取寬裕值；client 的房間頻道紀錄送出上限 `ROOM_RECORD_RELAY_MAX_PER_WINDOW` 為本值的一半），逾額**靜默丟棄不斷線**。
 - **傳輸層**：ws `maxPayload` 256 KiB（＝ 協定單訊息上限同值；超限由 ws 以 1009 關閉，早於任何緩衝放大）。
 - **儲存**：Node 使用有界行程內計數；Worker 的 per-connection 訊息固定窗保存在 hibernation
-  attachment，跨 isolate 喚醒仍延續。opaque IP／Peer admission／TURN bucket、replay nonce 與房間
-  membership 則由 SQLite-backed Durable Objects 保存。Worker 公開入口只信 Cloudflare 提供的
-  `CF-Connecting-IP`，不信 `X-Forwarded-For` 或 client 自填 admission header。
+  attachment，跨 isolate 喚醒後延續。opaque IP／Peer admission／TURN bucket、register／TURN
+  nonce 與房間 membership 則由 SQLite-backed Durable Objects 保存；房間的 signal nonce 只存在
+  房間物件的記憶體已見表，表達到上限時先剪除時戳窗外的項目，喚醒後的新行程以空表開始。房間
+  membership 每位成員一列：加入時插入、離開時刪除，同一 PeerId 以新連線取代時更新該列的連線識別，
+  註冊順序接在現有最大值之後；喚醒或重啟後第一次使用儲存時刪除對應不到存活連線的列，沒有存活
+  連線時刪除表內所有列。房間有連線時，alarm 排在下列各期限之後 1 毫秒中最早的
+  一個：待註冊連線的 register deadline、已註冊成員最後活動之後 `PEER_TIMEOUT_MS`、register nonce
+  到期；本行程已排定不晚於該時間的 alarm 時不重設，喚醒後的新行程第一次排程時設定一次。alarm
+  執行 tick（回收逾期未註冊連線與失聯成員、剪除時戳窗外的 nonce、刪除到期的 register nonce 列）後
+  依同一規則排下一次，房間清空時排收尾 alarm。房間物件在最後一條連線關閉或被回收後、
+  准入限流物件在每個行程第一次處理消耗請求後、TURN 憑證簽發物件在每個行程第一次完成 nonce 與
+  限流交易後排收尾 alarm，時間為最晚到期的 nonce 或 bucket 到期之後 1 毫秒與當下兩者取較晚，
+  沒有紀錄時為當下（房間物件已排定不晚於該時間的 alarm 時沿用既有 alarm）；收尾時刪除到期紀錄，
+  還有未到期紀錄就重排，沒有時清空整個物件儲存（房間物件另須沒有連線），下一次使用重新建立資料表。Worker 公開入口只信
+  Cloudflare 提供的 `CF-Connecting-IP`，不信 `X-Forwarded-For` 或 client 自填 admission header。
 
 ## 6. TURN 整合（玩家設定頁）
 
@@ -166,15 +211,15 @@ TURN 短期憑證由 signaling 的 REST 端點簽發（`open-4wd-signaling` 的 
 adapters 共用同一驗證與回應契約；repo 層規格見
 [../部署資訊/open-4wd-signaling.md](../部署資訊/open-4wd-signaling.md)）：
 
-- **請求**：`POST /turn-token`，body JSON `{ peerId, proof: { nonce, timestamp, signatureHex } }`（body 上限 4 KiB）。
+- **請求**：`POST /turn-token`，body JSON `{ peerId, proof: { nonce, timestamp, signatureHex } }`（body 上限 4 KiB；邊讀邊累計，超過即停止讀取並回 413）。跨來源預檢與回應標頭見 [§3.3](#33-瀏覽器跨來源呼叫cors)。
 - **驗身 ＝ 重用 register 簽章證明**（[§2](#2-訊息協議)）：`proof` 與 register proof 同形同驗（身分私鑰 Ed25519 簽章 ＋ 時戳容忍窗 ＋nonce 去重），以 **purpose 哨兵 `'/turn-token'` 佔 room 位**做域分隔——沒有身分私鑰造不出合法 proof，端點不會淪為任何人可領中繼頻寬的憑證發放器。
 - **回應** 200：`{ urls, username, credential, ttlSec: 300 }`——`username`＝`"<到期 unix 秒>:<peerId>"`、`credential`＝`base64(HMAC-SHA1(secret, username))`（coturn `use-auth-secret` REST auth 本地驗證、無需回源）；`urls`＝ 部署組態 `TURN_URLS` 原樣下發。
-- **錯誤面**：端點未組態（`TURN_SHARED_SECRET`／`TURN_URLS` 任一缺席、含空值）＝ 該路徑同其他路徑回 **404**（不掛端點、signaling 其餘功能不受影響）；body 超上限 **413**；JSON 解析失敗 ／ 形不符 **400**；驗身失敗或 timestamp 超容忍窗 **403** `{ error: 'invalid-proof' }`；nonce 重放 **409** `{ error: 'nonce-replayed' }`；per-IP 限流逾額 **429**。
+- **錯誤面**：端點未組態（`TURN_SHARED_SECRET`／`TURN_URLS` 任一缺席、含空值）＝ 該路徑回 **404**（不掛端點、signaling 其餘功能不受影響；回應帶 [§3.3](#33-瀏覽器跨來源呼叫cors) 的 CORS 回應標頭）；body 超上限 **413**；JSON 解析失敗 ／ 形不符 **400**；驗身失敗或 timestamp 超容忍窗 **403** `{ error: 'invalid-proof' }`；nonce 重放 **409** `{ error: 'nonce-replayed' }`；per-IP 限流逾額 **429**。
 - **防護**：nonce 去重表與 `/turn-token` 限流窗獨立於 WS 路徑（互不干擾）；週期 tick 清掃——nonce 表剪枝窗 ＝timestamp 容忍窗（逾窗的 nonce 本就過不了驗證，剪枝不開重放縫）。
 - **哨兵房保留**：WS 註冊房名**等於 `'/turn-token'` 或以 `'/'` 開頭一律拒絕**——`'/'` 前綴命名空間整段保留給內部 purpose；房名取自 `?room=` query、值可含 `/`，不相撞非結構保證、靠此 guard 強制。
 - **部署組態**：`TURN_SHARED_SECRET`（與 `open-4wd-turn` 部署同值）＋`TURN_URLS`（逗號分隔、逐項 trim、僅接受 `turn:`／`turns:` 前綴項）；TTL＝ `network.md` 的 `TURN_TOKEN_TTL_SEC: 300`。
 - **client 呼叫面**：已接線。client 從 `wss:` endpoint 推導同 origin
-  `https://<host>/turn-token`，以身分私鑰造 proof；404 視為未提供。200 回應先依
+  `https://<host>/turn-token`，以身分私鑰造 proof，請求不帶 credentials；404 視為未提供。200 回應先依
   `Content-Length` 與串流逐 chunk 累計強制 `TURN_TOKEN_RESPONSE_MAX_BYTES: 32 × 1024`
   byte 上限，超限立即 cancel；有界完整 body 才以 strict UTF-8 解碼、JSON parse，並驗證 URL／
   欄位長度／TTL 上限。credential 僅留 session 記憶體，不寫 settings、IndexedDB 或 log；

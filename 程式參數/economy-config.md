@@ -62,10 +62,12 @@ interface EconomyConfig {
 
 | 欄位 | 預設值 | 說明 |
 | --- | ---: | --- |
-| `revShare.currentTierPct` | 70 | 創作者層（pct 整數） |
-| `revShare.parentTierPct` | 20 | parent fork 層 |
-| `revShare.grandparentTierPct` | 10 | grandparent fork 層 |
-| `revShare.maxDepth` | 3 | 封頂三層 |
+| `revShare.currentTierPct` | 70 | 第 0 層（pct 整數）；外形層定義見 [版權.md §3.1](../版權.md) |
+| `revShare.shapeOriginTierPct` | 15 | 第 0 層外形作者的份額，由 `currentTierPct` 分出；外形與 parent 相同的作品才拆 |
+| `revShare.parentTierPct` | 15 | 第 1 層 |
+| `revShare.grandparentTierPct` | 10 | 第 2 層 |
+| `revShare.greatGrandparentTierPct` | 5 | 第 3 層 |
+| `revShare.maxDepth` | 4 | 外形層數（含第 0 層）；固定為 4 |
 | `forkDetection.stage1_geometry.passthrough_threshold` | 0.10 | 幾何快篩 pass-through 門檻 |
 | `forkDetection.stage2_physics.rigid.strict` | 0.08 | rigid 強制 fork 上界 |
 | `forkDetection.stage2_physics.rigid.loose` | 0.15 | rigid pass-through 下界 |
@@ -102,7 +104,7 @@ interface EconomyConfig {
 | `upload_costs.metadata_update_minor` | 0 | presentation metadata update current 免費 |
 | `expansion_costs.vehicle_slot_minor` | 1000 | 車位擴充 burn |
 | `sponsorship.min_amount_minor` | 1 | 贊助 burn 下限 |
-| `hot_match_quarters` | 2 | recentMatches 保留窗 |
+| `hot_match_quarters` | 2 | recentMatches 依 quarter 保留的季數；完整保留範圍見 [ledger-checkpoint.md 第 2 節](../程式架構/ledger-checkpoint.md) |
 | `ugc_lifecycle.candidate_no_use_ms` | 7_776_000_000 | 90 天；初估 |
 | `ugc_lifecycle.candidate_low_rating_threshold_x100` | 300 | 初估 |
 | `ugc_lifecycle.candidate_low_rating_no_use_ms` | 5_184_000_000 | 60 天；初估 |
@@ -112,7 +114,7 @@ interface EconomyConfig {
 
 ### 17.3 注意事項
 
-- `revShare` 三層必須總和 = **100**（pct 整數、不變式檢查）
+- `revShare` 四層（`currentTierPct`、`parentTierPct`、`grandparentTierPct`、`greatGrandparentTierPct`）必須總和 = **100**（pct 整數），`maxDepth` 必須等於 4，`shapeOriginTierPct` 必須是 0 到 `currentTierPct` 的整數；`config-update` 的事件 schema 與 reducer、狀態塊解碼與治理工具都檢查
 - **治理可調鐵則**：config 值只能在**可重放的 epoch 讀點**消費。match settlement 由 canonical fold 讀事件位置的 `state.economyConfig` 並純函數產生，不進事件；固定費率事件攜帶金額但 fold 對同一讀點精確驗證；fork 判定結果則在 event creation 定稿並簽章。**會讓既有事件隨最新 config 重新解讀的累積型 derive 值一律改為 protocol 常數、不進 config**（新手保護 7 天/400 烘進評分權重、惡意檢舉門檻烘進信譽 delta、初始值/clamp 改值 ＝ 全史重算）。信譽相關常數在 [§5](protocol.md#5-protocolledger鏈與多簽)；信譽純事件鏈推導、**無時間衰減**（derive 不可用 `Date.now()`，[ledger.md `consensusNow`](../程式架構/ledger.md) 規範）。
 - 治理變更走 multisig：提案定稿 → 各 signer 對 `ledgerSigningDigest(ledgerAddress, event)` 簽章 → 達 quorum `appendPreSigned` 原樣上鏈；每次 epoch +1（digest 定義見 [程式架構/ledger-admission.md §1](../程式架構/ledger-admission.md)，治理流程見 [程式架構/ledger.md §8](../程式架構/ledger.md)）
 - `forkDetection` 為治理「門檻值」（原創 / fork 經濟邊界）；fork **判定演算法 / 指紋**（`fingerprintVersion`）屬 `derive_logic`（client 發版），不在此 config

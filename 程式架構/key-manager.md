@@ -36,7 +36,8 @@ type KeyManagerError =            // PIN 家族領域錯誤；模組不產文案
   | { code: 'pin-invalid'; attemptsLeft: number | null }    // null＝不計次路徑（changePin / deleteProfile）
   | { code: 'pin-locked'; remainingMinutes: number }
   | { code: 'pin-locked-now'; lockMinutes: number }
-  | { code: 'storage-error' };                              // IndexedDB 讀寫失敗（store reject 收斂於此；不計暴力鎖次數）
+  | { code: 'storage-error' }                               // IndexedDB 讀寫失敗（store reject 收斂於此；不計暴力鎖次數）
+  | { code: 'module-load-failed' };                         // 助記詞模組載入失敗（verifyMnemonicForProfile）
 ```
 
 ## 2. KeyManager 介面
@@ -45,7 +46,7 @@ type KeyManagerError =            // PIN 家族領域錯誤；模組不產文案
 interface KeyManager {
   hasProfile(): Promise<boolean>;
   listProfiles(): Promise<ProfileMetadata[]>;
-  generateMnemonic(): Mnemonic;                                        // 預設 24 詞（256-bit）
+  generateMnemonic(): Promise<Mnemonic>;                               // 預設 24 詞（256-bit）
   createProfile(opts: { mnemonic: Mnemonic; pin: string; nickname: string }): Promise<ProfileMetadata>;
   unlockProfile(profileId: string, pin: string): Promise<Result<KeyPair, KeyManagerError>>;
   lock(): void;
@@ -57,7 +58,7 @@ interface KeyManager {
   verifyProfilePin(profileId: string, pin: string): Promise<Result<void, KeyManagerError>>;
   verifyMnemonicForProfile(profileId: string, mnemonic: Mnemonic): Promise<Result<boolean, KeyManagerError>>;
   changePin(oldPin: string, newPin: string): Promise<Result<void, KeyManagerError>>;
-  setHardwareProvider(provider: HardwareKeyProvider | null): void;
+  setHardwareProvider(provider: HardwareKeyProvider | null): Promise<void>;  // 需先解鎖；設定時讀到的公鑰須等於目前解鎖身分的公鑰（§8）
   deleteProfile(profileId: string, pin: string): Promise<Result<void, KeyManagerError>>;
   exportLibp2pSeed(): Uint8Array;                                      // libp2p 節點鑰 seed（見 §2.1）
   signPayload<T>(payload: T): Promise<SignedPayload<T>>;               // P2P 簽章封裝（§9）
@@ -99,11 +100,14 @@ function publicKeyToPeerId(pub: Uint8Array): PeerId {     // multicodec ed25519-
 function peerIdToPublicKey(peerId: PeerId): Uint8Array | null;  // 前綴、長度或 isAcceptablePublicKey 不符 → null
 ```
 
-> 驗簽語意（[D-20261030-02](../decisions/D-20261030-02-Ed25519改RFC8032嚴格驗簽.md)）：`verifyMessage` 是產品唯一的驗簽實作，一律 RFC 8032 嚴格模式，不接受 ZIP-215 的非正規編碼與小階公鑰。外部提供的 32 bytes 要當成身分公鑰前先經 `isAcceptablePublicKey`：`peerIdToPublicKey`（因此 `isCanonicalPeerId` 與所有以 PeerId 取公鑰的驗簽）、回合簽章鑰宣告（[network-sync.md §7.1](network-sync.md)）、`setHardwareProvider` 的提供者公鑰（首次簽章前檢查，不通過即拒絕簽章）與以 seed 派生 profile 的路徑（防禦性）。
+> 驗簽語意（[D-20261030-02](../decisions/D-20261030-02-Ed25519改RFC8032嚴格驗簽.md)）：`verifyMessage` 是產品唯一的驗簽實作，一律 RFC 8032 嚴格模式，不接受 ZIP-215 的非正規編碼與小階公鑰。外部提供的 32 bytes 要當成身分公鑰前先經 `isAcceptablePublicKey`：`peerIdToPublicKey`（因此 `isCanonicalPeerId` 與所有以 PeerId 取公鑰的驗簽）、回合簽章鑰宣告（[network-sync.md §7.1](network-sync.md)）與以 seed 派生 profile 的路徑（防禦性）。`setHardwareProvider` 設定時讀到的提供者公鑰須等於目前解鎖身分的公鑰（[§8](#8-硬體錢包介面)），因此小階、全零與非正規編碼的提供者公鑰在設定時即被拒絕。
 
 > 助記詞長度：`generateMnemonic` 預設 24 詞（最強）；`validateMnemonic` / `recoverFromMnemonic` 接受 12 或 24 詞（對齊 [資安規範.md §3.1/§12](../資安規範.md)「BIP39 12/24 詞」）。
 > 建檔頁只在當次流程顯示助記詞並完成隨機字位抄寫驗證；profile 僅保存衍生出的
 > `encryptedSeed`，不保存助記詞字串，因此 Account 沒有事後查看或找回能力。
+>
+> BIP39 實作與英文字表在第一次建立、匯入或比對時載入（[bootstrap.md §3.1](bootstrap.md#31-首頁之外才載入的模組)）。載入失敗時建立與匯入
+> 以失敗結束、不留下 profile；紙本備份比對回 `module-load-failed`，不回報相符與否。
 
 ### 3.1 紙本備份純驗證
 
@@ -169,6 +173,9 @@ favorites、recent teammates、garage loadouts、Inbox read markers 等小型身
 credential 的具名 logical slots；它與 session token／socket／challenge／upload grant 分離，且列為
 不可攜 domain，不進本機備份。profile 切換、登出、跨分頁撤銷或刪除會先清 session 明文與 workspace
 cache；同名 slot 只在目前 PeerId container 內解析。
+
+`ugc-preservation` domain 保存作品保存請求的佇列與各 pinning 節點的保存狀態
+（[pinning-service.md §2.1](pinning-service.md#21-客戶端的保存請求佇列)），列為不可攜 domain，不進本機備份。
 
 `asset-library` 也是 portable sealed domain。刪除 profile 時，KeyManager 只在 PIN 驗證後提供
 callback-scoped `openDomain()`；callback 可讀取並準備裝置 GC 投影差異，但不能保留解密 key。
@@ -245,6 +252,10 @@ interface HardwareKeyProvider {
 }
 // WebAuthnProvider：PublicKeyCredential + alg -8 (Ed25519)、platform authenticator、userVerification 'required'
 ```
+
+`setHardwareProvider(provider)` 需先解鎖（未解鎖＝throw），讀取 `provider.getPublicKey()` 後比對目前解鎖身分：設定時讀到的提供者公鑰導出的 PeerId 不等於目前 profile 的 PeerId 時拒絕設定（throw），讀取公鑰失敗時同樣拒絕（throw）。被拒絕的呼叫不改變提供者設定。因此設定成功時，讀到的提供者公鑰等於目前解鎖身分的公鑰，與 `getPeerId`、`SignedPayload.signer` 及 `exportLibp2pSeed`（§2.1）導出的節點身分是同一個 PeerId。
+
+每次 `setHardwareProvider` 呼叫與每次 `lock()` 都使進行中的設定作廢：讀完公鑰時若期間有更新的 `setHardwareProvider` 呼叫（含傳入 `null`），或發生過 `lock()`（含鎖定後重新解鎖，即使解鎖的是同一身分），這次設定拒絕（throw）且不裝上提供者。交錯的設定以最後一次呼叫為準，較早發起、較晚讀完公鑰的呼叫不會蓋掉較新的設定。被拒絕的呼叫同樣使進行中的較早設定作廢；最後一次呼叫被拒時，提供者維持該次呼叫發起時的設定，較早的進行中設定不會裝上。傳入 `null` 在呼叫當下即解除 provider。傳入 `null` 解除 provider；`lock()` 一併解除，`unlockProfile`、`recoverFromMnemonic` 與刪除目前解鎖的 profile 都經過 `lock()`。
 
 啟用硬體 provider 後，`sign` 委派硬體；私鑰永不離開安全元件。
 

@@ -99,6 +99,18 @@ token 負責可重用的設計決策，不承擔所有主題構圖。正式分�
 | **比賽 HUD** | HUD 渲染 < 1.5ms/frame / 60fps（手機 30）/ blend layer ≤ 2 嚴格 / **不用 backdrop-filter** / 全走 transform+opacity / UI 更新 10–15Hz（物理 60Hz） |
 | 載入頁       | 首屏 < 100KB inline CSS / 載入動畫 CSS 或 Lottie ≤ 50KB                                                                                            |
 
+正式建置的大小上限設在 main repo 的 `angular.json`（production），以未壓縮的位元組計，1 kB＝1,000 bytes。超過警告值時建置列出警告，超過錯誤值時
+建置失敗：
+
+| 對象 | 實測 | 警告 | 錯誤 |
+| --- | --- | --- | --- |
+| 首次載入的 JS 與 CSS 合計（`initial`） | 868 kB（估計傳輸 246 kB） | 950 kB | 1.05 MB |
+| 單一元件樣式（`anyComponentStyle`） | 最大 7.8 kB | 8 kB | 10 kB |
+
+`initial` 的警告值約為實測的 1.1 倍，錯誤值約 1.2 倍。需要提高上限時先檢查新增的靜態引用是否能放進
+[bootstrap.md §3.1](bootstrap.md#31-首頁之外才載入的模組) 的動態載入。元件樣式到警告值時拆成子元件；父頁以 class 標示狀態給自己的版面使用，
+子元件的外觀由子元件的樣式負責（[D-20261225-16](../decisions/D-20261225-16-首次載入大小上限與延後載入.md)）。
+
 Three.js GLB：UGC 上限 80 MiB＝ **拒收線**（sanitize hard cap，[建模參數.md](../建模參數.md)）；公版出貨預算另有分級（零件 ≤112KiB〔超過原 100KiB 的額度僅供完整 PhysicsManifest／deterministic physics metadata〕／場地 ≤500KiB／總計 ≤4MiB，[../程式架構/builtin-assets.md §4](../程式架構/builtin-assets.md)）——效能設計以公版預算為基準、UGC 依檔案大小顯示於卡片供玩家自行取捨。
 
 ## 9. Three.js Canvas × DOM 疊層

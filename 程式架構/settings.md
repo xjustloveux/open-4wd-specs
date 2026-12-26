@@ -82,7 +82,7 @@ interface PrivacySettings {
 
 Community registry 只提供公開技術發現；manual entry 永遠優先，接受的 invite route 只限當次
 session 且不寫入設定。`disabled`／`offline` 會先阻擋該服務的所有遠端來源。Pinning
-`writeEnabled` 逐 provider 明確授權且預設 `false`，不得從 listing 推導。`about`（關於）顯示
+`writeEnabled` 逐 provider 明確授權且預設 `false`，不得從 listing 推導；`providerId` 與網址都相同的手動設定合併為一個候選，任一筆啟用寫入即可寫入。`about`（關於）顯示
 版本 6 欄位（[版本規範.md](../版本規範.md) / [versioning.md](versioning.md)）+ license + 治理事件，純讀取。
 手動 `turn:`／`turns:` entry 可用 `turnCredentialRef` 引用 TURN secret；實際 username／credential
 只存在 active profile 的 `network-authority` sealed domain，匯出一般設定、community registry、log
@@ -261,11 +261,14 @@ signaling secrets、助記詞、private key 或
 使用者確認後才逐分段提交。格式與安全邊界見
 [D-20260808-06](../decisions/D-20260808-06-多身分封存與加密本機備份.md)。
 
+備份程式在開啟維護頁時載入（[bootstrap.md §3.1](bootstrap.md#31-首頁之外才載入的模組)）。可備份的內容讀取失敗時顯示錯誤說明，讀到之前停用匯出；
+資產驗證程式載入失敗時整次檢查以錯誤結束，不把資產列為合格或不合格。
+
 ### 5.2 資產庫維護
 
 登入後的維護分類列出目前身份資產庫，區分已取回與待取回，可逐項取回或移除。移除只移除目前
 身份名單與對應 `library` 引用，不刪鏈上作品，也不覆寫 `mine`、`loadout`、`race-lock` ownership。
-`.open4wd-backup` 包含 sealed 名單但不含鏈上 UGC bytes，因此匯入後項目可呈現待取回。
+`.open4wd-backup` 包含 sealed 名單但不含鏈上 UGC bytes，因此匯入後項目可呈現待取回。清單讀取失敗時顯示錯誤說明，與空清單分開呈現。
 
 ### 5.3 已下載主題與儲存空間
 

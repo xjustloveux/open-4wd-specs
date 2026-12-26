@@ -14,8 +14,15 @@
     {
       "name": "nine-pool-draw",
       "input": {
-        "caseId": "conformance-case-alpha",
-        "checkpointTimestamp": 1700000000000,
+        "timestamp": 1700000000000,
+        "previousCheckpointCid": "bafyreigdmqpykrgxyaxtlafqpqhzrb7qy2rh75nxomzwh5kxtapztmyhbe",
+        "logHeadCids": [
+          "zdpuAq8sXJQdQYQ7EeE4QYH4SwwE9ymnnRZVQHn4kz6u2U1nV",
+          "zdpuAw6ZdQ6cEFTCgmCf1LYAwP7VweSF8fzMN4Kzw22k1Hk8x"
+        ],
+        "caseKind": "report",
+        "target": "arb-target",
+        "round": 0,
         "pool": [
           "arb-01",
           "arb-02",
@@ -30,22 +37,30 @@
         "excluded": []
       },
       "expected": {
+        "drawId": "a65b1bf31e37d46358c7083911e9f5b4f0e9d33546408520b439f2d7ee2417c5",
         "panel": [
-          "arb-02",
-          "arb-09",
-          "arb-01",
-          "arb-04",
           "arb-03",
+          "arb-05",
           "arb-07",
-          "arb-06"
+          "arb-09",
+          "arb-06",
+          "arb-04",
+          "arb-02"
         ]
       }
     },
     {
       "name": "excluded-redraw",
       "input": {
-        "caseId": "conformance-case-alpha",
-        "checkpointTimestamp": 1700000000000,
+        "timestamp": 1700259200000,
+        "previousCheckpointCid": "bafyreigdmqpykrgxyaxtlafqpqhzrb7qy2rh75nxomzwh5kxtapztmyhbe",
+        "logHeadCids": [
+          "zdpuAq8sXJQdQYQ7EeE4QYH4SwwE9ymnnRZVQHn4kz6u2U1nV",
+          "zdpuAw6ZdQ6cEFTCgmCf1LYAwP7VweSF8fzMN4Kzw22k1Hk8x"
+        ],
+        "caseKind": "report",
+        "target": "arb-target",
+        "round": 1,
         "pool": [
           "arb-01",
           "arb-02",
@@ -58,26 +73,34 @@
           "arb-09"
         ],
         "excluded": [
-          "arb-02"
+          "arb-03"
         ]
       },
       "expected": {
+        "drawId": "ec96c2b45182f14843d2559b62c7ddc457a5340ce1def27749f10c97fb81e936",
         "panel": [
-          "arb-09",
           "arb-01",
-          "arb-04",
-          "arb-03",
-          "arb-07",
+          "arb-05",
           "arb-06",
-          "arb-08"
+          "arb-07",
+          "arb-08",
+          "arb-09",
+          "arb-02"
         ]
       }
     },
     {
       "name": "insufficient-pool-null",
       "input": {
-        "caseId": "conformance-case-alpha",
-        "checkpointTimestamp": 1700000000000,
+        "timestamp": 1700000000000,
+        "previousCheckpointCid": "bafyreigdmqpykrgxyaxtlafqpqhzrb7qy2rh75nxomzwh5kxtapztmyhbe",
+        "logHeadCids": [
+          "zdpuAq8sXJQdQYQ7EeE4QYH4SwwE9ymnnRZVQHn4kz6u2U1nV",
+          "zdpuAw6ZdQ6cEFTCgmCf1LYAwP7VweSF8fzMN4Kzw22k1Hk8x"
+        ],
+        "caseKind": "report",
+        "target": "arb-target",
+        "round": 0,
         "pool": [
           "arb-01",
           "arb-02",
@@ -89,7 +112,43 @@
         "excluded": []
       },
       "expected": {
+        "drawId": "a65b1bf31e37d46358c7083911e9f5b4f0e9d33546408520b439f2d7ee2417c5",
         "panel": null
+      }
+    },
+    {
+      "name": "upload-pending-first-checkpoint-draw",
+      "input": {
+        "timestamp": 1700000000000,
+        "previousCheckpointCid": null,
+        "logHeadCids": [],
+        "caseKind": "upload-pending",
+        "target": "bafyreigdmqpykrgxyaxtlafqpqhzrb7qy2rh75nxomzwh5kxtapztmyhbe",
+        "round": 0,
+        "pool": [
+          "arb-01",
+          "arb-02",
+          "arb-03",
+          "arb-04",
+          "arb-05",
+          "arb-06",
+          "arb-07",
+          "arb-08",
+          "arb-09"
+        ],
+        "excluded": []
+      },
+      "expected": {
+        "drawId": "cb894e81756a4d556fa70067aedcd236f595ed4eebaffe9720249580dd7c60f6",
+        "panel": [
+          "arb-01",
+          "arb-08",
+          "arb-07",
+          "arb-05",
+          "arb-06",
+          "arb-04",
+          "arb-03"
+        ]
       }
     }
   ]
