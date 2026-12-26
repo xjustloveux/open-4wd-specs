@@ -196,7 +196,7 @@ class SpectatorServer {
 }
 ```
 
-participant 端受話迴圈（`src/room-runtime/room-service.ts`）接觀戰者撥入 → 以 admitted spectator 名冊過閘 → 交 `SpectatorServer`；spectator／local-test 無 SpectatorServer。受話迴圈不處理本機持有房間連線受話的對象；對方開出的 DataChannel label 不是 `spectator` 時，受話立即失敗並關閉連線。收下 offer 後失敗時隔 `SPECTATOR_ACCEPTED_OFFER_RETRY_MS`（250 ms）重新受話，其他失敗隔 `SPECTATOR_ACCEPT_BACKOFF_MS`（5 s）。race-session 在每位 participant 開賽時取得自己的 broadcaster，因此原 source 消失後替代 participant 可在不中止 race mesh 的情況下立刻接流。
+participant 端受話迴圈（`src/room-runtime/room-service.ts`）接觀戰者撥入 → 以 admitted spectator 名冊過閘 → 交 `SpectatorServer`；spectator／local-test 無 SpectatorServer。受話迴圈只收下已入房、房主分派給本機的觀戰者。觀戰撥入由收件匣（`src/room-runtime/spectator-offer-inbox.ts`）保留：每個節點留最新一則 offer 與屬於它的 ICE candidate（至多 `SPECTATOR_OFFER_CANDIDATES_MAX`，16 筆），保留 `SPECTATOR_OFFER_HOLD_MS`（10 s），至多 `SPECTATOR_OFFER_PEERS_MAX`（64）個節點，滿時移出最早進來、不是「已入房且分派給本機」的觀戰者的節點（受話握手中與兩次受話之間同樣依名單判斷），全部都是時移出最早的一筆；房間名單列入該觀戰者時由保留的 offer 接通，撥入早於名單列入或在前一次受話期間到達時也一樣。沒有收下對象的撥入不建立連線、不回 answer；本機持有房間連線受話的對象送來的 signaling 訊息不進收件匣。對方開出的 DataChannel label 不是 `spectator` 時，受話立即失敗並關閉連線。收下 offer 後失敗時隔 `SPECTATOR_ACCEPTED_OFFER_RETRY_MS`（250 ms）重新受話，其他失敗隔 `SPECTATOR_ACCEPT_BACKOFF_MS`（5 s）。race-session 在每位 participant 開賽時取得自己的 broadcaster，因此原 source 消失後替代 participant 可在不中止 race mesh 的情況下立刻接流。
 
 ## 5. 視角系統（3 模式）
 
