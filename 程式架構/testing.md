@@ -176,7 +176,9 @@ profile runner 先準備一次 E2E build；Private 日常因其為 required-long
 Linux common job 執行一次，full 則依三平台同內容合約執行。
 `unit-core` 排除 property、determinism、fuzz、performance 與 integration 的專屬檔；當 profile
 同時選到 coverage 時，由 coverage supersede `unit-core`，再由各專屬 suite 各跑一次，避免
-Public daily 與 full 把相同測試重複收集。
+Public daily 與 full 把相同測試重複收集。Private daily 以獨立的 unit job 執行 `unit-core`：job 以矩陣
+把同一份 spec 清單依排序後的位置分成數片，每片在各自的 runner 上只建置與執行自己的檔案，各片合計
+恰為 `test:unit:core` 的集合。
 profile runner 先依 catalog 順序完成所有不需要 E2E build 的 suite，再建立一次 E2E 產物並依
 原相對順序執行 determinism 與 browser suites；production build 因此不會覆寫待重用的 E2E 產物。
 
