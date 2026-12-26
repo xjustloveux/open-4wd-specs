@@ -144,6 +144,10 @@ HostRoom 只持 OPAQUE server setup／registration record；participant 成功�
 - **Ready／chat 中繼**：host 與 member 都以 `ReadyDeclaration` 簽署房間、設定 digest、membership epoch、完整 ClientVersionInfo 與逐回合 `carRotation`；`cancel-ready` 只撤銷本人。`chat` **中繼前逐成員限流**（`canSend` 窗 5/s）＋原文中繼＋房主本地消費。
 - **ping 量測**：每 `PING_INTERVAL_MS`（3s）對各成員發 `ping`，`pong` 同 nonce 回 ＝`pingMs` 入診斷。
 - **自動開賽**：沒有公開 `startMatch` 操作。全員 Ready 才形成 roster-scoped `ReadySet`；每端重驗簽章、同一 digest、ClientVersionInfo、實際 admitted manifests、結構與 B 軸版本後簽 ack。全 ack 才進 commitment／reveal 起跑證明；成功後建立完整 `LockedStartPackage` 並複製到全員，再以集中參數 `READY_COUNTDOWN_SEC` 倒數。到期自動廣播 `match-start`；任何缺件、替換、驗證逾時或 context 改變均 fail closed。
+- **撤回 Ready 與起跑位協議**：房主處理任一位參賽者（含房主自己）的撤回時，取消倒數與進行中的起跑位協議；協議進行中時對成員送出
+  `grid-ceremony-cancel`，`reason` 為 `context-changed`、`missingPeers` 為空陣列。其餘參賽者的 Ready 保留。房主建立協議前，在解析賽道
+  摘要之後與簽署本機承諾之後，各檢查一次全員的準備是否構成可以開賽的集合；不成立時以 `errors.room.gridContextChanged` 結束，不送出承諾
+  請求。全員都處於準備後，重新確認 ReadySet 並進行起跑位協議。
 - **每車碰撞塊上限**：`Room.vehicleColliderPieceMax` 為 `null`（不限）或 `ROOM_VEHICLE_COLLIDER_PIECE_MAX_OPTIONS` 其中一個值，建房時決定，之後沒有修改入口。它不在 `MatchConfig.matchRules` 裡（該物件為空），而是 Ready 設定 `ReadyRoomConfig` 的欄位：`{ version, seriesId, trackManifestDigests, matchRules, roundCount, vehicleColliderPieceMax }`，設定 digest 由這個物件算出，房主與成員各自以手上的房間狀態計算。房間設有上限時，房主接納 Ready 聲明前（在聲明通過配裝檢核之後），以及非房主 participant 驗證 ReadySet 的每一份聲明時，都以本機算出的整車碰撞塊合計逐一檢查 `carRotation` 的每一台車；任何一台超過上限或算不出合計，房主不接納該聲明（原因 `collider-pieces-exceeded`），成員不簽 ack。房主沒有接納其他成員的聲明時，回一則 `ready-rejected` 給該聲明者（見下方「Ready 被房主拒絕」），該成員在 room-state 維持未 Ready。房間不限時不因碰撞塊數拒絕聲明，算不出合計的車也不因此被擋下（[D-20261118-02](../decisions/D-20261118-02-房間的每車碰撞塊上限.md)）。
 - **碰撞塊數顯示**：本機檢核 Ready 聲明或 ReadySet 時，算出該成員輪替內每台車的整車碰撞塊合計（逐掛載位加總，同一顆輪胎裝在四個位置算四次，武器彈體不計），取各車最大值；任何一台車算不出來即沒有值。房主接納一位成員的 Ready 聲明時取得這個值，寫入 room-state 該成員的 `colliderPieces` 並廣播；未 Ready 或算不出來的成員該欄為 `null`。非房主的參賽者對已 Ready 的成員，在整份 ReadySet 的所有聲明都通過本機檢核之後才改顯示自己算出的值，在那之前（含任何一份聲明沒有通過本機檢核時）顯示房主回報的值；觀戰者不驗證 ReadySet，只有房主回報的值。本機玩家自己那一列取自所選車輛，還沒算出時才用前述的值。成員撤回 Ready 或離房後清除。全員 Ready 歸零時（賽終，或倒數截止時存活成員不足而取消開賽），房主端清除各成員的碰撞塊數與廢止材質提示、保留場地的廢止材質提示；非房主端在收到回到 collecting 階段的 room-state 時清空整份廢止材質提示（含場地），到下一次 ReadySet 驗證才重新取得。倒數中繼任的房主以沿用的 LockedStartPackage 還原宣告後，對其中每一份宣告的輪替車與各回合場地重新做一次本機檢核，補回場地與各成員的廢止材質提示及碰撞塊數，並再廣播一次 room-state；檢核完成前這些顯示為空；檢核完成時，生效的宣告已不是鎖定包那一份的成員（已撤回、離房，或撤回後重新宣告）不補回，重新宣告者以新宣告通過時寫入的值為準；房間已關閉或 ready 協調狀態已被換掉（倒數截止而取消、賽終）時整份不寫入；檢核失敗不影響已鎖定的開賽。room-state 裡的 `colliderPieces` 只供顯示，不進 Ready digest；每車碰撞塊上限的檢查只用檢查端自己算出的數字，不讀這個欄位（[D-20261118-01](../decisions/D-20261118-01-零件碰撞塊改為作者資料與覆蓋規則.md)、[D-20261118-02](../decisions/D-20261118-02-房間的每車碰撞塊上限.md)）。
 - **個人與集合失效分離**：個人聲明不綁完整 roster。加入／移除只作廢 ReadySet ack 與起跑證明，其他玩家維持 Ready；場地、賽制或回合設定改變才清除全員 Ready。host Ready 時不得移除玩家，須先取消本人 Ready。
@@ -206,6 +210,9 @@ HostRoom 只持 OPAQUE server setup／registration record；participant 成功�
 - **`activeMatch`**：race-page 進場讀點另含 `LockedStartPackage` 與 `preStartDisconnects`；RaceSession 只用鎖定包中的輪替，不重讀可變車庫。**成員端 match-start 校驗**（host 不可信）：完整驗 package、proof、matchId、canonical roster、round count、rules 與先前觀察值，不符即忽略。
 - **`cancelMatchBeforeGo`**：race-ready 在 GO 前取消時先清 rotation stash／本機 `#activeMatch`；host 角色再執行上述權威取消。RacePage 先保存 canonical `RoomId`，再取消並導回 `/room/:roomId`，避免 destroy 鉤誤走一般賽終語意。
 - **`noteMatchOver(matchId)`**：race session 收攤鉤。matchId 等於 `activeMatch` 的 matchId 時，清 `activeMatch` 與本場 loadout 暫存、房間聊天加入一則 `race-ended` 系統訊息，host 角色再回 waiting 廣播；matchId 不同或沒有 `activeMatch` 時不做任何事。保存的 match hint 與該 matchId 相同時一併移除，room／role／invitation 保留。
+- **`holdMatch(matchId)`**：RacePage 取得進場資訊後登記使用這一場，頁面銷毀時先收攤再解除登記。成員收到房間為 waiting 的
+  `room-state`，而本機進行中的比賽沒有登記中的畫面使用時，執行與 `noteMatchOver` 相同的本機收攤，再以該場 `matchId` 呼叫
+  `onMatchReleased`；bootstrap 據此解除 race-lock，並移除保存的同一場 match hint。有畫面使用時保留 `activeMatch`，由該畫面收攤。
 - **`cancelQuickMatch`／`dispose`**：停待決 Quick Match discovery 輪詢；`dispose` 另收 dialer 持久 signaling WS。
 - **loadout 暫存**：`submitLoadout` 寫入等待房暫存；本機的準備持有中（簽署送出中、聲明已送出等待房主結果，或房主已接納）時回 `errors.room.cancelReadyBeforeCarChange`、暫存不變，撤回準備、被房主拒絕或房主重設準備狀態後才可再提交。`RoomServiceView.loadoutLocked` 回報同一狀態，RoomPage 據此停用選車與確認車輛的操作並顯示鎖定提示。等待房暫存只供建立本人的 ReadyDeclaration；match handoff 後 RaceSession 以 `LockedStartPackage` 為唯一輪替讀點。preloading 的 matchId-bound loadout 簽章仍保留為 ledger 參與證明與第二道驗證。
 - **逐回合規則**：Room UI 逐回合顯示 `disallowChip`，但所有 formal 車位仍可排入
@@ -438,7 +445,7 @@ rooms discovery 未接或中途失效回 `errors.p2p.offline`；持續無合格�
 | `network-sync/`（[network-sync.md](network-sync.md)）| 賽內 mesh 於開賽後另建（等待房 link 與其獨立）|
 | `peer-discovery/`（[peer-discovery.md](peer-discovery.md)）| Quick Match 房間公告／presence 租約、scoped Gossip signaling |
 | `chat-system/`（[chat-system.md](chat-system.md)）| `acceptChatMessage`／`ChatHistory`／`ChatRateLimiter`／封鎖清單 |
-| `pwa-offline/`（[pwa-offline.md](pwa-offline.md)）| `activeMatch` 非空＝賽用資產 pin `race-lock`；`noteMatchOver` 收攤後 `activeMatch` 為空時解除＋延遲 GC，有進行中的比賽時不解除 |
+| `pwa-offline/`（[pwa-offline.md](pwa-offline.md)）| `activeMatch` 非空＝賽用資產 pin `race-lock`；`noteMatchOver` 收攤後或收到 `onMatchReleased` 時，`activeMatch` 為空即解除＋延遲 GC，有進行中的比賽時不解除 |
 | `bootstrap/` | `room-deps.ts` 真件組裝（dialer／presence／rooms discovery snapshot）；`app-shell` race-lock 接線 |
 
 ## 9. 風險與緩解
