@@ -45,7 +45,7 @@ graph TB
 flowchart TD
     Branch[feature branch push] --> Open{已有 master PR?}
     Open -->|否| NoCI[不建立 hosted CI]
-    Open -->|開啟或 synchronize| Private[Private daily<br/>Linux core 與 Chromium E2E 平行]
+    Open -->|開啟或 synchronize| Private[Private daily<br/>Linux core、unit 分片與 Chromium E2E 平行]
     Private --> Merge[merge to master]
     Merge --> Master[Private daily<br/>正式 master commit]
 

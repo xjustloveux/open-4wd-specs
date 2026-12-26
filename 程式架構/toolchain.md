@@ -105,7 +105,8 @@ clone／fork 不會自動啟用。workflow issue 的 `處理中 → 已處理` �
 | `themes:validate` | 主題檢核 | theme Node tests 與 registry／CSS validator | — | theme schema／fallback／CSS | [themes.md](themes.md) | `ci-required` | .ci/test-catalog.json#static-validation | theme assets | test 或 validator error 即失敗 | 維持 | — |
 
 | `test:e2e:visual` | 人工視覺 | `playwright.manual-visual.config.ts` | — | 完整頁面與 viewport 人工證據 | [testing.md §5.2](testing.md) | `ci-required` | .ci/test-catalog.json#human-visual | Chromium 與 `OPEN4WD_VISUAL_ARTIFACTS=1` | artifact 缺失即失敗；成功不等於人工核准 | full profile | #750<br>#755 |
-| `test:unit:core` | 單元測試 | 排除專屬 partitions 的 Angular core unit、Orbit lifecycle 與 AppShell LRU | test:app-shell-lru<br>test:orbit-log-lifecycle | 短必要 runtime／pages regression | [testing.md](testing.md) | `ci-required` | .ci/test-catalog.json#unit-core | Angular／Node 測試環境 | assertion fail 即失敗 | Private daily；其他 profile 由 coverage supersede | #755 |
+| `test:unit:core` | 單元測試 | 排除專屬 partitions 的 Angular core unit、Orbit lifecycle 與 AppShell LRU | test:app-shell-lru<br>test:orbit-log-lifecycle | 短必要 runtime／pages regression | [testing.md](testing.md) | `local` | — | Angular／Node 測試環境 | assertion fail 即失敗 | 本機單次執行；Private daily 由 `test:unit:core:shard` 分片執行同一集合，其他 profile 由 coverage supersede | #755 |
+| `test:unit:core:shard` | 單元測試 | `scripts/run-unit-core-shard.mjs`：`test:unit:core` 的 spec 集合依 `OPEN4WD_UNIT_SHARD` 分片 | — | Private daily 的 unit job 以矩陣平行執行各片 | [testing.md](testing.md) | `ci-required` | .ci/test-catalog.json#unit-core | Angular／Node 測試環境；`OPEN4WD_UNIT_SHARD`＝第幾片/共幾片 | assertion fail 或分片格式不符即失敗 | 各片合計恰為 `test:unit:core` 的集合；專用測試由第一片執行 | — |
 | `test:unit:performance` | 相容別名 | `pnpm run test:perf` | test:perf | wall-clock performance unit suites | [testing.md §8](testing.md) | `local` | — | 隔離且校準的 runner | assertion fail 即失敗 | 不另建 catalog suite，避免 full 重複執行 | #755 |
 
 <!-- toolchain-inventory:end -->
