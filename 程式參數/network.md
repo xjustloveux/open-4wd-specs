@@ -59,6 +59,8 @@ slug: null
 | `ROOM_INGRESS_MESSAGE_REFILL_PER_SECOND`             | 32         | room-control 一般訊息持續補充率                                                                                                              |
 | `ROOM_INGRESS_TOKEN_BUCKET_BYTES`                    | 327_680    | room-control 在 decode 前的 raw byte burst 容量（256 KiB 單包上限 + 64 KiB）                                                                 |
 | `ROOM_INGRESS_BYTE_REFILL_PER_SECOND`                | 262_144    | room-control raw byte 持續補充率                                                                                                             |
+| `ROOM_PAGE_BYTES_PER_SECOND_MIN`                    | 32_768     | 計算入房內容送達時限時採用的線路速度（bytes／秒）；一則 `DATA_CHANNEL_MESSAGE_FALLBACK_BYTES` 的訊息以這個速度送完需 2 秒 |
+| `ROOM_PAGE_RESEND_MS`                                | 6_000      | 房間連線送出一則分則內容後，沒有收到對端回覆時重送同一則的間隔 |
 | `ROOM_EXPENSIVE_TOKEN_BUCKET_MESSAGES`               | 11         | 入房 OPAQUE／join、發現表紀錄、房間狀態、Ready 聲明等高成本 wire 的獨立 burst 容量；成員自 host 收入房至多 5 則（OPAQUE 3、入房結果、發現表紀錄）、房間狀態一般送出 3、準備階段轉換送出 2、關閉時 1，合計 11 |
 | `ROOM_EXPENSIVE_MESSAGE_REFILL_PER_SECOND`           | 4          | 高成本 room wire 的持續補充率；不小於房間狀態一般送出與階段轉換送出的每秒補充合計（2 + 2） |
 | `ROOM_START_FLOW_TOKEN_BUCKET_MESSAGES`               | 8          | Ready 集合確認、起跑位承諾與揭露、鎖定包、起跑位協議取消與開賽等開賽流程 room wire 的獨立 burst 容量；一次開賽嘗試成員收至多 5 則、房主自每位成員收 3 則；host 送出開賽流程 wire 使用同容量的送出 bucket，不足時排隊、補足時依序送出 |
@@ -163,7 +165,7 @@ slug: null
 | `RETRY_BACKOFF_MS`              | [1000, 2000, 4000] |                                                                                                                                             |
 | `ROOM_RECONNECT_BACKOFF_MS`     | [1000, 2000, 4000, 8000, 16000, 30000]| 房間在線狀態留在 Gossip 期間，signaling 重新連線的等候級數。每次重試失敗進到下一級，超過級數時沿用最後一級；每次斷線從第一級算起；頁面重新可見時立即重試 |
 | `ROOM_RECONNECT_JITTER_RATIO`   | 0.5                | 重新連線等候的抖動比例。實際等候＝該級 ×（1 − 比例 × 亂數），亂數限制在 [0, 1]，等候落在該級的一半到該級之間 |
-| `ROOM_RECORD_MAX_BYTES` | 16_384 | `room-record` 紀錄的 JSON UTF-8 上限；附自己的名冊、系譜與房主承認都到上限、身分由金鑰派生、其餘欄位取上限的公告為 15,638 bytes |
+| `ROOM_RECORD_MAX_BYTES` | 65_536 | `room-record` 紀錄的 JSON UTF-8 上限；等於 `GOSSIP_MESSAGE_MAX_BYTES` |
 | `SIGNALING_MESSAGES_PER_MINUTE_PER_CONNECTION` | 1_200 | client 推導送出額度用的伺服器訊息額度；等於 `MESSAGE_RATE_LIMIT_PER_MIN` |
 | `ROOM_RECORD_RELAY_WINDOW_MS` | 60_000 | 房間頻道紀錄送出額度的計數窗 |
 | `ROOM_RECORD_RELAY_MAX_PER_WINDOW` | 600 | 每條 signaling 連線每窗的房間頻道紀錄送出總額度；伺服器額度的一半 |
@@ -268,6 +270,8 @@ slug: null
 | `GOSSIP_ICE_CANDIDATES_PER_MESSAGE_MAX` | 16 | 一則合併訊息的 candidate 筆數上限 |
 | `GOSSIP_ICE_BATCH_BYTES_MAX` | 32_768 | 一則合併訊息的 candidate 字串位元組合計上限 |
 | `GOSSIP_ICE_BATCH_GROUPS_MAX` | 128 | 每個 signaling session 保留的合併分組上限 |
+| `SIGNER_SEQUENCE_RANGE_SIZE` | 256 | 簽署者序號一次向持久儲存預留的數量 |
+| `SIGNER_SEQUENCE_LOW_WATER` | 64 | 剩餘的簽署者序號不多於這個數量時在背景預留下一段 |
 | `TOPIC_RATE_COUNTERS_MAX`            | 4096       | rooms 與 signaling 各一份 source counter map 的硬上限；滿載時淘汰最久未活動來源 |
 | `GOSSIP_SOURCE_STATES_MAX`           | 4096       | per-source replay registry 狀態硬上限；LRU 淘汰               |
 | `GOSSIP_NONCES_PER_SOURCE_MAX`       | 64         | 單一 authenticated source 的 replay nonce 上限                |
