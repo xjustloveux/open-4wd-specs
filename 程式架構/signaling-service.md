@@ -37,6 +37,10 @@ signaling 只負責 **WebRTC 握手中介**（交換 SDP / ICE candidate）；�
 - 時限分兩段：等候對端第一則回應 20 秒，收到後改計握手與通道開啟 10 秒，合計不超過 `HANDSHAKE_TIMEOUT_MS`。
   每個對端各自計時、各自成敗；等候時限內沒有回應的對端依開賽的缺席流程處理。
 
+房間連線（scope `room:`）由房主撥號：接通前每 `ROOM_LINK_OFFER_RESEND_MS`（2.5 秒）補送同一個 offer，含第一則至多
+`ROOM_LINK_OFFER_SEND_MAX`（2）則，採用 answer 之後、接通之前也補送。受話端對同一個 offer 再到時加入所附的 candidate 並重送
+answer，其他 offer 略過。
+
 握手以失敗結束時，錯誤訊息附上信令送出失敗的則數與第一則原因、遠端 candidate 加入失敗、略過的 answer 與略過的 offer 則數。
 每個 client session 必須綁 canonical scope：`room:<小寫 UUID v4 RoomId>` 或
 `match:<64 位小寫十六進位 matchId>`。Gossip scope 與 WSS rendezvous 必須同時開始：建房端只在
@@ -50,6 +54,7 @@ Gossip signaling 能力開關；兩者都須由已驗簽的 `RoomAnnouncement` �
 
 冷啟動傳送只可選「最後已驗入站 transport」，或精確 WSS roster 確實包含目標的 WSS；兩者皆無時
 走已開啟的 Gossip。第一個有效入站路徑對該 peer sticky，跨 transport 以 signed nonce 去重，GossipSub 合併訊息內的每筆 candidate 以「訊息 nonce:序號」辨識。
+同一個 offer 已由目前的 signaling 連線送給該對象時，補送的 offer 走已開啟的 Gossip；沒有 Gossip 時沿用 signaling 連線。
 **配對不經 signaling**，仍由 GossipSub matchmaking 負責。
 
 ## 2. 訊息協議

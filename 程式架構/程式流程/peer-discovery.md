@@ -50,15 +50,19 @@ sequenceDiagram
     Host->>Host: 建立房間
     Host->>Pubsub: publish RoomAnnouncement<br/>topic=/open4wd/CHAIN_ID/rooms/v1
     Pubsub->>Player: 廣播 RoomAnnouncement
-    Player->>Player: 驗簽 + TTL 檢查
+    Player->>Player: 驗簽 + 簽署者序號與期限檢查<br/>（自收到起以本機時鐘計）
     Player->>Player: 加入本地房間清單
 
     Note over Player: 玩家點選房間
 
     Player->>DHT: findPeer(host.peerId)
     DHT->>Player: multiaddr
-    Player->>Host: WebRTC 握手 (via Signaling)
+    Player->>Host: 敲門（附房主題目的回帶）
+    Host->>Player: WebRTC 握手 (via Signaling)
     Host->>Player: DataChannel 建立
+    Player->>Host: join-request
+    Host->>Player: 入房結果
+    Player->>Pubsub: 發布成員租約
 
     Note over Host,Player: 之後完全 P2P
 ```
@@ -167,17 +171,17 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    Receive[GossipSub 訊息] --> Parse{canonical DAG-CBOR decode}
-    Parse -->|fail| Drop1[丟棄]
-    Parse -->|ok| Verify{驗簽}
-    Verify -->|fail| Drop2[丟棄 + 扣分]
-    Verify -->|ok| Time{timestamp 在允許窗內?}
-    Time -->|fail| Drop3[丟棄 replay]
-    Time -->|ok| Rate{Rate limit}
-    Rate -->|超限| Drop4[丟棄 + 扣分]
-    Rate -->|ok| App{app-specific 檢查}
-    App -->|fail| Drop5[丟棄]
-    App -->|ok| Handle[處理訊息]
+    Receive[GossipSub 訊息] --> Rate{大小、每來源額度<br/>與全域原始額度}
+    Rate -->|超限| Drop1[丟棄]
+    Rate -->|ok| Parse{DAG-CBOR decode<br/>與 topic 格式}
+    Parse -->|fail| Drop2[丟棄]
+    Parse -->|ok| App{來源等於簽署者<br/>且本機接收}
+    App -->|否| Drop3[丟棄]
+    App -->|是| Verify{全域驗章額度<br/>與驗簽}
+    Verify -->|fail| Drop4[丟棄]
+    Verify -->|ok| Nonce{nonce 收錄}
+    Nonce -->|重複| Drop5[丟棄]
+    Nonce -->|ok| Handle[處理訊息<br/>rooms 紀錄由發現表判定先後]
 
     classDef local fill:#e8f3ec,stroke:#3f8f5f,stroke-width:1.4px,color:#173525;
     classDef fail fill:#fae9e7,stroke:#b4544a,stroke-width:1.4px,color:#471d18;

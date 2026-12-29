@@ -255,7 +255,7 @@ async function verifyP2PMessage<T>(
 
 簽章一律以 `verifyMessage` 驗（RFC 8032 嚴格模式：非正規編碼、S ≥ L 與小階公鑰一律驗不過，方程式為 cofactored）；`signer` 經 `peerIdToPublicKey` 解碼，小階、全零或非正規編碼公鑰的 PeerId 視為格式不符（[key-manager.md §3](key-manager.md)、[D-20261030-02](../decisions/D-20261030-02-Ed25519改RFC8032嚴格驗簽.md)）。
 
-`P2P_MESSAGE_TIMESTAMP_TOLERANCE_SEC = 30`、`P2P_MESSAGE_NONCE_BYTES = 16`、`P2P_NONCE_SET_MAX_ENTRIES = 8192`（資安規範 [§3.3](../資安規範.md#33-防-replay)）。Gossip 接收另使用「驗 envelope / signer / 簽章但暫不 commit nonce → topic payload schema → per-signer rate limit → commit nonce」順序；因此限流拒絕的 unique nonce 不會先灌滿 replay 集合。一般非 Gossip 呼叫仍使用一次完成驗證與 commit 的 `verifyP2PMessage`。
+`P2P_MESSAGE_TIMESTAMP_TOLERANCE_SEC = 30`、`P2P_MESSAGE_NONCE_BYTES = 16`、`P2P_NONCE_SET_MAX_ENTRIES = 8192`（資安規範 [§3.3](../資安規範.md#33-防-replay)）。Gossip topic 的收訊以 `verifyP2PMessageSignature` 驗簽，不比較訊息時戳，檢核順序與 nonce 保留時間見 [peer-discovery.md §4](peer-discovery.md#4-gossipsub-訂閱--發送)；nonce 在限流與驗簽都通過之後才收錄。一般非 Gossip 呼叫使用一次完成驗證與 commit 的 `verifyP2PMessage`。
 
 賽內回合訊息（Race Sign Key 簽的 input、checksum、catch-up 訊息與輸入日誌條目）另走非同步驗簽器：只有可作身分的公鑰（非小階、非全零、正規編碼）才交 WebCrypto Ed25519，WebCrypto 接受才採用，拒絕、拋錯或逾時一律以 noble 嚴格模式複核並以 noble 為準，接受集合與 noble 相同；規則見 [network-sync.md §7.1](network-sync.md)「驗簽器」。
 
@@ -388,7 +388,7 @@ CVE 等級 / 收件確認目標見 [資安規範.md §10](../資安規範.md)。
 
 ## 9. 不變式
 
-不變式見 [資安規範.md §16](../資安規範.md)（sanitize 拒收不上鏈 / 不可信 GLB 不進主執行緒解析 / 驗章失敗不 apply / nonce 重複或 timestamp>30s reject / MatchResult 攜帶 payout／frontier 或 facts／多簽無效即 reject / CSP-SRI 違規阻擋 merge / 本地安全記錄不保存識別資訊且不傳遠端）。
+不變式見 [資安規範.md §16](../資安規範.md)（sanitize 拒收不上鏈 / 不可信 GLB 不進主執行緒解析 / 驗章失敗不 apply / nonce 重複或 timestamp>30s reject（Gossip topic 收訊以簽章與 nonce 判定） / MatchResult 攜帶 payout／frontier 或 facts／多簽無效即 reject / CSP-SRI 違規阻擋 merge / 本地安全記錄不保存識別資訊且不傳遠端）。
 
 ## 10. 跨模組對接
 

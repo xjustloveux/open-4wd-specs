@@ -4211,6 +4211,14 @@
       "summary": null
     },
     {
+      "id": "decisions/D-20261229-01-房間紀錄依簽署者序號與題目回帶判定先後.md",
+      "type": "decision",
+      "domain": [
+        "比賽房間"
+      ],
+      "summary": null
+    },
+    {
       "id": "decisions/INDEX.md",
       "type": null,
       "domain": [],
@@ -6007,6 +6015,10 @@
     {
       "from": "decisions/D-20260604-04-SignedPayload簽章四欄.md",
       "to": "decisions/D-20260706-14-簽章位元組結構釘死.md"
+    },
+    {
+      "from": "decisions/D-20260604-04-SignedPayload簽章四欄.md",
+      "to": "decisions/D-20261229-01-房間紀錄依簽署者序號與題目回帶判定先後.md"
     },
     {
       "from": "decisions/D-20260604-04-SignedPayload簽章四欄.md",
@@ -11182,6 +11194,10 @@
     },
     {
       "from": "decisions/D-20261213-01-房間公告自報存活時間的生效上限等於公告lease.md",
+      "to": "decisions/D-20261229-01-房間紀錄依簽署者序號與題目回帶判定先後.md"
+    },
+    {
+      "from": "decisions/D-20261213-01-房間公告自報存活時間的生效上限等於公告lease.md",
       "to": "程式參數/network.md"
     },
     {
@@ -11330,6 +11346,10 @@
     },
     {
       "from": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md",
+      "to": "decisions/D-20261229-01-房間紀錄依簽署者序號與題目回帶判定先後.md"
+    },
+    {
+      "from": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md",
       "to": "流程/配對.md"
     },
     {
@@ -11351,6 +11371,10 @@
     {
       "from": "decisions/D-20261223-01-並存房主先接好再切換並以接任憑據辨認房主.md",
       "to": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md"
+    },
+    {
+      "from": "decisions/D-20261223-01-並存房主先接好再切換並以接任憑據辨認房主.md",
+      "to": "decisions/D-20261229-01-房間紀錄依簽署者序號與題目回帶判定先後.md"
     },
     {
       "from": "decisions/D-20261223-01-並存房主先接好再切換並以接任憑據辨認房主.md",
@@ -11919,6 +11943,42 @@
     {
       "from": "decisions/D-20261226-01-檢查點保留讀者需要的近期比賽.md",
       "to": "資料系統.md"
+    },
+    {
+      "from": "decisions/D-20261229-01-房間紀錄依簽署者序號與題目回帶判定先後.md",
+      "to": "decisions/D-20260604-04-SignedPayload簽章四欄.md"
+    },
+    {
+      "from": "decisions/D-20261229-01-房間紀錄依簽署者序號與題目回帶判定先後.md",
+      "to": "decisions/D-20261213-01-房間公告自報存活時間的生效上限等於公告lease.md"
+    },
+    {
+      "from": "decisions/D-20261229-01-房間紀錄依簽署者序號與題目回帶判定先後.md",
+      "to": "decisions/D-20261222-02-房主繼任依簽署名冊與發現表判定.md"
+    },
+    {
+      "from": "decisions/D-20261229-01-房間紀錄依簽署者序號與題目回帶判定先後.md",
+      "to": "decisions/D-20261223-01-並存房主先接好再切換並以接任憑據辨認房主.md"
+    },
+    {
+      "from": "decisions/D-20261229-01-房間紀錄依簽署者序號與題目回帶判定先後.md",
+      "to": "流程/配對.md"
+    },
+    {
+      "from": "decisions/D-20261229-01-房間紀錄依簽署者序號與題目回帶判定先後.md",
+      "to": "程式參數/network.md"
+    },
+    {
+      "from": "decisions/D-20261229-01-房間紀錄依簽署者序號與題目回帶判定先後.md",
+      "to": "程式架構/peer-discovery.md"
+    },
+    {
+      "from": "decisions/D-20261229-01-房間紀錄依簽署者序號與題目回帶判定先後.md",
+      "to": "程式架構/room-runtime.md"
+    },
+    {
+      "from": "decisions/D-20261229-01-房間紀錄依簽署者序號與題目回帶判定先後.md",
+      "to": "程式架構/signaling-service.md"
     },
     {
       "from": "decisions/INDEX.md",
@@ -13898,6 +13958,10 @@
     },
     {
       "from": "decisions/INDEX.md",
+      "to": "decisions/D-20261229-01-房間紀錄依簽署者序號與題目回帶判定先後.md"
+    },
+    {
+      "from": "decisions/INDEX.md",
       "to": "decisions/README.md"
     },
     {
@@ -15619,6 +15683,10 @@
     {
       "from": "程式參數/network.md",
       "to": "程式架構/peer-discovery.md"
+    },
+    {
+      "from": "程式參數/network.md",
+      "to": "程式架構/room-runtime.md"
     },
     {
       "from": "程式參數/network.md",
@@ -17742,6 +17810,10 @@
     },
     {
       "from": "程式架構/player-favorites.md",
+      "to": "程式架構/peer-discovery.md"
+    },
+    {
+      "from": "程式架構/player-favorites.md",
       "to": "程式架構/race-routing.md"
     },
     {
@@ -18011,6 +18083,10 @@
     {
       "from": "程式架構/security.md",
       "to": "程式架構/network-sync.md"
+    },
+    {
+      "from": "程式架構/security.md",
+      "to": "程式架構/peer-discovery.md"
     },
     {
       "from": "程式架構/security.md",
