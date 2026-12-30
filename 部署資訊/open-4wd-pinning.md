@@ -471,7 +471,7 @@ deploy workflow 在渲染範本之前執行 `scripts/rebirth-follow.ts`：由 re
 帳本的公告時照 repository variables 部署；起點的世代大於 1 時，另由記載同一 commitment 的公告取得 bundle。repository variables 是每次部署的
 信任起點，流程不寫回；走過的各代與部署的帳本列在工作摘要。
 
-公告的來源是 `xjustloveux/open-4wd` 的全部 Release，以及 `xjustloveux/open-4wd-specs` 標籤為 `rebirth-<主專案標籤>` 的鏡像。跟隨開啟時每次部署都
+公告的來源是 `open-4wd/open-4wd` 的全部 Release，以及 `open-4wd/open-4wd-specs` 標籤為 `rebirth-<主專案標籤>` 的鏡像。跟隨開啟時每次部署都
 讀取這兩個 repository 的 Release 清單，世代 1 也一樣；草稿 Release 不計。同一條來源帳本、commitment 相同的公告視為同一次重生：依主專案、鏡像的
 次序試，採用第一份通過的，並把在它之前不通過的各份與代碼列入摘要；全部不通過時回報第一份的代碼。每一代依序核對：
 

@@ -82,7 +82,7 @@ test("immutable package keeps pre-launch manifest v1 and exactly four native-sty
   const sourceSha = "abcdef0123456789abcdef0123456789abcdef01";
   const manifest = {
     schemaVersion: 1,
-    repository: "xjustloveux/open-4wd",
+    repository: "open-4wd/open-4wd",
     sourceSha,
     tag: `graphify-${sourceSha.slice(0, 12)}`,
     graphifyVersion: "0.9.25",

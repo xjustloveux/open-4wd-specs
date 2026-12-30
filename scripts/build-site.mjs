@@ -182,7 +182,7 @@ const localViewer = (dest, repo, graphPath) => {
   const graph = JSON.parse(fs.readFileSync(graphPath, 'utf8'));
   const edges = graph.links ?? graph.edges;
   if (!Array.isArray(graph.nodes) || !Array.isArray(edges)) throw new Error(`${repo} graph.json is invalid`);
-  const repository = `xjustloveux/${repo}`;
+  const repository = `open-4wd/${repo}`;
   const projection = buildViewerProjection({ repository, nodes: graph.nodes, edges });
   fs.writeFileSync(path.join(dest, 'viewer-data.js'), renderViewerData(projection));
   copy(VIS_NETWORK_SOURCE, path.join(dest, 'vis-network.min.js'));

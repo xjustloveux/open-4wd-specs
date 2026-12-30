@@ -2150,8 +2150,8 @@ test("public specs surfaces declare lifecycle status without opening pre-launch 
   assert.match(lifecycle, /pre-launch.*不.*公開.*Q&A/isu);
   assert.match(lifecycle, /main.*public.*Discussions.*Q&A/isu);
   assert.doesNotMatch(contacts, /\/discussions(?:\s|$)/u);
-  assert.match(contacts, /xjustloveux\/open-4wd-specs\/blob\/master\//u);
-  assert.doesNotMatch(contacts, /xjustloveux\/open-4wd(?:\/|$)/u);
+  assert.match(contacts, /open-4wd\/open-4wd-specs\/blob\/master\//u);
+  assert.doesNotMatch(contacts, /open-4wd\/open-4wd(?:\/|$)/u);
   assert.match(docsForm, /General Q&A is not open during pre-launch/u);
   assert.doesNotMatch(docsForm, /main repository Discussions/u);
 });
