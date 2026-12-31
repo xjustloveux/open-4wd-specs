@@ -59,6 +59,8 @@ slug: null
 | `ROOM_INGRESS_MESSAGE_REFILL_PER_SECOND`             | 32         | room-control 一般訊息持續補充率                                                                                                              |
 | `ROOM_INGRESS_TOKEN_BUCKET_BYTES`                    | 327_680    | room-control 在 decode 前的 raw byte burst 容量（256 KiB 單包上限 + 64 KiB）                                                                 |
 | `ROOM_INGRESS_BYTE_REFILL_PER_SECOND`                | 262_144    | room-control raw byte 持續補充率                                                                                                             |
+| `ROOM_PAGE_BYTES_PER_SECOND_MIN`                    | 32_768     | 計算入房內容送達時限時採用的線路速度（bytes／秒）；一則 `DATA_CHANNEL_MESSAGE_FALLBACK_BYTES` 的訊息以這個速度送完需 2 秒 |
+| `ROOM_PAGE_RESEND_MS`                                | 6_000      | 房間連線送出一則分則內容後，沒有收到對端回覆時重送同一則的間隔 |
 | `ROOM_EXPENSIVE_TOKEN_BUCKET_MESSAGES`               | 11         | 入房 OPAQUE／join、發現表紀錄、房間狀態、Ready 聲明等高成本 wire 的獨立 burst 容量；成員自 host 收入房至多 5 則（OPAQUE 3、入房結果、發現表紀錄）、房間狀態一般送出 3、準備階段轉換送出 2、關閉時 1，合計 11 |
 | `ROOM_EXPENSIVE_MESSAGE_REFILL_PER_SECOND`           | 4          | 高成本 room wire 的持續補充率；不小於房間狀態一般送出與階段轉換送出的每秒補充合計（2 + 2） |
 | `ROOM_START_FLOW_TOKEN_BUCKET_MESSAGES`               | 8          | Ready 集合確認、起跑位承諾與揭露、鎖定包、起跑位協議取消與開賽等開賽流程 room wire 的獨立 burst 容量；一次開賽嘗試成員收至多 5 則、房主自每位成員收 3 則；host 送出開賽流程 wire 使用同容量的送出 bucket，不足時排隊、補足時依序送出 |
@@ -163,7 +165,7 @@ slug: null
 | `RETRY_BACKOFF_MS`              | [1000, 2000, 4000] |                                                                                                                                             |
 | `ROOM_RECONNECT_BACKOFF_MS`     | [1000, 2000, 4000, 8000, 16000, 30000]| 房間在線狀態留在 Gossip 期間，signaling 重新連線的等候級數。每次重試失敗進到下一級，超過級數時沿用最後一級；每次斷線從第一級算起；頁面重新可見時立即重試 |
 | `ROOM_RECONNECT_JITTER_RATIO`   | 0.5                | 重新連線等候的抖動比例。實際等候＝該級 ×（1 − 比例 × 亂數），亂數限制在 [0, 1]，等候落在該級的一半到該級之間 |
-| `ROOM_RECORD_MAX_BYTES` | 16_384 | `room-record` 紀錄的 JSON UTF-8 上限；附自己的名冊、系譜與房主承認都到上限、身分由金鑰派生、其餘欄位取上限的公告為 15,638 bytes |
+| `ROOM_RECORD_MAX_BYTES` | 65_536 | `room-record` 紀錄的 JSON UTF-8 上限；等於 `GOSSIP_MESSAGE_MAX_BYTES` |
 | `SIGNALING_MESSAGES_PER_MINUTE_PER_CONNECTION` | 1_200 | client 推導送出額度用的伺服器訊息額度；等於 `MESSAGE_RATE_LIMIT_PER_MIN` |
 | `ROOM_RECORD_RELAY_WINDOW_MS` | 60_000 | 房間頻道紀錄送出額度的計數窗 |
 | `ROOM_RECORD_RELAY_MAX_PER_WINDOW` | 600 | 每條 signaling 連線每窗的房間頻道紀錄送出總額度；伺服器額度的一半 |
@@ -197,17 +199,16 @@ slug: null
 
 ### 9.2 `room-runtime`（房主繼任與合併）
 
-時間值都以本機牆鐘計。
+時間值都以本機的時鐘計。
 
 | 常數 | 值 | 說明 |
 | --- | --- | --- |
 | `HOST_CHECK_POLL_INTERVAL_MS` | 1_000 | 確認房主狀態的評估間隔；合併對手、對手公告轉交與房主自行卸任的檢查也用這個間隔 |
-| `HOST_CHECK_KNOCK_INTERVAL_MS` | 5_000 | 確認房主狀態、入房改試候選與合併預接期間敲門的間隔；presence 改寫開啟失敗的重試間隔 |
-| `HOST_KNOCK_LEASE_TTL_MS` | 10_000 | 寫給指定房主世代的敲門租約的有效時間；＝ 2 × `HOST_CHECK_KNOCK_INTERVAL_MS` |
+| `HOST_CHECK_KNOCK_INTERVAL_MS` | 5_000 | 確認房主狀態、入房改試候選與合併預接期間敲門的間隔；入房受話滿這段時間時重敲一次；presence 改寫開啟失敗的重試間隔 |
 | `HOST_CHECK_ACCEPT_RETRY_MS` | 1_000 | 受話在收下 offer 之前失敗時，重新受話的間隔 |
 | `HOST_REJOIN_WINDOW_MS` | 30_000 | 判定房主在線後重新連上房間的時窗；房主沒有有效公告時，等候接通其他房主、不升任的時窗 |
 | `SIGNALING_STALE_AFTER_MS` | 30_000 | Gossip 判定房主缺席持續滿這段時間時，房主缺席的判定不看 signaling 名單 |
-| `HOST_CHECK_HARD_LIMIT_MS` | 270_000 | 確認房主狀態的上限；＝ `ROOM_TTL_MAX_MS` ＋ `P2P_MESSAGE_TIMESTAMP_TOLERANCE_SEC` × 1000 ＋ `ROOM_PRESENCE_LEASE_TTL_MS` |
+| `HOST_CHECK_HARD_LIMIT_MS` | 270_000 | 確認房主狀態的上限；＝ `ROOM_TTL_MAX_MS` ＋ `SIGNALING_STALE_AFTER_MS` ＋ `ROOM_PRESENCE_LEASE_TTL_MS` |
 | `PRESENCE_REWRITE_SETTLE_MAX_MS` | 5_000 | 等候進行中成員 presence 改寫的上限：入房時等候同一房號前一個房間的改寫、等待階段升任前等候本機的改寫；到上限時照常入房或升任，之後才開好的 presence 以不發布離開的方式關閉 |
 | `SUCCESSION_DIAL_STAGGER_MS` | 2_000 | 新房主依名冊撥給其餘成員的錯開間隔；依名冊順位排列的其餘成員第 k 位（從 0 起算）在 k × 此值時撥 |
 | `SUCCESSION_COUNTDOWN_REDIAL_INTERVAL_MS` | 250 | 沿用倒數時，原截止時間之前重撥未接回名冊成員的間隔 |
@@ -216,11 +217,11 @@ slug: null
 | `HOST_DIALS_IN_FLIGHT_MAX` | 8 | 房主撥給名冊外節點的同時撥號數上限；實際上限取此值與剩下遠端名額的較小者 |
 | `HOST_STEP_DOWN_AFTER_MS` | 120_000 | 房主公告連續發布失敗或週期檢查間隔超過此值時自行卸任；等於 `ROOM_PRESENCE_LEASE_TTL_MS` |
 | `ROOM_LINK_TIMEOUT_MS` | 10_000 | 房間連線撥號與受話的整體逾時；入房連不上第一位房主時改試其他候選的期限 |
-| `ROOM_JOIN_VERDICT_TIMEOUT_MS` | 10_000 | 成員送出入房請求後等候入房結果的上限 |
-| `HOST_ACK_TIMEOUT_MS` | 10_000 | 參賽者入房後房主等候有效房主承認的上限，逾時關閉該連線；等於 `ROOM_JOIN_VERDICT_TIMEOUT_MS` |
+| `ROOM_LINK_OFFER_RESEND_MS` | 2_500 | 房間連線撥號端在接通前補送同一個 offer 的間隔；＝ `ROOM_LINK_TIMEOUT_MS` ÷ 4 |
+| `ROOM_LINK_OFFER_SEND_MAX` | 2 | 房間連線一通撥號至多送出的 offer 則數，含第一則 |
+| `ROOM_JOIN_VERDICT_TIMEOUT_MS` | 10_000 | 成員送出入房請求後等候入房結果的上限；也是依系譜代數計算的等候時限中固定的一段，見 [room-runtime.md §4](../程式架構/room-runtime.md#4-房主權威host-roomts-hostroom) |
 | `RECOVERY_CANDIDATES_MAX` | 5 | 確認房主狀態或入房改試候選時，同時敲門與受話的房主候選數上限 |
 | `ROOM_RIVAL_ANNOUNCEMENTS_MAX` | 5 | 每位參賽者每 `ROOM_REANNOUNCE_INTERVAL_MS` 轉交對手公告的則數上限；房主收件端用同一上限 |
-| `ROOM_MERGE_ID_BYTES` | 16 | 合併嘗試識別的隨機位元組數 |
 | `MERGE_STAGE_TIMEOUT_MS` | 30_000 | 一次預接的上限，也是輸方房主預接完成後全員完成預接的上限；等於 `HOST_REJOIN_WINDOW_MS` |
 | `MERGE_COMMIT_TIMEOUT_MS` | 10_000 | 輸方送出 `merge-commit` 後等候結果的上限，也是勝方處理的上限；等於 `ROOM_JOIN_VERDICT_TIMEOUT_MS` |
 | `MERGE_STAGE_HOLD_MS` | 40_000 | 勝方保留合併群組與參賽者保留預接的上限；＝ `MERGE_STAGE_TIMEOUT_MS` ＋ `MERGE_COMMIT_TIMEOUT_MS` |
@@ -235,20 +236,19 @@ slug: null
 | 常數                                 | 值         | 說明                                                          |
 | ------------------------------------ | ---------- | ------------------------------------------------------------- |
 | `BOOTSTRAP_DIAL_TIMEOUT_MS`          | 15_000     |                                                               |
-| `ROOM_PENDING_LEASE_WAIT_MS` | 30_000 | 先於公告到達的成員租約暫存時間；等於重公告間隔 |
-| `ROOM_PENDING_LEASES_MAX` | 64 | 每間房暫存租約的筆數上限；只暫存本機開啟中的房間，超過時捨棄該房最早收到的一筆 |
-| `ROOM_PRESENCE_MAX_PEERS` | 64 | 每筆房主紀錄未經佐證、不在繼任名冊上的成員租約上限；滿額時移除最早收錄的一筆 |
+| `ROOM_PRESENCE_MAX_PEERS` | 64 | 每間房不在本方名冊上的成員租約份數上限 |
 | `ROOM_CANDIDATES_MAX` | 64 | 每間房的房主候選份數上限，也是每間房記錄合併再試時間的對手數上限；等於 `ROOM_PRESENCE_MAX_PEERS` |
 | `ROOM_SUCCESSION_LINEAGE_MAX` | 4 | 繼任證明附帶的前任之前系譜代數上限 |
-| `ROOM_HOST_ACKS_MAX` | 64 | 每間房保存的房主承認份數上限，也是一則 `host-acks` 的份數上限 |
-| `ROOM_HOST_ACKS_PER_SIGNER_MAX` | 5 | 每位簽署者保存的房主承認份數上限；＝ `ROOM_SUCCESSION_LINEAGE_MAX` ＋ 1 |
+| `ROOM_HOST_ACKS_MAX` | 64 | 每間房保存的公告所附房主承認份數上限 |
+| `ROOM_HOST_ACKS_PER_SIGNER_MAX` | 5 | 公告所附的房主承認中，每間房每位簽署者保存的份數上限；＝ `ROOM_SUCCESSION_LINEAGE_MAX` ＋ 1 |
 | `ROOM_ANNOUNCE_ACKS_MAX` | 7 | 一則公告附帶的房主承認份數上限；＝ `PLAYERS_PER_RACE_MAX` − 1 |
-| `ROOM_TOMBSTONE_RETENTION_MS` | 300_000 | 墓碑自項目到期時間與轉為墓碑當下兩者較早者起的保留時間；＝ 10 × `ROOM_REANNOUNCE_INTERVAL_MS` |
-| `ROOM_TOMBSTONES_MAX` | 16_384 | 發現表墓碑總數上限 |
-| `ROOM_DISCOVERY_ROOMS_MAX` | 8192 | 發現表房主項目上限；滿額時把未佐證、公告最舊的一間轉為墓碑 |
-| `ROOM_FUTURE_TIMESTAMP_TOLERANCE_MS` | 5_000 | 計算公告與成員租約的到期時間時，簽署時戳計入的部分最多超過收到時間的毫秒數 |
-| `ROOM_IDENTITY_MARKS_MAX` | 4096 | 沒有任何關聯的身分時戳紀錄筆數上限 |
-| `ROOM_IDENTITY_MARK_RETENTION_MS` | 150_000 | 沒有關聯的身分時戳紀錄與離開紀錄的保留時間；＝ `P2P_MESSAGE_TIMESTAMP_TOLERANCE_SEC` × 1000 ＋ `ROOM_PRESENCE_LEASE_TTL_MS` |
+| `ROOM_TOMBSTONE_RETENTION_MS` | 300_000 | 一次接任的移出序號與關房紀錄自最近一次更新起的保留時間，也是離開的在位房主紀錄自離開起的保留時間；＝ 10 × `ROOM_REANNOUNCE_INTERVAL_MS` |
+| `ROOM_TOMBSTONES_MAX` | 16_384 | 發現表記下移出序號與關房的接任份數上限；超過時捨棄最久沒有更新的一份，開啟中房間的本方房主線除外 |
+| `ROOM_DISCOVERY_ROOMS_MAX` | 8192 | 發現表中有在位房主的房間數上限，也是全部房間的候選公告份數上限；開啟中的房間不被移除 |
+| `ROOM_IDENTITY_MARKS_MAX` | 4096 | 簽署者序號紀錄的份數上限；超過時移除沒有未到期紀錄、最久沒有收下訊息的簽署者。敲門者的紀錄另計，使用同一上限 |
+| `RETIRED_INCARNATIONS_MAX` | 4 | 每位簽署者保留的被取代序號計數份數上限；超過時捨棄最早被取代的一份 |
+| `ROOM_ECHOES_MAX` | 16 | 一則公告、成員租約或敲門附帶的題目回帶筆數上限 |
+| `KNOCK_CHALLENGE_VALID_MS` | 40_000 | 敲門訊息與敲門專用題目的有效時間；等於 `MERGE_STAGE_HOLD_MS` |
 | `DIRECT_LOSS_REDIAL_BASE_MS`         | 1_000      | 直接連線全失後重撥的第一級間隔；逐級倍增，等候取該級的一半到全額之間的亂數 |
 | `DIRECT_LOSS_REDIAL_MAX_MS`          | 16_000     | 重撥間隔上限                                                  |
 | `DIRECT_LOSS_STABLE_MS`              | 16_000     | 接上的連線持續多久才算恢復、退避歸零；等於重撥間隔上限        |
@@ -258,8 +258,8 @@ slug: null
 | `DHT_QUERY_TIMEOUT_MS`               | 10_000     |                                                               |
 | `DHT_QUERY_SELF_INTERVAL_MS`         | 600_000    | kad-dht `querySelfInterval`；10 分鐘                          |
 | `ROOM_REANNOUNCE_INTERVAL_MS`        | 30_000     | 公開房公告／presence 週期刷新間隔；計時器每次觸發都發布，回前景刷新距上次刷新未滿此值時不發布 |
-| `ROOM_PRESENCE_LEASE_TTL_MS`         | 120_000    | 公告 lease；涵蓋一分鐘級背景節流的一次漏拍與網路延遲          |
-| `ROOM_TTL_MAX_MS`                    | 120_000    | 接收端自報 TTL 生效上限，等於公告 lease                       |
+| `ROOM_PRESENCE_LEASE_TTL_MS`         | 120_000    | 公告與成員租約的有效時間；涵蓋一分鐘級背景節流的一次漏拍與網路延遲 |
+| `ROOM_TTL_MAX_MS`                    | 120_000    | 公告與成員租約 `ttl` 欄位的上限；有效時間自收到起算，至多為此值 |
 | `TOPIC_RATE_WINDOW_MS`               | 60_000     | 每 authenticated source 的訊息限速窗；rooms 與 signaling 各自計次（初估） |
 | `TOPIC_RATE_MAX_PER_WINDOW`          | 30         | rooms topic 每來源窗內上限、逾額丟棄（初估）                |
 | `SIGNALING_TOPIC_RATE_MAX_PER_WINDOW` | 252 | 所有 signaling scope 每來源窗內合計上限；7 位對手 × 對戰連線每通單側至多 9 則 × 4，推導見 [peer-discovery.md §9](../程式架構/peer-discovery.md#9-topic-rate-limit)（初估） |
@@ -268,6 +268,8 @@ slug: null
 | `GOSSIP_ICE_CANDIDATES_PER_MESSAGE_MAX` | 16 | 一則合併訊息的 candidate 筆數上限 |
 | `GOSSIP_ICE_BATCH_BYTES_MAX` | 32_768 | 一則合併訊息的 candidate 字串位元組合計上限 |
 | `GOSSIP_ICE_BATCH_GROUPS_MAX` | 128 | 每個 signaling session 保留的合併分組上限 |
+| `SIGNER_SEQUENCE_RANGE_SIZE` | 256 | 簽署者序號一次向持久儲存預留的數量 |
+| `SIGNER_SEQUENCE_LOW_WATER` | 64 | 剩餘的簽署者序號不多於這個數量時在背景預留下一段 |
 | `TOPIC_RATE_COUNTERS_MAX`            | 4096       | rooms 與 signaling 各一份 source counter map 的硬上限；滿載時淘汰最久未活動來源 |
 | `GOSSIP_SOURCE_STATES_MAX`           | 4096       | per-source replay registry 狀態硬上限；LRU 淘汰               |
 | `GOSSIP_NONCES_PER_SOURCE_MAX`       | 64         | 單一 authenticated source 的 replay nonce 上限                |

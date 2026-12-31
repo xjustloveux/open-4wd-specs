@@ -99,7 +99,7 @@ sequenceDiagram
 GossipSub scope 從 rendezvous 開始即監聽。建房端只維持第一個可註冊 room scope 的 WSS；
 加入端依使用者順序嘗試 WSS candidates，只有精確 roster 含非本機 peer 才停止，否則關閉該
 session 並續試。冷啟動 WSS roster 不含目標時走 Gossip；入站後沿該 transport sticky，跨
-transport 以 signed nonce 去重。配對流程本身只走 GossipSub，見
+transport 以 signed nonce 去重。同一個 offer 已由目前的 WSS session 送給該對象時，補送走 Gossip。配對流程本身只走 GossipSub，見
 [matchmaking.md](../matchmaking.md)。
 
 ```mermaid

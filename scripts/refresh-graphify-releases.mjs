@@ -9,7 +9,7 @@ export const GRAPHIFY_RELEASE_REPOSITORIES = Object.freeze([
   'open-4wd-signaling',
   'open-4wd-turn',
 ]);
-const OWNER = 'xjustloveux';
+const OWNER = 'open-4wd';
 const TAG = /^graphify-([0-9a-f]{12})$/u;
 const SHA = /^[0-9a-f]{40}$/u;
 const GRAPHIFY_VERSION = '0.9.25';

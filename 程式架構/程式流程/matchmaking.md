@@ -154,7 +154,7 @@ flowchart TD
     Lost[成員與房主的房間連線結束] --> State{房間狀態?}
     State -->|Preloading/Racing/Settling| NoOp[只放下連線<br/>房主無作用、比賽繼續]
     State -->|Waiting| Exit{離房通知?}
-    Exit -->|removed／start-cancelled／spectator-evicted| End[依原因結束]
+    Exit -->|removed／start-cancelled／<br/>spectator-evicted／identity-in-use| End[依原因結束]
     Exit -->|host-leaving＋room-closed| Closed[房間關閉、結束]
     Exit -->|host-leaving＋host-yielded| Yield[跟隨讓位對象<br/>等候預接的入房結果或重新入房]
     Yield --> Rejoin
@@ -188,7 +188,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    Rival[發現表有同房號的另一位房主] --> Order{系譜、名冊順位<br/>與承認紀錄判定方向}
+    Rival[發現表有同房號的另一位房主] --> Order{系譜、名冊順位、<br/>承認與關房紀錄判定方向}
     Order -->|本機房主勝| Keep[照常營運、等候對方敲門]
     Order -->|本機房主輸| Stage[輸方房主敲門<br/>預接勝方]
     Stage -->|join-staged| Offer[merge-offer<br/>請參賽者預接勝方]

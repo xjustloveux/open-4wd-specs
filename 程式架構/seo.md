@@ -153,12 +153,12 @@ announcement content provider，不經 browser fetch，也不把正文打入 bro
 遷移程序權威見 [部署資訊.md §8](../部署資訊.md)。**正向不需自建 redirect**——GH Pages 設 custom domain 後 github.io 自動 301（path-preserving）。meta refresh 僅**反向 / 棄用**情境備援：
 
 ```html
-<!-- 反向（萬一棄用 custom domain，舊位置續租 1–2 年）：open4wd.org → xjustloveux.github.io/open-4wd/ -->
+<!-- 反向（萬一棄用 custom domain，舊位置續租 1–2 年）：open4wd.org → open-4wd.github.io/open-4wd/ -->
 <meta
   http-equiv="refresh"
-  content="0; url=https://xjustloveux.github.io/open-4wd/"
+  content="0; url=https://open-4wd.github.io/open-4wd/"
 />
-<link rel="canonical" href="https://xjustloveux.github.io/open-4wd/" />
+<link rel="canonical" href="https://open-4wd.github.io/open-4wd/" />
 ```
 
 或在 Cloudflare 設 301 redirect rule。

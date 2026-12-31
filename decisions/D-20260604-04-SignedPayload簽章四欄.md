@@ -14,6 +14,9 @@ deprecates: []
 
 # D-20260604-04｜SignedPayload 簽章涵蓋四欄
 
+> **2026-12-29 關聯追補**：Gossip topic 的收訊不檢查訊息時窗，nonce 依收到的時間保留。
+> 見 [D-20261229-01](D-20261229-01-房間紀錄依簽署者序號與題目回帶判定先後.md)。
+
 ## 背景與驅動力
 
 `SignedPayload` 原本簽章只涵蓋 payload——`timestamp` 與 `nonce` 落在簽章之外，重放防護因此失效。project-resources 脫鉤大重構期間安全修正。

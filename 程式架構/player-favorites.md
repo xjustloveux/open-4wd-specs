@@ -25,8 +25,9 @@ container 的 `favorites` domain，隨 PeerId 加密分域；不上鏈、不廣�
 
 ## 2. 公開房間衍生狀態
 
-狀態只讀 `RoomDiscoveryTable` 已接受的 `room-announce` 與 `room-presence`：公告已先經 topic
-payload、簽章、時戳、nonce 與房主歸屬驗證。只採 `visibility=public`；私人房、其他線上活動與
+狀態只讀房間發現表（`RoomTable`）已收下的房主公告與成員租約：公告已先經 topic
+payload、簽章、nonce 與房主歸屬驗證。只採 `visibility=public` 且公告階段不是 `closed` 的房間；
+該 PeerId 是在位房主，或有寫給在位房主、未到期的成員租約時列為在該房。私人房、其他線上活動與
 mesh 分區皆不可推測。
 
 UI 三態為：
@@ -35,8 +36,8 @@ UI 三態為：
 - `racing`：公告為 preloading／racing／settling，附同樣可驗證識別；
 - `not-in-public-room`：目前 discovery snapshot 沒有可證明的公開房資料。
 
-最後一態不得翻譯成「離線」。若同 PeerId 同時出現在多筆有效公告，先取公告時間較新者，再以
-RoomId 排序決定，避免網路到達順序造成不穩定 UI。
+最後一態不得翻譯成「離線」。發現表對每個 PeerId 至多保留一間房的
+紀錄（[peer-discovery.md §6](peer-discovery.md#6-房間發現-api)）。
 
 ## 3. Provider 與 UI
 

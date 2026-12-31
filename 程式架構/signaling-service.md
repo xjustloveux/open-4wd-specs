@@ -37,6 +37,10 @@ signaling 只負責 **WebRTC 握手中介**（交換 SDP / ICE candidate）；�
 - 時限分兩段：等候對端第一則回應 20 秒，收到後改計握手與通道開啟 10 秒，合計不超過 `HANDSHAKE_TIMEOUT_MS`。
   每個對端各自計時、各自成敗；等候時限內沒有回應的對端依開賽的缺席流程處理。
 
+房間連線（scope `room:`）由房主撥號：接通前每 `ROOM_LINK_OFFER_RESEND_MS`（2.5 秒）補送同一個 offer，含第一則至多
+`ROOM_LINK_OFFER_SEND_MAX`（2）則，採用 answer 之後、接通之前也補送。受話端對同一個 offer 再到時加入所附的 candidate 並重送
+answer，其他 offer 略過。
+
 握手以失敗結束時，錯誤訊息附上信令送出失敗的則數與第一則原因、遠端 candidate 加入失敗、略過的 answer 與略過的 offer 則數。
 每個 client session 必須綁 canonical scope：`room:<小寫 UUID v4 RoomId>` 或
 `match:<64 位小寫十六進位 matchId>`。Gossip scope 與 WSS rendezvous 必須同時開始：建房端只在
@@ -50,6 +54,7 @@ Gossip signaling 能力開關；兩者都須由已驗簽的 `RoomAnnouncement` �
 
 冷啟動傳送只可選「最後已驗入站 transport」，或精確 WSS roster 確實包含目標的 WSS；兩者皆無時
 走已開啟的 Gossip。第一個有效入站路徑對該 peer sticky，跨 transport 以 signed nonce 去重，GossipSub 合併訊息內的每筆 candidate 以「訊息 nonce:序號」辨識。
+同一個 offer 已由目前的 signaling 連線送給該對象時，補送的 offer 走已開啟的 Gossip；沒有 Gossip 時沿用 signaling 連線。
 **配對不經 signaling**，仍由 GossipSub matchmaking 負責。
 
 ## 2. 訊息協議
@@ -71,7 +76,7 @@ interface SignedSignalWire {
 |---|---|---|
 | `register` | client→server（連上第一則）| `{ peerId, proof }`，登記後回 `room-state`（現有成員）並廣播 `peer-joined`。**register 簽章**：`proof = { timestamp, nonce, signatureHex }`＝身分私鑰對 `signingDigest({type:'signaling-register', peerId, room, timestamp, nonce})` 的簽章（實作即權威 `src/signaling-service/register-auth.ts`）；server 驗簽章＋時戳窗（±30s）＋`(peerId, nonce)` 短窗去重、無效即拒（`verifyRegisterProof` 由 main client 與 signaling provider 的 vendored protocol core 共用）。簽章綁 room，跨房重放無效 |
 | `signal-v1` | signer→target | 端對端簽章 envelope；server 驗 canonical scope、target、時戳、nonce replay 與簽章後才 1:1 轉發，不保存 SDP／ICE |
-| `signal-v1` 的 `room-record` 訊息 | signer→target | `{ type: 'room-record', record: { payload, timestamp, signer, nonce, signature } }`：送出者本人簽署的房間頻道紀錄（公告、租約、敲門、離開、關房）。`nonce`（16 bytes）與 `signature`（64 bytes）為正規、不補位的 base64url，整則 JSON 上限 `ROOM_RECORD_MAX_BYTES`（16 KiB）。紀錄的 `signer` 等於封套的 `signer`、`payload.roomId` 等於 `room:` scope 的房號；server 與收端以同一支 `decodeSignedSignalWire` 檢核。server 把 target 等於送出者本人的訊息轉回給送出者，client 以此確認連線可用。收件者與收端寫入規則見 [peer-discovery.md §6](peer-discovery.md#6-房間發現-api) |
+| `signal-v1` 的 `room-record` 訊息 | signer→target | `{ type: 'room-record', record: { payload, timestamp, signer, nonce, signature } }`：送出者本人簽署的房間頻道紀錄（公告、租約、敲門、離開、關房）。`nonce`（16 bytes）與 `signature`（64 bytes）為正規、不補位的 base64url，整則 JSON 上限 `ROOM_RECORD_MAX_BYTES`（64 KiB）。紀錄的 `signer` 等於封套的 `signer`、`payload.roomId` 等於 `room:` scope 的房號；server 與收端以同一支 `decodeSignedSignalWire` 檢核。server 把 target 等於送出者本人的訊息轉回給送出者，client 以此確認連線可用。收件者與收端寫入規則見 [peer-discovery.md §6](peer-discovery.md#6-房間發現-api) |
 | `join-request` / `join-as-spectator` | — | 正式許可與密碼裁決走房主 P2P DataChannel；signaling provider contract 只涵蓋連線發現與轉送 |
 | `room-state` / `peer-joined` / `peer-left` / `error` | server→client | 房間成員快照 / 進出廣播 / 錯誤。`signal-v1` 未轉發時 `error` 的 payload 帶該則的 `nonceHex`：目標不在房域為 `target-not-found`、已見 nonce 表剪除時戳窗外項目後還是達到上限為 `relay-full`；未轉發的 nonce 不記入已見表，送出端以 `nonceHex` 對應該則並經 Gossip 補送一次。**`peers` 含本機並保留註冊順序、首項即房主**＝room-control 安全相依——client 對外 presence 與「找到房間」判定須排除本機；joiner 再據過濾後首個 peer 決定房主身分與撥號驗證（`acceptRoomLink` 只接受該 peer 的 offer 防冒充），伺服器必須保序。觀戰來源不由 signaling 指定；已驗 RoomSession 以固定 participant roster 與此在線快照本地選出 `{ peerId, sourceEpoch }`（[spectator.md §2](spectator.md)）|
 | `leave` / close | — | 移除 peer、廣播 `peer-left`；`leave` 處理完**以 close code `left` 關閉該連線**（缺此步＝liveness 與 register 期限都掃不到的殭屍連線）|
